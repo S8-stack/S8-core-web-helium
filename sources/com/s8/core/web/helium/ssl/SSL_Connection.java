@@ -1,16 +1,13 @@
 package com.s8.core.web.helium.ssl;
 
 import java.io.IOException;
-import java.nio.channels.SelectionKey;
-import java.nio.channels.SocketChannel;
 
-import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
-import javax.net.ssl.SSLParameters;
 
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxProperties;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 
 
 /**
@@ -19,20 +16,19 @@ import com.s8.core.web.helium.rx.RxProperties;
  * 
  * @author pc
  */
-public abstract class SSL_Connection extends RxConnection {
+public class SSL_Connection extends RxConnectionHandler {
 
 
 	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
 
 	//private RxWebEndpoint base;
-
-	private String name;
+	
 
 	private boolean isServerSide;
 
 	private SSL_Phase phase;
-
-	private SSLEngine engine;
+	
+	SSLEngine engine;
 
 
 	/**
@@ -44,6 +40,12 @@ public abstract class SSL_Connection extends RxConnection {
 	public boolean isClosed;
 	
 
+	
+	final SSL_Inbound inbound;
+	
+	final SSL_Outbound outbound;
+
+	private SSLConnectionHandler handler;
 
 
 	/**
@@ -51,75 +53,60 @@ public abstract class SSL_Connection extends RxConnection {
 	 * 
 	 * 
 	 */
-	public SSL_Connection(SelectionKey key, SocketChannel channel) throws IOException {
-		super(key, channel);
+	public SSL_Connection(SSLEngine engine, boolean isServerSide, boolean isVerbose) {
+		super();
+		
+		this.engine = engine;
+		
+		int networkBufferSize = engine.getSession().getPacketBufferSize();
+		int applicationBufferSize = engine.getSession().getApplicationBufferSize();
+		
+		this.isVerbose = isVerbose;
+		// configuration
+		this.isServerSide = isServerSide;
+		
+		inbound = new SSL_Inbound(this, networkBufferSize, applicationBufferSize, isVerbose);
+		outbound = new SSL_Outbound(this, networkBufferSize, applicationBufferSize, isVerbose);
+		
+		inbound.sslOutbound = outbound;
+		outbound.sslInbound = inbound;
 	}
 	
 	
-	@Override
-	public abstract SSL_Endpoint getEndpoint();
+	public void bind(SSLConnectionHandler handler) {
+		inbound.bind(handler.getInboundHandler());
+		outbound.bind(handler.getOutboundHandler());
+		
+		handler.sslConnection = this;
+		this.handler = handler;
+		handler.onBound();
+	}
+	
 
 	public SSLEngine ssl_getEngine() {
 		return engine;
 	}
 	
-	
-	public void initialize(SSL_WebConfiguration configuration) throws IOException {
-		
-		// rx level
-		rxInitialize(configuration.rxLayer);
-
-		
-		sslInitialize(configuration.rxLayer, configuration.sslLayer);
-		
+	@Override
+	public void onBound() {
+		// nothing to do here
 	}
 	
 	
-	/**
-	 * 
-	 * @throws IOException
-	 */
-	protected void sslInitialize(RxProperties rxProps, SslProperties sslProps) throws IOException {
+	@Override
+	public void initialize() {
 		
-	
-
-		this.name = sslProps.name;
-
-		// configuration
-		this.isServerSide = rxProps.isServer;
-		this.isVerbose = sslProps.isVerbose;
-
 		phase = SSL_Phase.CREATION;
 		isClosed = false;
 
-		// engine
-		initializeSSLEngine();
 		
 		/* bind bounds */
-
-		int networkBufferSize = engine.getSession().getPacketBufferSize();
-		int applicationBufferSize = engine.getSession().getApplicationBufferSize();
+		inbound.initialize();
+		outbound.initialize();
 		
-		getInbound().sslInitialize(networkBufferSize, applicationBufferSize);
-		getOutbound().sslInitialize(networkBufferSize, applicationBufferSize);
-		
-
-		/* now (and only now) ready for initial handshake */
+		handler.initialize();
 	}
 	
-
-	@Override
-	public abstract SSL_Inbound getInbound();
-
-	@Override
-	public abstract SSL_Outbound getOutbound();
-
-
-
-	public String getName() {
-		return name;
-	}
-
 
 	/**
 	 * <p>
@@ -136,71 +123,18 @@ public abstract class SSL_Connection extends RxConnection {
 	 */
 	public void start() throws IOException {
 		if(isServerSide) {
-			receive();
+			rxConnection.receive();
 		}
 		else {
-			send();
+			rxConnection.send();
 		}
 	}
 
 	public void resume() {
-		receive();	
-		send();
+		rxConnection.receive();	
+		rxConnection.send();
 	}
 
-
-	
-	/**
-	 * 
-	 */
-	void initializeSSLEngine() {
-		/* <init_SSLEngine> */
-
-		SSLContext context = getEndpoint().getSSLContext();
-
-		// initialize super layer
-		SslProperties config = getEndpoint().getWebConfiguration();
-		int maxPacketSize = config.ssl_maxPacketSize;
-		
-		boolean isServerSide = config.isServer;
-		
-		engine = context.createSSLEngine();
-
-		if(isServerSide) {
-			/*
-			 * Configure the serverEngine to act as a server in the SSL/TLS
-			 * handshake.  Also, require SSL client authentication.
-			 */
-			engine.setUseClientMode(false);
-
-			// always require client authentication, as a secured implemenatation
-			//engine.setNeedClientAuth(true);
-
-		}
-		else { // client side
-			/*
-			 * Similar to above, but using client mode instead.
-			 */
-			engine.setUseClientMode(true);
-		}
-
-		SSLParameters parameters = engine.getSSLParameters();
-		parameters.setMaximumPacketSize(maxPacketSize);
-		parameters.setApplicationProtocols(new String[]{"h2", "http/1.1"});
-
-		if(config.SSL_isVerbose) {
-			System.out.println("[SSL_Connection] ALPN:");
-			for(String p : parameters.getApplicationProtocols()) {
-				System.out.println("\t\t-> supported application protocol: "+p);
-			}	
-		}
-		
-		engine.setSSLParameters(parameters);
-		
-		/* copy engine cache on each bound */
-		getInbound().engine = engine;
-		getOutbound().engine = engine;
-	}
 
 
 	public void onResult(SSLEngineResult result) {
@@ -227,7 +161,7 @@ public abstract class SSL_Connection extends RxConnection {
 
 	
 	public void ssl_close() {
-		rx_initiateClosing();
+		rxConnection.rx_initiateClosing();
 		isClosed = true;
 	}
 
@@ -236,5 +170,16 @@ public abstract class SSL_Connection extends RxConnection {
 		return isClosed;
 	}
 
+
+	@Override
+	public RxInboundHandler getInboundHandler() {
+		return inbound;
+	}
+
+
+	@Override
+	public RxOutboundHandler getOutboundHandler() {
+		return outbound;
+	}
 
 }

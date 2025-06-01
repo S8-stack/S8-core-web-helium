@@ -7,12 +7,12 @@ import com.s8.core.web.helium.HeWebConfiguration;
 @XML_Type(root = true, name="SSL_WebConfiguration", sub= {})
 public class SSL_WebConfiguration extends HeWebConfiguration {
 
-	public SslProperties sslLayer;
+	public SSL_Properties sslLayer;
 
 
 	
 	@XML_SetElement(tag="ssl")
-	public void setSslLayerConfiguration(SslProperties layerConfiguration) {
+	public void setSslLayerConfiguration(SSL_Properties layerConfiguration) {
 		this.sslLayer = layerConfiguration;
 	}
 

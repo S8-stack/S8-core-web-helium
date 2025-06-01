@@ -8,7 +8,8 @@ import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
-import com.s8.core.web.helium.rx.RxInbound;
+import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.rx.RxInboundHandler;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -17,13 +18,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public abstract class SSL_Inbound extends RxInbound {
-
-	/**
-	 * Typical required NETWORK_INPUT_STARTING_CAPACITY is 16709. Instead, we add
-	 * security margin up to: 2^14+2^10 = 17408
-	 */
-	public final static int NETWORK_INPUT_STARTING_CAPACITY = 17408;
+public class SSL_Inbound extends RxInboundHandler {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -33,18 +28,24 @@ public abstract class SSL_Inbound extends RxInbound {
 
 	// private RxInbound base;
 
+	private final SSL_Connection sslConnection;
+
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
 	 * level)
 	 */
 	SSLEngine engine;
 
+	SSL_Outbound sslOutbound;
+
 	/**
 	 * Mostly left in READ mode
 	 */
 	private ByteBuffer applicationBuffer;
 
-	boolean SSL_isVerbose = false;
+	boolean isVerbose = false;
+
+	private SSL_InboundHandler handler;
 
 	private final Object lock = new Object();
 
@@ -56,77 +57,80 @@ public abstract class SSL_Inbound extends RxInbound {
 	// private final static int SEND = 0x08;
 
 	/**
-	 * 
-	 * @param channel
+	 * Preferred default initial size for the network buffer
 	 */
-	public SSL_Inbound(String name, SSL_WebConfiguration configuration) {
-		super(name, configuration);
-
-		
-		SslProperties props = configuration.sslLayer;
-		this.SSL_isVerbose = props.isVerbose();
-
-		/* <buffers> */
-
-		// operations = new LinkedList<>();
-		// operations.add(new Unwrap());
-	}
-
-	@Override
-	public abstract SSL_Connection getConnection();
-
-	@Override
-	public void rx_onReceived() throws IOException {
-		ssl_launchUnwrap();
-	}
-
-	@Override
-	public void rx_onRemotelyClosed() throws IOException {
-		getConnection().isClosed = true;
-		close();
-	}
-
-	@Override
-	public void rx_onReceptionFailed(IOException exception) throws IOException {
-		getConnection().isClosed = true;
-		close();
-	}
+	public int networkBufferSize;
 
 	/**
-	 * 
+	 * Preferred default initial size for the application buffer
 	 */
-	public abstract void ssl_onReinitializing();
-
-	public abstract void ssl_onReceived(ByteBuffer buffer);
-
-	/**
-	 * Access the other side of the connection
-	 * 
-	 * @return the outbound of this connection
-	 */
-	public abstract SSL_Outbound getOutbound();
+	public int applicationBufferSize;
 
 	/**
 	 * 
 	 * @param connection
+	 * @param networkBufferSize
+	 * @param applicationBufferSize
+	 * @param isVerbose
+	 * @param handler
 	 */
-	public void sslInitialize(int networkBufferSize, int applicationBufferSize) {
+	public SSL_Inbound(SSL_Connection connection, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+		super();
+		this.sslConnection = connection;
+		this.engine = connection.engine;
+		
+		this.networkBufferSize = networkBufferSize;
+		this.applicationBufferSize = applicationBufferSize;
+		this.isVerbose = isVerbose;
+	}
+	
+	public void bind(SSL_InboundHandler handler) {
+		this.handler = handler;
+		handler.inbound = this;
+		handler.onBound();
+	}
+	
 
-		/* rx native layer */
-		rxInitializeNetworkBuffer(networkBufferSize);
-		initializeApplicationBuffer(applicationBufferSize);
-
+	@Override
+	public void onBound() {
+		rxInbound.initialBufferCapacity = networkBufferSize;
 	}
 
-	private void initializeApplicationBuffer(int capacity) {
+	
+	public void initialize() {
 
+		/* <buffers> */
 		/*
 		 * Left in read mode outside retrieve state. So initialize with nothing to read
 		 */
-		applicationBuffer = ByteBuffer.allocate(capacity);
+		applicationBuffer = ByteBuffer.allocate(applicationBufferSize);
 		applicationBuffer.position(0);
 		applicationBuffer.limit(0);
 		/* </buffer> */
+
+		handler.initialize();
+
+	}
+
+	public String getName() {
+		return rxInbound.name;
+	}
+
+	@Override
+	public void onReceived(int nBytes) throws IOException {
+		ssl_launchUnwrap();
+	}
+
+	@Override
+	public void onRemotelyClosed() throws IOException {
+		sslConnection.isClosed = true;
+		close();
+	}
+
+	@Override
+	public void onReceptionFailed(IOException exception) throws IOException {
+		sslConnection.isClosed = true;
+		close();
 	}
 
 	/*
@@ -142,7 +146,7 @@ public abstract class SSL_Inbound extends RxInbound {
 		 * Trigger SSL_onReceived we ignore the fact that receiver can potentially read
 		 * more bytes
 		 */
-		ssl_onReceived(applicationBuffer);
+		handler.onReceived();
 
 		/*
 		 * /!\ since endPoint.onReceived read ALL data, nothing left, so clear
@@ -171,8 +175,8 @@ public abstract class SSL_Inbound extends RxInbound {
 				extOps |= ops;
 			}
 
-			if (SSL_isVerbose) {
-				System.out.println("[SSL_Inbound] " + name + " Exiting run...");
+			if (isVerbose) {
+				System.out.println("[SSL_Inbound] " + getName() + " Exiting run...");
 			}
 		}
 
@@ -181,11 +185,11 @@ public abstract class SSL_Inbound extends RxInbound {
 		 * section
 		 */
 		if ((extOps & RECEIVE) == RECEIVE) {
-			receive();
+			rxInbound.receive();
 		}
 
 		if ((extOps & WRAP) == WRAP) {
-			getOutbound().ssl_launchWrap();
+			sslOutbound.ssl_launchWrap();
 		}
 	}
 
@@ -202,15 +206,16 @@ public abstract class SSL_Inbound extends RxInbound {
 				e.printStackTrace();
 			}
 
-			SSLEngineResult result = engine.unwrap(networkBuffer, applicationBuffer);
+			SSLEngineResult result = rxInbound.unwrap(engine, applicationBuffer);
 
 			/* switch back application buffer into read mode */
 			applicationBuffer.flip();
 
-			if (SSL_isVerbose) {
+			if (isVerbose) {
+				String name = getName();
 				System.out.println("[SSL_Inbound] " + name + " :");
 				System.out.println("\tunwrap result: " + result);
-				System.out.println("\t" + name + " network buffer: " + HeUtilities.printInfo(networkBuffer));
+				System.out.println("\t" + name + " network buffer: " + rxInbound.composeBufferInfo());
 				System.out.println("\t" + name + " application buffer: " + HeUtilities.printInfo(applicationBuffer));
 				System.out.println("\n");
 			}
@@ -335,7 +340,7 @@ public abstract class SSL_Inbound extends RxInbound {
 				switch (result.getStatus()) {
 
 				case OK:
-					return networkBuffer.hasRemaining() ? UNWRAP | WRAP
+					return rxInbound.hasRemaingNetworkBytes() ? UNWRAP | WRAP
 							: STOP | RECEIVE | WRAP; /* continue is something is left to read from network */
 
 				/* stop the flow, because need to pump more data */
@@ -344,14 +349,14 @@ public abstract class SSL_Inbound extends RxInbound {
 					if (isReceivingRequired) {
 						return STOP | RECEIVE; /* stop to wait for entword data */
 					} else {
-						return networkBuffer.hasRemaining() ? UNWRAP | WRAP
+						return rxInbound.hasRemaingNetworkBytes() ? UNWRAP | WRAP
 								: STOP | RECEIVE | WRAP; /* continue is something is left to read from network */
 					}
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					handleApplicationBufferOverflow();
-					return networkBuffer.hasRemaining() ? UNWRAP | WRAP
+					return rxInbound.hasRemaingNetworkBytes() ? UNWRAP | WRAP
 							: STOP | RECEIVE | WRAP; /* continue is something is left to read from network */
 
 				/* this side has been closed, so initiate closing */
@@ -368,7 +373,7 @@ public abstract class SSL_Inbound extends RxInbound {
 				switch (result.getStatus()) {
 
 				case OK:
-					return networkBuffer.hasRemaining() ? UNWRAP
+					return rxInbound.hasRemaingNetworkBytes() ? UNWRAP
 							: STOP | RECEIVE; /* continue is something is left to read from network */
 
 				/* stop the flow, because need to pump more data */
@@ -377,14 +382,14 @@ public abstract class SSL_Inbound extends RxInbound {
 					if (isReceivingRequired) {
 						return STOP | RECEIVE; /* stop to wait for entword data */
 					} else {
-						return networkBuffer.hasRemaining() ? UNWRAP
+						return rxInbound.hasRemaingNetworkBytes() ? UNWRAP
 								: STOP | RECEIVE; /* continue is something is left to read from network */
 					}
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					handleApplicationBufferOverflow();
-					return networkBuffer.hasRemaining() ? UNWRAP
+					return rxInbound.hasRemaingNetworkBytes() ? UNWRAP
 							: STOP | RECEIVE; /* continue is something is left to read from network */
 
 				/* this side has been closed, so initiate closing */
@@ -405,13 +410,10 @@ public abstract class SSL_Inbound extends RxInbound {
 
 			exception.printStackTrace();
 
-			if (SSL_isVerbose) {
+			if (isVerbose) {
 				// analyze exception as much as possible
 
-				int nBytes = networkBuffer.limit();
-				networkBuffer.position(0);
-				byte[] bytes = new byte[nBytes];
-				networkBuffer.get(bytes);
+				byte[] bytes = rxInbound.purgeNetworkBytes();
 
 				System.out.println("Try casting to plain text: " + new String(bytes));
 			}
@@ -484,7 +486,7 @@ public abstract class SSL_Inbound extends RxInbound {
 		}
 		/* application buffer is likely to be filled, so drain */
 		else if (applicationBuffer.position() > applicationBuffer.capacity() / 2) {
-			if (SSL_isVerbose) {
+			if (isVerbose) {
 				System.out.print("[SSL_Inbound] skip application buffer capacity increase: too empty");
 			}
 			/* should be drained by next unwrap call */
@@ -508,12 +510,14 @@ public abstract class SSL_Inbound extends RxInbound {
 	 */
 	private boolean handleNetworkBufferUnderflow() {
 
+		HeByteBufferInfo networkBufferState = rxInbound.getNetworkBufferInfo();
+
 		/**
 		 *
 		 */
-		if (networkBuffer.capacity() < engine.getSession().getPacketBufferSize()) {
+		if (networkBufferState.capacity < engine.getSession().getPacketBufferSize()) {
 			/* new capacity first guess */
-			int nc = 2 * networkBuffer.capacity();
+			int nc = 2 * networkBufferState.capacity;
 
 			/* required capacity */
 			int sc = engine.getSession().getPacketBufferSize();
@@ -522,20 +526,20 @@ public abstract class SSL_Inbound extends RxInbound {
 				nc *= 2;
 			}
 
-			rxIncreaseNetworkBufferCapacity(nc);
+			rxInbound.increaseNetworkBufferCapacity(nc);
 
 			return false;
 		}
 		/* network buffer is likely to need more inbound data */
-		else if (networkBuffer.remaining() < networkBuffer.capacity() / 2) {
+		else if (networkBufferState.remaining < networkBufferState.capacity / 2) {
 			/* nothing to do */
 
 			/* in any case, need to load more inbound data in networkBuffer */
 			return true;
 		} else {
 			/* new capacity first guess */
-			int nc = 2 * networkBuffer.capacity();
-			rxIncreaseNetworkBufferCapacity(nc);
+			int nc = 2 * networkBufferState.capacity;
+			rxInbound.increaseNetworkBufferCapacity(nc);
 
 			return false;
 		}
@@ -554,7 +558,7 @@ public abstract class SSL_Inbound extends RxInbound {
 
 		engine.closeOutbound();
 
-		getConnection().ssl_close();
+		sslConnection.ssl_close();
 	}
 
 	/* </handles> */
@@ -588,6 +592,10 @@ public abstract class SSL_Inbound extends RxInbound {
 			/* buffer is now in READ mode */
 			applicationBuffer.flip();
 		}
+	}
+
+	public void receive() {
+		rxInbound.receive();
 	}
 
 	/* </utilities> */

@@ -19,12 +19,22 @@ import java.io.IOException;
 public abstract class RxOutboundHandler {
 
 
-	public RxOutbound outbound;
+	public RxOutbound rxOutbound;
 	
 	
 	public RxOutboundHandler() {
 		super();
 	}
+	
+
+	
+	/**
+	 * When bound to the underlying rxInbound
+	 */
+	public abstract void onBound();
+	
+	
+	
 
 	/**
 	 * 

@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 
-import com.s8.core.web.helium.HeConnectionArgs;
-
 /**
  * 
  * @author pc
@@ -25,7 +23,7 @@ public class RxConnection {
 	/**
 	 * selection key
 	 */
-	private final SelectionKey key;
+	private final SelectionKey selectionKey;
 
 
 	/**
@@ -67,9 +65,14 @@ public class RxConnection {
 	 */
 	private boolean rxIsLayerVerbose;
 
+	private RxConnectionConfiguration config;
+	
 	final RxInbound inbound;
 
 	final RxOutbound outbound;
+
+
+	private RxConnectionHandler handler;
 
 	/**
 	 * 
@@ -77,31 +80,57 @@ public class RxConnection {
 	 * @param socketChannel
 	 * @throws IOException 
 	 */
-	public RxConnection(RxEndpoint endpoint, String name, HeConnectionArgs args, RxConnectionHandler handler) throws IOException {
+	public RxConnection(RxEndpoint endpoint, String name, SelectionKey selectionKey, SocketChannel socketChannel, RxConnectionConfiguration config) throws IOException {
 		super();
 		
 		this.endpoint = endpoint;
 		
-		this.key = args.selectionChannel;
-		this.socketChannel = args.socketChannel;
+		this.socketChannel = socketChannel;
+		this.selectionKey = selectionKey;
 
-		rxInitialize(args.rxConfiguration);
+		this.config = config.clone();
 		
 		addNeed(Need.RECEIVE);
 
-		int initialCapacity = args.rxConfiguration.initialNetworkBufferCapacity;
-		boolean isVerbose = args.rxConfiguration.isVerbose;
+		int initialCapacity = config.initialNetworkBufferCapacity;
+		boolean isVerbose = config.isVerbose;
 		
 		
-		inbound = new RxInbound(this, name, handler.getInboundHandler(), initialCapacity, isVerbose);
-		outbound = new RxOutbound(this, name, handler.getOutboundHandler(), initialCapacity, isVerbose);
+		/* create inbound and link it with its handler */
+		inbound = new RxInbound(this, name, initialCapacity, isVerbose);
 		
 		
+		/* create outbound and link it with its handler */
+		outbound = new RxOutbound(this, name, initialCapacity, isVerbose);
+	
 	}
 
 
 
+	public void bind(RxConnectionHandler handler) {
+		inbound.bind(handler.getInboundHandler());
+		outbound.bind(handler.getOutboundHandler());
+		
+		this.handler = handler;
+		handler.rxConnection = this;
+		handler.onBound();
+	}
 
+	
+	public void initialize() throws IOException {
+
+		rxInitialize();
+		
+		/* initialize */
+		inbound.initialize();
+		
+
+		/* initialize */
+		outbound.initialize();
+		
+		
+		handler.initialize();
+	}
 
 	
 	
@@ -110,7 +139,7 @@ public class RxConnection {
 	 * 
 	 * @throws IOException
 	 */
-	private void rxInitialize(RxConnectionConfiguration config) throws IOException {
+	private void rxInitialize() throws IOException {
 
 		this.rxIsLayerVerbose = config.isVerbose;
 		if (rxIsLayerVerbose) {
@@ -127,16 +156,7 @@ public class RxConnection {
 			RxSocketConfiguration.read(socketChannel.socket());
 		}
 
-
-
-		state = socketChannel.isConnected() ? State.CONNECTED : State.NOT_INITIATED;
-
-
-		// this.isClosingRequested = new AtomicBoolean(false);
-		// this.isConnectingRequested = new AtomicBoolean(false);
-		/* </flags> */
-
-		
+		state = socketChannel.isConnected() ? State.CONNECTED : State.NOT_INITIATED;		
 	}
 
 
@@ -267,7 +287,7 @@ public class RxConnection {
 				observerFilter = ops;
 
 				// update key
-				key.interestOps(observerFilter);
+				selectionKey.interestOps(observerFilter);
 			}
 			/* </update-observed> */
 
@@ -277,7 +297,7 @@ public class RxConnection {
 			/*
 			 * No reason to observe anything else now
 			 */
-			key.interestOps(0);
+			selectionKey.interestOps(0);
 
 			/*
 			 * Initiate closing sequence
@@ -293,7 +313,7 @@ public class RxConnection {
 	void processReadyOps() {
 		try {
 			// Duplicate security line
-			if(key.isValid()) {
+			if(selectionKey.isValid()) {
 
 				switch(state) {
 
@@ -304,7 +324,7 @@ public class RxConnection {
 
 
 					// filter OP_CONNECT
-					if (key.isConnectable() && socketChannel.isConnectionPending()) {
+					if (selectionKey.isConnectable() && socketChannel.isConnectionPending()) {
 
 						// try to finish connection
 						boolean isNowConnected = socketChannel.finishConnect();
@@ -317,10 +337,10 @@ public class RxConnection {
 				case CONNECTED :
 
 					// filter OP_READ
-					if (key.isReadable()) { inbound.read(); }
+					if (selectionKey.isReadable()) { inbound.read(); }
 
 					// filter OP_WRITE
-					if (key.isWritable()) { outbound.write(); }
+					if (selectionKey.isWritable()) { outbound.write(); }
 
 					break;
 
@@ -366,13 +386,13 @@ public class RxConnection {
 		}
 
 		// Requests that the registration of this key's channel with its selector be cancelled.
-		key.cancel();
+		selectionKey.cancel();
 		
 		state = State.CLOSED;
 	}
 
 	
-	protected void rx_initiateClosing() {
+	public void rx_initiateClosing() {
 
 		state = State.CLOSING;
 	}

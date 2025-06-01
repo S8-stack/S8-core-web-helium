@@ -11,7 +11,7 @@ public abstract class RxInboundHandler {
 	/**
 	 * MUST be left in READ mode.
 	 */
-	public RxInbound inbound;
+	public RxInbound rxInbound;
 	
 	
 	
@@ -20,6 +20,12 @@ public abstract class RxInboundHandler {
 	}
 	
 	
+	/**
+	 * When bound to the underlying rxInbound
+	 */
+	public abstract void onBound();
+	
+
 	
 
 	/**
@@ -52,5 +58,7 @@ public abstract class RxInboundHandler {
 	 * @throws IOException
 	 */
 	public abstract void onReceptionFailed(IOException exception) throws IOException;
+
+
 	
 }

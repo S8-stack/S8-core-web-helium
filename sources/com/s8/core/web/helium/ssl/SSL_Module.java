@@ -20,6 +20,8 @@ import java.security.cert.CertificateException;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSessionContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
@@ -62,27 +64,17 @@ import com.s8.core.io.xml.codebase.XML_Codebase;
  */
 public class SSL_Module {
 
-
-
-	public static SSLContext createContext(SslProperties configuration) 
-			throws 
-			KeyManagementException, 
-			NoSuchAlgorithmException, 
-			CertificateException, 
-			FileNotFoundException, 
-			IOException, 
-			KeyStoreException, 
-			UnrecoverableKeyException 
-	{
+	public static SSLContext createContext(SSL_Properties configuration)
+			throws KeyManagementException, NoSuchAlgorithmException, CertificateException, FileNotFoundException,
+			IOException, KeyStoreException, UnrecoverableKeyException {
 		char[] password = configuration.getKeystorePassword();
 
 		KeyStore keyStore = KeyStore.getInstance("PKCS12");
-		try(InputStream is = new BufferedInputStream(new FileInputStream(configuration.getKeystoreFile()))){
+		try (InputStream is = new BufferedInputStream(new FileInputStream(configuration.getKeystoreFile()))) {
 			keyStore.load(is, password);
 			is.close();
-		}
-		catch (IOException e) {
-			System.out.println("[SSL_Module] Failed to load: "+configuration.getKeystoreFile());
+		} catch (IOException e) {
+			System.out.println("[SSL_Module] Failed to load: " + configuration.getKeystoreFile());
 			e.printStackTrace();
 		}
 
@@ -98,14 +90,12 @@ public class SSL_Module {
 
 		SSLContext sslContext = SSLContext.getInstance(configuration.getEncryptionProtocol());
 		sslContext.init(keyManagers, trustManagers, new SecureRandom());
-		
+
 		SSLSessionContext sessionContext = sslContext.getServerSessionContext();
-		sessionContext.setSessionTimeout(configuration.getTimeout());  // Set timeout to 30 minutes (1800 seconds)
-		
-		
+		sessionContext.setSessionTimeout(configuration.getTimeout()); // Set timeout to 30 minutes (1800 seconds)
+
 		return sslContext;
 	}
-
 
 	public static SSLContext createContext(String pathname) throws Exception {
 
@@ -118,5 +108,55 @@ public class SSL_Module {
 		return createContext(configuration.sslLayer);
 	}
 
+	
+	/**
+	 * Create an SSL engine
+	 * @param context
+	 * @param config
+	 * @param isServerSide
+	 * @param isVerbose
+	 * @return
+	 */
+	public static SSLEngine createEngine(SSLContext context, SSL_Properties config, boolean isServerSide,
+			boolean isVerbose) {
+		/* <init_SSLEngine> */
+
+		// initialize super layer
+		int maxPacketSize = config.ssl_maxPacketSize;
+
+		SSLEngine engine = context.createSSLEngine();
+
+		if (isServerSide) {
+			/*
+			 * Configure the serverEngine to act as a server in the SSL/TLS handshake. Also,
+			 * require SSL client authentication.
+			 */
+			engine.setUseClientMode(false);
+
+			// always require client authentication, as a secured implementation
+			// engine.setNeedClientAuth(true);
+
+		} else { // client side
+			/*
+			 * Similar to above, but using client mode instead.
+			 */
+			engine.setUseClientMode(true);
+		}
+
+		SSLParameters parameters = engine.getSSLParameters();
+		parameters.setMaximumPacketSize(maxPacketSize);
+		parameters.setApplicationProtocols(new String[] { "h2", "http/1.1" });
+
+		if (isVerbose) {
+			System.out.println("[SSL_Connection] ALPN:");
+			for (String p : parameters.getApplicationProtocols()) {
+				System.out.println("\t\t-> supported application protocol: " + p);
+			}
+		}
+
+		engine.setSSLParameters(parameters);
+
+		return engine;
+	}
 
 }

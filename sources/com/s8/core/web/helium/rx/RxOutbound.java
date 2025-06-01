@@ -4,91 +4,102 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.SSLEngineResult;
+import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
+import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
  * <h1>IOReactive</h1>
  * <p>
- * Based on the "don't call us, we'll call you" principle. 
- * Namely, use this class by overriding this method and supply 
- * bytes when required.
+ * Based on the "don't call us, we'll call you" principle. Namely, use this
+ * class by overriding this method and supply bytes when required.
  * </p>
  * <p>
- * Note that is the responsability of the application to flip/clear/compact buffer
+ * Note that is the responsability of the application to flip/clear/compact
+ * buffer
  * </p>
+ * 
  * @author pc
  *
  */
 public class RxOutbound {
-	
+
 	final RxConnection connection;
 
-	private final Object lock = new Object();
+	private final Object bufferLock = new Object();
 
 	public final String name;
-	
-	
-	public RxOutboundHandler handler;
 
+	public RxOutboundHandler handler;
 
 	/**
 	 * socket channel
 	 */
 	private SocketChannel socketChannel;
 
-
 	/**
 	 * the outbound byte buffer. MUST be left in WRITE mode.
 	 */
 	private ByteBuffer networkBuffer;
 
-
-
-
-
+	
+	public int initialBufferCapacity;
 	final boolean isVerbose;
 
-
-	public RxOutbound(RxConnection connection, String name, RxOutboundHandler handler, int initialBufferCapacity, boolean isVerbose) {
+	public RxOutbound(RxConnection connection, String name, int initialBufferCapacity,
+			boolean isVerbose) {
 		super();
 
 		this.connection = connection;
-		this.name = name  + ".outbound";
+		this.name = name + ".outbound";
 
+		this.initialBufferCapacity = initialBufferCapacity;
 		this.isVerbose = isVerbose;
-		
+	}
+	
+	
+	public void bind(RxOutboundHandler handler) {
+		/* bind to handler */
+		this.handler = handler;
+		handler.rxOutbound = this;
+
+		handler.onBound();
+	}
+	
+	
+	public void initialize() {
 		
 		/* bind to connection */
 		this.socketChannel = connection.getSocketChannel();
 		
-		/* bind to handler */
-		this.handler = handler;
-		handler.outbound = this;
-		
-		
+
 		/* allocate buffer */
-		synchronized (lock) {
-			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);	
+		synchronized (bufferLock) {
+			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
 		}
+		
 	}
-
-
-
+	
 
 	/**
-	 * Compares <code>sessionProposedCapacity<code> with buffer's capacity. If buffer's capacity is smaller,
-	 * returns a buffer with the proposed capacity. If it's equal or larger, returns a buffer
-	 * with capacity twice the size of the initial one.
+	 * Compares <code>sessionProposedCapacity<code> with buffer's capacity. If
+	 * buffer's capacity is smaller, returns a buffer with the proposed capacity. If
+	 * it's equal or larger, returns a buffer with capacity twice the size of the
+	 * initial one.
 	 *
-	 * @param buffer - the buffer to be enlarged.
-	 * @param sessionProposedCapacity - the minimum size of the new buffer, proposed by {@link SSLSession}.
+	 * @param buffer                  - the buffer to be enlarged.
+	 * @param sessionProposedCapacity - the minimum size of the new buffer, proposed
+	 *                                by {@link SSLSession}.
 	 * @return A new buffer with a larger capacity.
 	 */
-	protected void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
+	public void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
 
-		synchronized (lock) {
-			if(sessionProposedCapacity > networkBuffer.capacity()) {
+		synchronized (bufferLock) {
+			if (sessionProposedCapacity > networkBuffer.capacity()) {
 
 				/* allocate new buffer */
 				ByteBuffer extendedBuffer = ByteBuffer.allocate(sessionProposedCapacity);
@@ -100,58 +111,52 @@ public class RxOutbound {
 				extendedBuffer.put(networkBuffer);
 
 				/* replace (networkBuffer is in WRITE mode) */
-				networkBuffer = extendedBuffer;	
+				networkBuffer = extendedBuffer;
 			}
 		}
 	}
 
-
-	
-	
-
 	/**
 	 * /!\ ENDPOINT OPERATED, for thread safety reasons
 	 * 
-	 * @return false if write operation did NOT result into an outbound termination, true otherwise
+	 * @return false if write operation did NOT result into an outbound termination,
+	 *         true otherwise
 	 */
 	void write() {
 
 		try {
-			if(connection.hasNeed(Need.SEND)) {
+			if (connection.hasNeed(Need.SEND)) {
 
 				// write as much as possible (I/O operation is always expensive)
 				handler.onPreSending();
 
-				
 				int nBytesWritten = 0;
-				
-				synchronized (lock) {
+
+				synchronized (bufferLock) {
 					/* buffer READ_MODE start of section */
 					// flip to prepare passing on socket channel
 					networkBuffer.flip();
 
-
 					// write operation
 					nBytesWritten = socketChannel.write(networkBuffer);
 
-					/* 
-					 * Everything might not have been written, 
-					 * so compact (and switch to direct write mode) */
+					/*
+					 * Everything might not have been written, so compact (and switch to direct
+					 * write mode)
+					 */
 					networkBuffer.compact();
-					/* buffer READ_MODE end of section */	
+					/* buffer READ_MODE end of section */
 				}
-				
 
 				handler.onPostSending(nBytesWritten);
 
-
 				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
-				if(networkBuffer.position() == 0) {
+				if (networkBuffer.position() == 0) {
 					//
 					connection.clearNeed(Need.SEND);
 				}
 				/* remote closing */
-				else if(nBytesWritten==-1) {
+				else if (nBytesWritten == -1) {
 
 					// reset flag
 					connection.addNeed(Need.SHUT_DOWN);
@@ -159,14 +164,13 @@ public class RxOutbound {
 					handler.onRemotelyClosed();
 				}
 			}
-		} 
-		catch (IOException exception) {
+		} catch (IOException exception) {
 
 			// print exception
-			if(isVerbose) {
+			if (isVerbose) {
 				System.out.println("[RxOutbound] write encounters an exception:");
-				System.out.println("\t"+exception.getMessage());
-				System.out.println("\t--> SHUT_DOWN required");		
+				System.out.println("\t" + exception.getMessage());
+				System.out.println("\t--> SHUT_DOWN required");
 				exception.printStackTrace();
 			}
 
@@ -183,11 +187,47 @@ public class RxOutbound {
 	public void send() {
 		connection.send();
 	}
-	
+
+	public SSLEngineResult wrap(SSLEngine engine, ByteBuffer applicationBuffer) throws SSLException {
+		synchronized (bufferLock) {
+			return engine.wrap(applicationBuffer, networkBuffer);
+		}
+	}
+
 	public void writeNetworkBuffer(byte[] bytes) {
-		synchronized (lock) {
+		synchronized (bufferLock) {
 			int n = Math.min(networkBuffer.remaining(), bytes.length);
 			networkBuffer.put(bytes, 0, n);
+		}
+	}
+
+	public HeByteBufferInfo getNetworkBufferInfo() {
+		synchronized (bufferLock) {
+			return new HeByteBufferInfo(networkBuffer);
+		}
+	}
+	
+	public int getNetworkBufferPosition() {
+		synchronized (bufferLock) { return networkBuffer.position(); }
+	}
+
+	public String composeBufferInfo() {
+		synchronized (bufferLock) {
+			return HeUtilities.printInfo(networkBuffer);
+		}
+	}
+	
+
+	public void flush() {
+		// if there is actually new bytes, send them
+		if(networkBuffer.position()>0) {
+
+
+			/*
+			 *  stop this process here (trigger sending)
+			 * setup callback as this to continue on this mode asynchronously
+			 */
+			send();
 		}
 	}
 

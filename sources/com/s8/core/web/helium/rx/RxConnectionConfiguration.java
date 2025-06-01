@@ -8,8 +8,18 @@ public class RxConnectionConfiguration {
 
 	public RxSocketConfiguration socketConfiguration = new RxSocketConfiguration();
 	
-	public int initialNetworkBufferCapacity;
+	public int initialNetworkBufferCapacity= 16834;
 	
 	public boolean isVerbose = false;
+	
+	
+	@Override
+	public RxConnectionConfiguration clone() {
+		RxConnectionConfiguration config = new RxConnectionConfiguration();
+		config.socketConfiguration = socketConfiguration;
+		config.initialNetworkBufferCapacity = initialNetworkBufferCapacity;
+		config.isVerbose = isVerbose;
+		return config;
+	}
 	
 }

@@ -43,12 +43,20 @@ public class RxProperties {
 	
 	public int poolCapacity = 1024;
 	
+	
+
+	/**
+	 * Typical required NETWORK_INPUT_STARTING_CAPACITY is 16709. Instead, we add
+	 * security margin up to: 2^14+2^10 = 17408
+	 */
+	public final static int DEFAULT_NETWORK_INPUT_STARTING_CAPACITY = 17408;
+	
 	/**
 	 * <p>
 	 * <b>active for server-side</b>
 	 * </p>
 	 */
-	public int bufferInitialCapacity = 16384;
+	public int networkBufferInitialCapacity = DEFAULT_NETWORK_INPUT_STARTING_CAPACITY;
 	
 	
 	public RxProperties() {

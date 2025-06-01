@@ -9,7 +9,6 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.s8.core.web.helium.HeConnectionArgs;
 import com.s8.core.web.helium.HeWebConfiguration;
 
 public abstract class RxClient implements RxEndpoint {
@@ -47,7 +46,7 @@ public abstract class RxClient implements RxEndpoint {
 		/* derive connection configuration */
 		RxConnectionConfiguration config = new RxConnectionConfiguration();
 		config.socketConfiguration = props.socketConfiguration;
-		config.initialNetworkBufferCapacity = props.bufferInitialCapacity;
+		config.initialNetworkBufferCapacity = props.networkBufferInitialCapacity;
 		config.isVerbose = props.isVerbose;
 		connectionConfig = config;
 	}
@@ -60,7 +59,7 @@ public abstract class RxClient implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionHandler createConnectionHandler();
+	public abstract RxConnectionHandler createRxConnectionHandler();
 	
 	
 
@@ -86,13 +85,9 @@ public abstract class RxClient implements RxEndpoint {
 		SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 		/* create connection */
-		HeConnectionArgs args = new HeConnectionArgs();
-		args.rxConfiguration = connectionConfig;
-		args.selectionChannel = selectionKey;
-		args.socketChannel = socketChannel;
-		
-		
-		connection = new RxConnection(this, hostname, args, createConnectionHandler());
+		connection = new RxConnection(this, hostname, selectionKey, socketChannel, connectionConfig);
+		connection.bind(createRxConnectionHandler());
+		connection.initialize();
 
 		if(!isEstablished) {
 			connection.connect();			

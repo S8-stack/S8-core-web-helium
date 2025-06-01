@@ -8,7 +8,7 @@ import com.s8.core.io.xml.annotations.XML_Type;
 import com.s8.core.io.xml.codebase.XML_Codebase;
 
 @XML_Type(root = true, name="SslProperties", sub= {})
-public class SslProperties {
+public class SSL_Properties {
 
 	private Path root;
 	
@@ -108,16 +108,16 @@ public class SslProperties {
 		this.name = name;
 	}
 	
-	public static SslProperties load(Path root, String pathname) throws Exception {
-		XML_Codebase context = XML_Codebase.from(SslProperties.class);
-		SslProperties configuration = (SslProperties) context.deserialize(root.resolve(pathname).toFile());
+	public static SSL_Properties load(Path root, String pathname) throws Exception {
+		XML_Codebase context = XML_Codebase.from(SSL_Properties.class);
+		SSL_Properties configuration = (SSL_Properties) context.deserialize(root.resolve(pathname).toFile());
 		configuration.setRoot(root);
 		return configuration;
 	}
 	
-	public static SslProperties load(String pathname) throws Exception {
-		XML_Codebase context = XML_Codebase.from(SslProperties.class);
-		return (SslProperties) context.deserialize(new File(pathname));
+	public static SSL_Properties load(String pathname) throws Exception {
+		XML_Codebase context = XML_Codebase.from(SSL_Properties.class);
+		return (SSL_Properties) context.deserialize(new File(pathname));
 	}
 	
 }

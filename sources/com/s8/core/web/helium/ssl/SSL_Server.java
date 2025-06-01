@@ -1,49 +1,84 @@
 package com.s8.core.web.helium.ssl;
 
-import javax.net.ssl.SSLContext;
+import java.io.IOException;
+import java.security.KeyManagementException;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.UnrecoverableKeyException;
+import java.security.cert.CertificateException;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+
+import com.s8.core.web.helium.HeException;
+import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxServer;
 
-public abstract class SSL_Server extends RxServer implements SSL_Endpoint {
+public abstract class SSL_Server extends RxServer {
 
-	private SSLContext SSL_context;
-
-	public SSL_Server() {
-		super();
-	}
-
+	private final SSLContext sslContext;
 	
-
 	
-	@Override
-	public void start() throws Exception {
+	private SSL_Properties sslProperties;
+	
+	/**
+	 * 
+	 * @param configuration
+	 * @throws HeException
+	 */
+	public SSL_Server(HeWebConfiguration configuration) throws HeException {
+		super(configuration);
 		
-		startSSL();
+		sslProperties = configuration.sslLayer;
 		
-		// start (RX) lower level
-		startRxLayer();
-		
+		try {
+			sslContext = SSL_Module.createContext(configuration.sslLayer);
+		} catch (KeyManagementException 
+				| UnrecoverableKeyException 
+				| NoSuchAlgorithmException 
+				| CertificateException
+				| KeyStoreException 
+				| IOException e) {
+			e.printStackTrace();
+			
+			throw new HeException(e);
+		}
 	}
-
-	public void startSSL() throws Exception {
-		
-		// start SSL level
-		SSL_WebConfiguration configuration = getWebConfiguration();
-		SSL_context = SSL_Module.createContext(configuration.sslLayer);
-
-	}
-
-
-	@Override
-	public SSLContext getSSLContext() {
-		return SSL_context;
-	}
-
+	
 
 	/**
-	 * Up-casting definition method
+	 * 
+	 * @param selector
+	 * @param channel
 	 * @return
+	 * @throws IOException
+	 */
+	public abstract SSLConnectionHandler createSSLConnectionHandler();
+	
+	
+	
+
+	/**
+	 * 
+	 * @param selector
+	 * @param channel
+	 * @return
+	 * @throws IOException
 	 */
 	@Override
-	public abstract SSL_WebConfiguration getWebConfiguration();
+	public RxConnectionHandler createRxConnectionHandler() {
+		
+		boolean isVerbose = sslProperties.isVerbose;
+		
+		SSLEngine engine = SSL_Module.createEngine(sslContext, sslProperties, true, isVerbose);
+		SSL_Connection connection = new SSL_Connection(engine, true, isVerbose);
+		
+		connection.bind(createSSLConnectionHandler());
+		
+		return connection;
+		
+	}
+
+
 }

@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.s8.core.web.helium.HeConnectionArgs;
 import com.s8.core.web.helium.HeWebConfiguration;
 
 
@@ -70,7 +69,7 @@ public abstract class RxServer implements RxEndpoint {
 		/* derive connection configuration */
 		RxConnectionConfiguration config = new RxConnectionConfiguration();
 		config.socketConfiguration = props.socketConfiguration;
-		config.initialNetworkBufferCapacity = props.bufferInitialCapacity;
+		config.initialNetworkBufferCapacity = props.networkBufferInitialCapacity;
 		config.isVerbose = rxIsVerbose;
 		connectionConfig = config;
 	}
@@ -92,7 +91,7 @@ public abstract class RxServer implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionHandler createConnectionHandler();
+	public abstract RxConnectionHandler createRxConnectionHandler();
 
 
 
@@ -235,13 +234,8 @@ public abstract class RxServer implements RxEndpoint {
 				SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 				/* create connection */
-				HeConnectionArgs args = new HeConnectionArgs();
-				args.rxConfiguration = connectionConfig;
-				args.selectionChannel = selectionKey;
-				args.socketChannel = socketChannel;
+				RxConnection connection = createConnection(socketChannel, selectionKey);
 				
-				RxConnection connection = new RxConnection(this, "server-side-connection", args, createConnectionHandler());		
-
 				/* attach this connection to the key */
 				selectionKey.attach(connection);
 
@@ -259,6 +253,14 @@ public abstract class RxServer implements RxEndpoint {
 		catch (IOException e) {
 			e.printStackTrace();
 		}
+	}
+	
+	
+	private RxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
+		RxConnection connection = new RxConnection(this, "server-side-connection", selectionKey, socketChannel, connectionConfig);		
+		connection.bind(createRxConnectionHandler());
+		connection.initialize();
+		return connection;
 	}
 
 

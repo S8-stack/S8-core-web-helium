@@ -32,7 +32,7 @@ public class TestRx02 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public RxConnectionHandler createConnectionHandler() {
+			public RxConnectionHandler createRxConnectionHandler() {
 				
 				return new RxConnectionHandler_Impl01(
 						new RxInboundHandler(){
@@ -52,10 +52,10 @@ public class TestRx02 {
 							@Override
 							public void onReceived(int nBytes) throws IOException {
 								
-								byte[] bytes = inbound.readNetworkBuffer();
+								byte[] bytes = rxInbound.readNetworkBuffer();
 								System.out.println("Server > "+new String(bytes));
 
-								inbound.receive(); // always reading
+								rxInbound.receive(); // always reading
 							}
 						},
 						new RxOutboundHandler() {
@@ -105,7 +105,7 @@ public class TestRx02 {
 
 
 			@Override
-			public RxConnectionHandler createConnectionHandler() {
+			public RxConnectionHandler createRxConnectionHandler() {
 				return new RxConnectionHandler_Impl01(
 						new RxInboundHandler() {
 							
@@ -129,7 +129,7 @@ public class TestRx02 {
 							
 							@Override
 							public void onPreSending() throws IOException {
-								outbound.writeNetworkBuffer(bytes);
+								rxOutbound.writeNetworkBuffer(bytes);
 								send();
 							}
 							
