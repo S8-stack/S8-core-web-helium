@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.s8.core.web.helium.HeConnectionArgs;
+import com.s8.core.web.helium.HeWebConfiguration;
+
 
 /**
  * reactive web server 
@@ -23,7 +26,7 @@ public abstract class RxServer implements RxEndpoint {
 
 
 	public final static int INITIAL_POOL_SIZE = 1024;
-
+	
 	private int port;
 
 	private int backlog;
@@ -38,6 +41,8 @@ public abstract class RxServer implements RxEndpoint {
 
 
 	public boolean rxIsVerbose;
+	
+	private RxConnectionConfiguration connectionConfig;
 
 	final Object lock = new Object();
 
@@ -45,11 +50,30 @@ public abstract class RxServer implements RxEndpoint {
 	private List<RxConnection> pool = new ArrayList<>(INITIAL_POOL_SIZE);
 
 
-	public RxServer() {
+	public RxServer(HeWebConfiguration configuration) {
 		super();
+		
+		initialize(configuration.rxLayer);
 	}
 
-
+	
+	
+	/**
+	 * Perform initializing
+	 * @param props
+	 */
+	private void initialize(RxProperties props) {
+		port = props.port;
+		backlog = props.backlog;
+		rxIsVerbose = props.isVerbose;
+		
+		/* derive connection configuration */
+		RxConnectionConfiguration config = new RxConnectionConfiguration();
+		config.socketConfiguration = props.socketConfiguration;
+		config.initialNetworkBufferCapacity = props.bufferInitialCapacity;
+		config.isVerbose = rxIsVerbose;
+		connectionConfig = config;
+	}
 
 
 	/**
@@ -68,12 +92,9 @@ public abstract class RxServer implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnection createConnection(SelectionKey key, SocketChannel channel) throws IOException;
+	public abstract RxConnectionHandler createConnectionHandler();
 
 
-
-	@Override
-	public abstract RxWebConfiguration getWebConfiguration();
 
 
 	@Override
@@ -93,11 +114,7 @@ public abstract class RxServer implements RxEndpoint {
 	 */
 	public void startRxLayer() throws Exception {
 
-		// initialize
-		RxWebConfiguration configuration = getWebConfiguration();
-		port = configuration.port;
-		backlog = configuration.backlog;
-		rxIsVerbose = configuration.isRxVerbose;
+		
 
 		isSelecting = new AtomicBoolean(false);
 
@@ -218,13 +235,21 @@ public abstract class RxServer implements RxEndpoint {
 				SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 				/* create connection */
-				RxConnection connection = createConnection(selectionKey, socketChannel);				
+				HeConnectionArgs args = new HeConnectionArgs();
+				args.rxConfiguration = connectionConfig;
+				args.selectionChannel = selectionKey;
+				args.socketChannel = socketChannel;
+				
+				RxConnection connection = new RxConnection(this, "server-side-connection", args, createConnectionHandler());		
 
 				/* attach this connection to the key */
 				selectionKey.attach(connection);
 
 				/* add connection to the pool */
-				pool.add(connection);						
+				pool.add(connection);			
+				
+				/* trigger connection reception */
+				connection.receive();
 
 			}	
 		}

@@ -39,7 +39,7 @@ public class HTTP1_HelloWorld {
 		@Override
 		public HTTP1_Connection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
 			HTTP1_Connection connection = new H1Connection(key, channel, this);
-			connection.Rx_initialize(config);
+			connection.rxInitialize(config);
 			return connection;
 		}
 

@@ -4,9 +4,8 @@ import com.s8.core.arch.silicon.SiliconEngine;
 
 public interface RxEndpoint {
 
-	public abstract RxWebConfiguration getWebConfiguration();
 
-	//public Selector getSelector();
+	
 
 	
 	/**

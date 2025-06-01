@@ -10,6 +10,7 @@ import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLParameters;
 
 import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxProperties;
 
 
 /**
@@ -63,22 +64,30 @@ public abstract class SSL_Connection extends RxConnection {
 	}
 	
 	
+	public void initialize(SSL_WebConfiguration configuration) throws IOException {
+		
+		// rx level
+		rxInitialize(configuration.rxLayer);
+
+		
+		sslInitialize(configuration.rxLayer, configuration.sslLayer);
+		
+	}
+	
 	
 	/**
 	 * 
 	 * @throws IOException
 	 */
-	public void ssl_initialize(SSL_WebConfiguration config) throws IOException {
+	protected void sslInitialize(RxProperties rxProps, SslProperties sslProps) throws IOException {
 		
-		// rx level
-		Rx_initialize(config);
+	
 
-
-		this.name = config.name;
+		this.name = sslProps.name;
 
 		// configuration
-		this.isServerSide = config.isServer;
-		this.isVerbose = config.SSL_isVerbose;
+		this.isServerSide = rxProps.isServer;
+		this.isVerbose = sslProps.isVerbose;
 
 		phase = SSL_Phase.CREATION;
 		isClosed = false;
@@ -91,8 +100,8 @@ public abstract class SSL_Connection extends RxConnection {
 		int networkBufferSize = engine.getSession().getPacketBufferSize();
 		int applicationBufferSize = engine.getSession().getApplicationBufferSize();
 		
-		getInbound().ssl_initialize(networkBufferSize, applicationBufferSize);
-		getOutbound().ssl_initialize(networkBufferSize, applicationBufferSize);
+		getInbound().sslInitialize(networkBufferSize, applicationBufferSize);
+		getOutbound().sslInitialize(networkBufferSize, applicationBufferSize);
 		
 
 		/* now (and only now) ready for initial handshake */
@@ -147,11 +156,12 @@ public abstract class SSL_Connection extends RxConnection {
 	void initializeSSLEngine() {
 		/* <init_SSLEngine> */
 
-		SSLContext context = getEndpoint().ssl_getContext();
+		SSLContext context = getEndpoint().getSSLContext();
 
 		// initialize super layer
-		SSL_WebConfiguration config = getEndpoint().getWebConfiguration();
+		SslProperties config = getEndpoint().getWebConfiguration();
 		int maxPacketSize = config.ssl_maxPacketSize;
+		
 		boolean isServerSide = config.isServer;
 		
 		engine = context.createSSLEngine();

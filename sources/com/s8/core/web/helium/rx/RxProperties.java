@@ -3,8 +3,8 @@ package com.s8.core.web.helium.rx;
 import com.s8.core.io.xml.annotations.XML_SetElement;
 import com.s8.core.io.xml.annotations.XML_Type;
 
-@XML_Type(name="RxWebConfiguration")
-public class RxWebConfiguration {
+@XML_Type(name="RxProperties")
+public class RxProperties {
 
 	public boolean isServer = true;
 
@@ -38,13 +38,20 @@ public class RxWebConfiguration {
 	public RxSocketConfiguration socketConfiguration = new RxSocketConfiguration();
 
 	
-	public boolean isRxVerbose;
+	public boolean isVerbose;
 
 	
 	public int poolCapacity = 1024;
 	
+	/**
+	 * <p>
+	 * <b>active for server-side</b>
+	 * </p>
+	 */
+	public int bufferInitialCapacity = 16384;
 	
-	public RxWebConfiguration() {
+	
+	public RxProperties() {
 		super();
 	}
 	
@@ -78,9 +85,9 @@ public class RxWebConfiguration {
 	}
 	
 	
-	@XML_SetElement(tag="isRxVerbose")
+	@XML_SetElement(tag="isVerbose")
 	public void setRxVerbose(boolean isVerbose) {
-		this.isRxVerbose = isVerbose;
+		this.isVerbose = isVerbose;
 	}
 	
 	
@@ -89,5 +96,29 @@ public class RxWebConfiguration {
 		this.poolCapacity = capacity;
 	}
 	
+	@XML_SetElement(tag="network-buffer-initial-capacity")
+	public void setNetworkBufferInitialCapacity(int capacity) {
+		this.poolCapacity = capacity;
+	}
+	
+	
+	@Override
+	public RxProperties clone() {
+		
+		RxProperties properties = new RxProperties();
+		
+		properties.isServer = isServer;
+		properties.backlog = backlog;
+		properties.port = port;
+		properties.hostname = hostname;
+		
+		properties.socketConfiguration = socketConfiguration.clone();
+
+		properties.isVerbose = isVerbose;
+		
+		properties.poolCapacity = poolCapacity;
+		
+		return properties;
+	}
 
 }

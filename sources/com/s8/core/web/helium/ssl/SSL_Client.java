@@ -47,7 +47,7 @@ public abstract class SSL_Client extends RxClient implements SSL_Endpoint {
 	}
 	
 	@Override
-	public SSLContext ssl_getContext() {
+	public SSLContext getSSLContext() {
 		return SSL_context;
 	}
 

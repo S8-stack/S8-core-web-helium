@@ -62,7 +62,9 @@ public abstract class SSL_Inbound extends RxInbound {
 	public SSL_Inbound(String name, SSL_WebConfiguration configuration) {
 		super(name, configuration);
 
-		this.SSL_isVerbose = configuration.isSSLVerbose();
+		
+		SslProperties props = configuration.sslLayer;
+		this.SSL_isVerbose = props.isVerbose();
 
 		/* <buffers> */
 
@@ -108,7 +110,7 @@ public abstract class SSL_Inbound extends RxInbound {
 	 * 
 	 * @param connection
 	 */
-	public void ssl_initialize(int networkBufferSize, int applicationBufferSize) {
+	public void sslInitialize(int networkBufferSize, int applicationBufferSize) {
 
 		/* rx native layer */
 		rxInitializeNetworkBuffer(networkBufferSize);

@@ -20,11 +20,16 @@ import javax.net.ssl.SSLSession;
  * @author pc
  *
  */
-public abstract class RxOutbound {
+public class RxOutbound {
+	
+	final RxConnection connection;
 
-
+	private final Object lock = new Object();
 
 	public final String name;
+	
+	
+	public RxOutboundHandler handler;
 
 
 	/**
@@ -36,43 +41,40 @@ public abstract class RxOutbound {
 	/**
 	 * the outbound byte buffer. MUST be left in WRITE mode.
 	 */
-	public ByteBuffer networkBuffer;
+	private ByteBuffer networkBuffer;
 
 
 
 
-	private int nBytesWritten;
+
+	final boolean isVerbose;
 
 
-	private final boolean rx_isVerbose;
-
-
-	public RxOutbound(String name, RxWebConfiguration configuration) {
+	public RxOutbound(RxConnection connection, String name, RxOutboundHandler handler, int initialBufferCapacity, boolean isVerbose) {
 		super();
 
+		this.connection = connection;
 		this.name = name  + ".outbound";
 
-
-
-		this.rx_isVerbose = configuration.isRxVerbose;
+		this.isVerbose = isVerbose;
+		
+		
+		/* bind to connection */
+		this.socketChannel = connection.getSocketChannel();
+		
+		/* bind to handler */
+		this.handler = handler;
+		handler.outbound = this;
+		
+		
+		/* allocate buffer */
+		synchronized (lock) {
+			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);	
+		}
 	}
 
-	public abstract RxConnection getConnection();
 
 
-	/**
-	 * 
-	 * @param connection
-	 */
-	public void Rx_bind(RxConnection connection) {
-		this.socketChannel = getConnection().getSocketChannel();
-
-	}
-
-
-	public void initializeNetworkBuffer(int capacity) {
-		networkBuffer = ByteBuffer.allocate(capacity);
-	}
 
 	/**
 	 * Compares <code>sessionProposedCapacity<code> with buffer's capacity. If buffer's capacity is smaller,
@@ -85,79 +87,27 @@ public abstract class RxOutbound {
 	 */
 	protected void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
 
-		if(sessionProposedCapacity > networkBuffer.capacity()) {
+		synchronized (lock) {
+			if(sessionProposedCapacity > networkBuffer.capacity()) {
 
-			/* allocate new buffer */
-			ByteBuffer extendedBuffer = ByteBuffer.allocate(sessionProposedCapacity);
+				/* allocate new buffer */
+				ByteBuffer extendedBuffer = ByteBuffer.allocate(sessionProposedCapacity);
 
-			/* put networkBuffer in READ mode */
-			networkBuffer.flip();
+				/* put networkBuffer in READ mode */
+				networkBuffer.flip();
 
-			/* copy remaining content */
-			extendedBuffer.put(networkBuffer);
+				/* copy remaining content */
+				extendedBuffer.put(networkBuffer);
 
-			/* replace (networkBuffer is in WRITE mode) */
-			networkBuffer = extendedBuffer;	
-		}		
+				/* replace (networkBuffer is in WRITE mode) */
+				networkBuffer = extendedBuffer;	
+			}
+		}
 	}
 
 
-	/**
-	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * <p>
-	 * Callback function for write.
-	 * </p>
-	 * 
-	 * @param networkBuffer
-	 * 
-	 * @return a flag indicating if the above layer (implementing this method) is
-	 *         requesting another write after this one. Typical reasons for
-	 *         requesting such an additional write are:
-	 *         <ul>
-	 *         <li>We are in ever writing mode (for instance: streaming client)</li>
-	 *         <li>The data to be transmitted have not successfully been entirely
-	 *         written to the buffer, so need another buffer to write
-	 *         remaining.</li>
-	 *         </ul>
-	 * @throws IOException 
-	 */
-	public abstract void rx_onPreSending() throws IOException;
-
-	/**
-	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * <p>
-	 * Callback function when write to socket channel has occured
-	 * </p>
-	 * 
-	 * @throws IOException 
-	 */
-	public abstract void rx_onPostSending(int nBytesWritten) throws IOException;
-
-
-	/**
-	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * Callback when has been remotely closed
-	 * 
-	 * @return
-	 */
-	public abstract void rx_onRemotelyClosed();
-
-
-	/**
-	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * Callback when failed
-	 * @param exception
-	 * @throws IOException 
-	 */
-	public abstract void rx_onFailed(IOException exception);
+	
+	
 
 	/**
 	 * /!\ ENDPOINT OPERATED, for thread safety reasons
@@ -167,47 +117,53 @@ public abstract class RxOutbound {
 	void write() {
 
 		try {
-			if(getConnection().hasNeed(Need.SEND)) {
+			if(connection.hasNeed(Need.SEND)) {
 
 				// write as much as possible (I/O operation is always expensive)
-				rx_onPreSending();
+				handler.onPreSending();
 
-				/* buffer READ_MODE start of section */
-				// flip to prepare passing on socket channel
-				networkBuffer.flip();
+				
+				int nBytesWritten = 0;
+				
+				synchronized (lock) {
+					/* buffer READ_MODE start of section */
+					// flip to prepare passing on socket channel
+					networkBuffer.flip();
 
 
-				// write operation
-				nBytesWritten = socketChannel.write(networkBuffer);
+					// write operation
+					nBytesWritten = socketChannel.write(networkBuffer);
 
-				/* 
-				 * Everything might not have been written, 
-				 * so compact (and switch to direct write mode) */
-				networkBuffer.compact();
-				/* buffer READ_MODE end of section */
+					/* 
+					 * Everything might not have been written, 
+					 * so compact (and switch to direct write mode) */
+					networkBuffer.compact();
+					/* buffer READ_MODE end of section */	
+				}
+				
 
-				rx_onPostSending(nBytesWritten);
+				handler.onPostSending(nBytesWritten);
 
 
 				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
 				if(networkBuffer.position() == 0) {
 					//
-					getConnection().clearNeed(Need.SEND);
+					connection.clearNeed(Need.SEND);
 				}
 				/* remote closing */
 				else if(nBytesWritten==-1) {
 
 					// reset flag
-					getConnection().addNeed(Need.SHUT_DOWN);
+					connection.addNeed(Need.SHUT_DOWN);
 
-					rx_onRemotelyClosed();
+					handler.onRemotelyClosed();
 				}
 			}
 		} 
 		catch (IOException exception) {
 
 			// print exception
-			if(rx_isVerbose) {
+			if(isVerbose) {
 				System.out.println("[RxOutbound] write encounters an exception:");
 				System.out.println("\t"+exception.getMessage());
 				System.out.println("\t--> SHUT_DOWN required");		
@@ -216,7 +172,7 @@ public abstract class RxOutbound {
 
 			// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);
 
-			rx_onFailed(exception);
+			handler.onFailed(exception);
 		}
 
 	}
@@ -225,15 +181,14 @@ public abstract class RxOutbound {
 	 * Thread safe
 	 */
 	public void send() {
-		getConnection().send();
+		connection.send();
 	}
-
-
-
-
-	public int getLastWriteBytecount() {
-		return nBytesWritten;
+	
+	public void writeNetworkBuffer(byte[] bytes) {
+		synchronized (lock) {
+			int n = Math.min(networkBuffer.remaining(), bytes.length);
+			networkBuffer.put(bytes, 0, n);
+		}
 	}
-
 
 }

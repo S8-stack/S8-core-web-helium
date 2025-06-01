@@ -4,17 +4,22 @@ import java.io.IOException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 
+import com.s8.core.web.helium.HeConnectionArgs;
+
 /**
  * 
  * @author pc
  *
  */
-public abstract class RxConnection {
-
+public class RxConnection {
+	
+	
 	public enum State {
 		NOT_INITIATED, WAITING_FOR_CONNECTION_COMPLETION, CONNECTED, CLOSING, CLOSED;
 	}
+	
 
+	public final RxEndpoint endpoint;
 
 
 	/**
@@ -62,43 +67,58 @@ public abstract class RxConnection {
 	 */
 	private boolean rxIsLayerVerbose;
 
-	public abstract RxInbound getInbound();
+	final RxInbound inbound;
 
-	public abstract RxOutbound getOutbound();
+	final RxOutbound outbound;
 
 	/**
 	 * 
 	 * @param id
 	 * @param socketChannel
+	 * @throws IOException 
 	 */
-	public RxConnection(SelectionKey selectionChannel, SocketChannel socketChannel) {
+	public RxConnection(RxEndpoint endpoint, String name, HeConnectionArgs args, RxConnectionHandler handler) throws IOException {
 		super();
-		this.key = selectionChannel;
-		this.socketChannel = socketChannel;
+		
+		this.endpoint = endpoint;
+		
+		this.key = args.selectionChannel;
+		this.socketChannel = args.socketChannel;
 
+		rxInitialize(args.rxConfiguration);
+		
 		addNeed(Need.RECEIVE);
+
+		int initialCapacity = args.rxConfiguration.initialNetworkBufferCapacity;
+		boolean isVerbose = args.rxConfiguration.isVerbose;
+		
+		
+		inbound = new RxInbound(this, name, handler.getInboundHandler(), initialCapacity, isVerbose);
+		outbound = new RxOutbound(this, name, handler.getOutboundHandler(), initialCapacity, isVerbose);
+		
+		
 	}
 
 
 
 
 
-	public abstract RxEndpoint getEndpoint();
-
+	
+	
 	/**
 	 * Must be called right after connection creation
 	 * 
 	 * @throws IOException
 	 */
-	public void Rx_initialize(RxWebConfiguration configuration) throws IOException {
+	private void rxInitialize(RxConnectionConfiguration config) throws IOException {
 
-		this.rxIsLayerVerbose = configuration.isRxVerbose;
+		this.rxIsLayerVerbose = config.isVerbose;
 		if (rxIsLayerVerbose) {
 			System.out.println("[RxWebEnpoint] endpoint has just been created");
 		}
 
 		// configure socket
-		RxSocketConfiguration socketConfiguration = configuration.socketConfiguration;
+		RxSocketConfiguration socketConfiguration = config.socketConfiguration;
 		if (socketConfiguration != null) {
 			socketConfiguration.setup(socketChannel.socket(), rxIsLayerVerbose);
 		}
@@ -116,28 +136,11 @@ public abstract class RxConnection {
 		// this.isConnectingRequested = new AtomicBoolean(false);
 		/* </flags> */
 
-
-		/**
-		 * bind bounds
-		 */
-		getInbound().rxBind(this);
-		getOutbound().Rx_bind(this);	
+		
 	}
 
 
-
-	/**
-	 * must be called right after initialize
-	 */
-	/*
-	public void bind() {
-
-		// sub-bind
-		getInbound().bind(this);
-		getOutbound().bind(this);
-	}
-	 */
-
+	
 
 	/**
 	 * connect
@@ -148,7 +151,7 @@ public abstract class RxConnection {
 		state = State.WAITING_FOR_CONNECTION_COMPLETION;
 
 		// notify selector
-		getEndpoint().keySelectorWakeup();
+		endpoint.keySelectorWakeup();
 	}
 
 	/**
@@ -168,7 +171,7 @@ public abstract class RxConnection {
 		addNeed(Need.RECEIVE);
 
 		// notify selector
-		getEndpoint().keySelectorWakeup();
+		endpoint.keySelectorWakeup();
 	}
 
 
@@ -184,11 +187,11 @@ public abstract class RxConnection {
 		addNeed(Need.SEND);
 
 		// notify selector
-		getEndpoint().keySelectorWakeup();
+		endpoint.keySelectorWakeup();
 
 	}
 
-	public abstract void close();
+	//public abstract void close();
 
 	public void addNeed(int code) {
 		synchronized (needLock) { need |= code; }
@@ -213,7 +216,7 @@ public abstract class RxConnection {
 	}
 
 	public void wakeup() {
-		getEndpoint().keySelectorWakeup();
+		endpoint.keySelectorWakeup();
 	}
 
 
@@ -314,10 +317,10 @@ public abstract class RxConnection {
 				case CONNECTED :
 
 					// filter OP_READ
-					if (key.isReadable()) { getInbound().read(); }
+					if (key.isReadable()) { inbound.read(); }
 
 					// filter OP_WRITE
-					if (key.isWritable()) { getOutbound().write(); }
+					if (key.isWritable()) { outbound.write(); }
 
 					break;
 

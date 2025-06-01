@@ -9,6 +9,9 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.s8.core.web.helium.HeConnectionArgs;
+import com.s8.core.web.helium.HeWebConfiguration;
+
 public abstract class RxClient implements RxEndpoint {
 
 	private RxConnection connection;
@@ -18,27 +21,48 @@ public abstract class RxClient implements RxEndpoint {
 	private String hostname;
 
 	private int port;
+	
+
+	private RxConnectionConfiguration connectionConfig;
 
 	private AtomicBoolean isRunning;
 
 
-	public RxClient() {
+	public RxClient(HeWebConfiguration configuration) {
 		super();
+		initialize(configuration.rxLayer);
+	}
+	
+	
+	
+	/**
+	 * Make initial setup
+	 * @param props
+	 */
+	private void initialize(RxProperties props) {
+		// setup
+		this.hostname = props.hostname;
+		this.port = props.port;
+		
+		/* derive connection configuration */
+		RxConnectionConfiguration config = new RxConnectionConfiguration();
+		config.socketConfiguration = props.socketConfiguration;
+		config.initialNetworkBufferCapacity = props.bufferInitialCapacity;
+		config.isVerbose = props.isVerbose;
+		connectionConfig = config;
 	}
 
 
+
 	/**
-	 * Up-casting definition method
+	 * 
+	 * @param args
 	 * @return
+	 * @throws IOException
 	 */
-	@Override
-	public abstract RxWebConfiguration getWebConfiguration();
-
+	public abstract RxConnectionHandler createConnectionHandler();
 	
-
-
-	public abstract RxConnection createConnection(SelectionKey selectionKey, SocketChannel socketChannel) throws IOException;
-
+	
 
 	@Override
 	public void start() throws IOException, Exception {
@@ -48,11 +72,7 @@ public abstract class RxClient implements RxEndpoint {
 
 	
 	public void startRxLayer() throws IOException {
-		RxWebConfiguration configuration = getWebConfiguration();
 
-		// setup
-		this.hostname = configuration.hostname;
-		this.port = configuration.port;
 		isRunning = new AtomicBoolean(false);
 
 		
@@ -65,7 +85,14 @@ public abstract class RxClient implements RxEndpoint {
 		// no selection so far, but build key
 		SelectionKey selectionKey = socketChannel.register(selector, 0);
 
-		connection = createConnection(selectionKey, socketChannel);
+		/* create connection */
+		HeConnectionArgs args = new HeConnectionArgs();
+		args.rxConfiguration = connectionConfig;
+		args.selectionChannel = selectionKey;
+		args.socketChannel = socketChannel;
+		
+		
+		connection = new RxConnection(this, hostname, args, createConnectionHandler());
 
 		if(!isEstablished) {
 			connection.connect();			

@@ -64,7 +64,7 @@ public class SSL_Module {
 
 
 
-	public static SSLContext createContext(SSL_WebConfiguration configuration) 
+	public static SSLContext createContext(SslProperties configuration) 
 			throws 
 			KeyManagementException, 
 			NoSuchAlgorithmException, 
@@ -115,7 +115,7 @@ public class SSL_Module {
 		SSL_WebConfiguration configuration = (SSL_WebConfiguration) context.deserialize(reader);
 		reader.close();
 
-		return createContext(configuration);
+		return createContext(configuration.sslLayer);
 	}
 
 

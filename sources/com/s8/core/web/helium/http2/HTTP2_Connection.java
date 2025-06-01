@@ -65,7 +65,7 @@ public abstract class HTTP2_Connection extends SSL_Connection {
 
 		// initialize rx and SSL
 		// --> bind inbound and outbound
-		ssl_initialize(config);
+		sslInitialize(config);
 
 		isVerbose = config.isHTTP2Verbose;
 

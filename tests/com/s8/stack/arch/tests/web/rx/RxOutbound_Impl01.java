@@ -1,12 +1,11 @@
 package com.s8.stack.arch.tests.web.rx;
 
-import java.io.IOException;
-
+import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxWebConfiguration;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public abstract class RxOutbound_Impl01 extends RxOutbound {
+public class RxOutbound_Impl01 extends RxOutbound {
 	
 
 	/**
@@ -17,8 +16,8 @@ public abstract class RxOutbound_Impl01 extends RxOutbound {
 
 	RxConnection connection;
 	
-	public RxOutbound_Impl01(String name, RxWebConfiguration configuration) {
-		super(name, configuration);
+	public RxOutbound_Impl01(String name, HeWebConfiguration configuration, RxOutboundHandler handler) {
+		super(name, configuration, handler);
 		
 		initializeNetworkBuffer(NETWORK_OUTPUT_STARTING_CAPACITY);
 	}
@@ -29,16 +28,6 @@ public abstract class RxOutbound_Impl01 extends RxOutbound {
 		return connection;
 	}
 	
-	@Override
-	public void rx_onRemotelyClosed() {
-	}
-
-	@Override
-	public void rx_onFailed(IOException exception) {
-	}
-
-	@Override
-	public void rx_onPostSending(int nBytesWritten) throws IOException {
-	}
+	
 
 }

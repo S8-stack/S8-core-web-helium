@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
+import javax.net.ssl.SSLSession;
+
 /**
  * <h1>IOReactive</h1>
  * <p>
@@ -17,45 +19,18 @@ import java.nio.channels.SocketChannel;
  * @author pc
  *
  */
-public abstract class RxInbound {
+public class RxInbound {
 
-
-
-
+	
+	public final RxConnection connection;
 
 	public final String name;
 
 
-	/**
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * <p>
-	 * <b>Important notice</b>: ByteBuffer buffer (as retrieved by
-	 * <code>getNetworkBuffer()</code> method) is passed in write mode state.
-	 * </p>
-	 *
-	 * @param networkBuffer the network buffer
-	 * @param resizer a handler to trigger resizing
-	 * @throws IOException 
-	 */
-	protected abstract void rx_onReceived() throws IOException;
+	
+	private final Object lock = new Object();
 
 
-	/**
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * @throws IOException
-	 */
-	protected abstract void rx_onRemotelyClosed() throws IOException;
-
-
-	/**
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * @param exception
-	 * @throws IOException
-	 */
-	protected abstract void rx_onReceptionFailed(IOException exception) throws IOException;
 
 	/**
 	 * the channel
@@ -68,35 +43,47 @@ public abstract class RxInbound {
 	/**
 	 * MUST be left in READ mode.
 	 */
-	public ByteBuffer networkBuffer;
+	private ByteBuffer networkBuffer;
 
-	private int nBytes;
 
 
 	/**
 	 * Settings
 	 */
-	public final boolean Rx_isVerbose;
+	final boolean isVerbose;
 
 
+	private RxInboundHandler handler;
 
 
-	public RxInbound(String name, RxWebConfiguration configuration) {
+	public RxInbound(RxConnection connection, String name, RxInboundHandler handler, int initialBufferCapacity, boolean isVerbose) {
 		super();
+		
+		this.connection = connection;
 		this.name = name + ".inbound";
 
-	
-		this.Rx_isVerbose = configuration.isRxVerbose;
+		this.isVerbose = isVerbose;
+		
+		/* link handler */
+		this.handler = handler;
+		handler.inbound = this;
+		
+		/** bind to connection */
+		this.socketChannel = connection.getSocketChannel();
+		
+		synchronized (lock) {
+			// set buffer so that first compact left it ready for writing
+			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
+			networkBuffer.position(0);
+			networkBuffer.limit(0);	
+		}
+		
 	}
-
-
-	public abstract RxConnection getConnection();
 
 
 
 	/**
 	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
 	 * 
 	 * Compares <code>sessionProposedCapacity<code> with buffer's capacity. If buffer's capacity is smaller,
 	 * returns a buffer with the proposed capacity. If it's equal or larger, returns a buffer
@@ -106,43 +93,26 @@ public abstract class RxInbound {
 	 * @param sessionProposedCapacity - the minimum size of the new buffer, proposed by {@link SSLSession}.
 	 * @return A new buffer with a larger capacity.
 	 */
-	protected void rxIncreaseNetworkBufferCapacity(int sessionProposedCapacity) {
+	public void rxIncreaseNetworkBufferCapacity(int sessionProposedCapacity) {
+		synchronized (lock) {
+			/* allocate new buffer */
+			ByteBuffer extendedBuffer = ByteBuffer.allocate(
+					sessionProposedCapacity > networkBuffer.capacity() ? sessionProposedCapacity : 
+						networkBuffer.capacity() * 2);
 
-		/* allocate new buffer */
-		ByteBuffer extendedBuffer = ByteBuffer.allocate(
-				sessionProposedCapacity > networkBuffer.capacity() ? sessionProposedCapacity : 
-					networkBuffer.capacity() * 2);
+			/* copy remaining content */
+			extendedBuffer.put(networkBuffer);
 
-		/* copy remaining content */
-		extendedBuffer.put(networkBuffer);
+			/* replace */
+			networkBuffer = extendedBuffer;
 
-		/* replace */
-		networkBuffer = extendedBuffer;
-
-		/* network buffer is now in READ mode */
-		networkBuffer.flip();
+			/* network buffer is now in READ mode */
+			networkBuffer.flip();	
+		}
 	}
 
 
-	/**
-	 * 
-	 * @param connection
-	 */
-	public void rxBind(RxConnection connection) {
-		this.socketChannel = connection.getSocketChannel();
-	}
-
-
-	/**
-	 * 
-	 * @param capacity
-	 */
-	public void rxInitializeNetworkBuffer(int capacity) {
-		// set buffer so that first compact left it ready for writing
-		networkBuffer = ByteBuffer.allocate(capacity);
-		networkBuffer.position(0);
-		networkBuffer.limit(0);
-	}
+	
 
 
 
@@ -153,7 +123,7 @@ public abstract class RxInbound {
 	 * @throws IOException 
 	 */
 	public void receive() {
-		getConnection().receive();
+		connection.receive();
 	}
 
 
@@ -165,57 +135,69 @@ public abstract class RxInbound {
 	 * @throws IOException 
 	 */
 	void read() throws IOException {
-
+		
 		try {
-			if(getConnection().hasNeed(Need.RECEIVE)) {
+			if(connection.hasNeed(Need.RECEIVE)) {
 
-				/* buffer WRITE_MODE start of section */
-				// optimize inbound buffer free space
-				networkBuffer.compact();
+				int nBytes = 0;
+				synchronized (lock) {
+					/* buffer WRITE_MODE start of section */
+					// optimize inbound buffer free space
+					networkBuffer.compact();
 
-				// read
-				nBytes = socketChannel.read(networkBuffer);
+					// read
+					nBytes = socketChannel.read(networkBuffer);
 
-				if(nBytes==-1) {
-					rx_onRemotelyClosed();
+					// flip
+					networkBuffer.flip();
+					/* buffer WRITE_MODE end of section */
 				}
-
-				// flip
-				networkBuffer.flip();
-				/* buffer WRITE_MODE end of section */
+				
+				if(nBytes==-1) {
+					handler.onRemotelyClosed();
+				}				
 
 				// trigger callback function with buffer ready for reading
-				if(nBytes > 0) { 
+				else if(nBytes > 0) { 
 
 					/* clear need, wait for upper layer ot decide if we need more recieve */
-					getConnection().clearNeed(Need.RECEIVE);
+					connection.clearNeed(Need.RECEIVE);
 
 					/* transmit to upper layer*/
-					rx_onReceived(); 
+					handler.onReceived(nBytes); 
 				}
 
 			}
 		}
 		catch(IOException exception) {
 
-			if(Rx_isVerbose) {
+			if(isVerbose) {
 				System.out.println("[RxInbound] read encounters an exception: "+exception.getMessage());
 				System.out.println("\t --> require SHUT_DOWN");
 			}
 
-			rx_onReceptionFailed(exception);
+			handler.onReceptionFailed(exception);
 
 			/* exception -> requires shut-down */
-			getConnection().clearNeed(Need.SHUT_DOWN);
+			connection.clearNeed(Need.SHUT_DOWN);
 		}
 	};
 
 
-
-
-	public int getBytecount() {
-		return nBytes;
+	
+	/**
+	 * read bytes from network buffer
+	 */
+	public byte[] readNetworkBuffer() {
+		byte[] bytes = null;
+		synchronized (lock) {
+			int length = networkBuffer.remaining();
+			bytes = new byte[length];
+			networkBuffer.get(bytes);	
+		}
+		return bytes;
 	}
+
 
 
 }

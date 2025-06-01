@@ -1,17 +1,17 @@
 package com.s8.stack.arch.tests.web.rx;
 
 import java.io.IOException;
-import java.nio.channels.SelectionKey;
-import java.nio.channels.SocketChannel;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxClient;
-import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.rx.RxServer;
-import com.s8.core.web.helium.rx.RxWebConfiguration;
 
 public class TestRx03 {
 
@@ -22,10 +22,10 @@ public class TestRx03 {
 		SiliconEngine ng = new SiliconEngine(appConfig);
 		ng.start();
 
-		RxWebConfiguration serverConfig = new RxWebConfiguration();
-		serverConfig.port = 1336;
+		HeWebConfiguration serverConfig = new HeWebConfiguration();
+		serverConfig.rxLayer.port = 1336;
 
-		RxServer server = new RxServer() {
+		RxServer server = new RxServer(serverConfig) {
 
 			@Override
 			public SiliconEngine getSiliconEngine() {
@@ -33,43 +33,64 @@ public class TestRx03 {
 			}
 
 			@Override
-			public RxWebConfiguration getWebConfiguration() {
-				return serverConfig;
-			}
+			public RxConnectionHandler createConnectionHandler() {
 
-			@Override
-			public RxConnection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
-
-				return new RxConnection_Impl01(this, key, channel, 
-						new RxInbound_Impl01("server", serverConfig) {
-					@Override
-					public void rx_onReceived() {
-						int length = networkBuffer.remaining();
-						byte[] bytes = new byte[length];
-						networkBuffer.get(bytes);
-						System.out.println("Server > "+new String(bytes));
-						receive(); // always reading
-					}
-
+				return new RxConnectionHandler_Impl01(
+						new RxInboundHandler() {
 					
-
-				}, 
-						new RxOutbound_Impl01("server", serverConfig) {
-
 					@Override
-					public void rx_onPreSending() {
+					public void onRemotelyClosed() throws IOException {
+						// TODO Auto-generated method stub
+						
 					}
-
-
-				});
-			}
+					
+					@Override
+					public void onReceptionFailed(IOException exception) throws IOException {
+						// TODO Auto-generated method stub
+						
+					}
+					
+					@Override
+					public void onReceived(int nBytes) {
+						byte[] bytes = inbound.readNetworkBuffer();
+						System.out.println("Server > "+new String(bytes));
+						inbound.receive(); // always reading
+					}
+				},
+						new RxOutboundHandler() {
+							
+							@Override
+							public void onRemotelyClosed() {
+								// TODO Auto-generated method stub
+								
+							}
+							
+							@Override
+							public void onPreSending() throws IOException {
+								// TODO Auto-generated method stub
+								
+							}
+							
+							@Override
+							public void onPostSending(int nBytesWritten) throws IOException {
+								// TODO Auto-generated method stub
+								
+							}
+							
+							@Override
+							public void onFailed(IOException exception) {
+								// TODO Auto-generated method stub
+								
+							}
+						});
+				};
 		};
 		server.start();
 
 
-		RxWebConfiguration clientConfig = new RxWebConfiguration();
-		clientConfig.port = 1336;
-		clientConfig.hostname = "localhost";
+		HeWebConfiguration clientConfig = new HeWebConfiguration();
+		clientConfig.rxLayer.port = 1336;
+		clientConfig.rxLayer.hostname = "localhost";
 
 		TestClient client = new TestClient(ng, clientConfig);
 		client.start();
@@ -90,13 +111,10 @@ public class TestRx03 {
 
 		private int index = 0;
 
-		private RxWebConfiguration config;
-
-		public TestClient(SiliconEngine ng, RxWebConfiguration config) {
-			super();
+		public TestClient(SiliconEngine ng, HeWebConfiguration config) {
+			super(config);
 			this.ng = ng;
 			queue = new ConcurrentLinkedQueue<byte[]>();
-			this.config = config;
 		}
 
 		public void fire() {
@@ -111,52 +129,68 @@ public class TestRx03 {
 			index = 0;
 		}
 
-		@Override
-		public RxWebConfiguration getWebConfiguration() {
-			return config;
-		}
 
 		public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 		@Override
-		public RxConnection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
-			return new RxConnection_Impl01(this, key, channel, 
-					new RxInbound_Impl01("client", config) {
-
-				@Override
-				public void rx_onReceived() {
-				}
-
+		public RxConnectionHandler createConnectionHandler() {
+			return new RxConnectionHandler_Impl01(new RxInboundHandler() {
 				
-
-			}, 
-					new RxOutbound_Impl01("client", config) {
-
 				@Override
-				public void rx_onPreSending() {
+				public void onRemotelyClosed() throws IOException {
+					// TODO Auto-generated method stub
+					
+				}
+				
+				@Override
+				public void onReceptionFailed(IOException exception) throws IOException {
+					// TODO Auto-generated method stub
+					
+				}
+				
+				@Override
+				public void onReceived(int nBytes) throws IOException {
+					// TODO Auto-generated method stub
+					
+				}
+			},
+			new RxOutboundHandler() {
+				
+				@Override
+				public void onRemotelyClosed() {
+					
+				}
+				
+				@Override
+				public void onPreSending() {
 					if(bytes==null) {
 						pull();
 					}
 
 					if(bytes!=null) {
-						int n = Math.min(networkBuffer.remaining(), bytes.length-index);
-						networkBuffer.put(bytes, index, n);
-						index+=n;
+						
+						outbound.writeNetworkBuffer(bytes);
 						if(index==bytes.length) {
 							pull();
 						}
+						
 						send(); // keep writing until all bytes written
 					}
 				}
-
+				
 				@Override
-				public void rx_onRemotelyClosed() {
+				public void onPostSending(int nBytesWritten) throws IOException {
+					// TODO Auto-generated method stub
+					
 				}
-
+				
 				@Override
-				public void rx_onFailed(IOException exception) {
+				public void onFailed(IOException exception) {
+					// TODO Auto-generated method stub
+					
 				}
 			});
+			
 		}
 
 		@Override

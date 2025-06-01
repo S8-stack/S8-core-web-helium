@@ -174,4 +174,31 @@ public class RxSocketConfiguration {
 			exception.printStackTrace();
 		}
 	}
+	
+	
+	@Override
+	public RxSocketConfiguration clone(){
+		
+		RxSocketConfiguration configuration = new RxSocketConfiguration();
+		
+		configuration.isReceiveBufferSizeSet = this.isReceiveBufferSizeSet;
+		configuration.receiveBufferSize = this.receiveBufferSize;
+
+		configuration.isSendBufferSizeSet = this.isSendBufferSizeSet;
+		configuration.sendBufferSize = this.sendBufferSize;
+		
+		configuration.isKeepAliveEnabledSet = isKeepAliveEnabledSet;
+		configuration.isKeepAliveEnabled = isKeepAliveEnabled;
+
+		configuration.isTrafficClassSet = this.isTrafficClassSet;
+		configuration.trafficClass = this.trafficClass;
+
+		configuration.OOBINLINE_isSet = this.OOBINLINE_isSet;
+		configuration.OOBINLINE_isEnabled = this.OOBINLINE_isEnabled;
+		
+		configuration.TCP_NODELAY_isSet = this.TCP_NODELAY_isSet;
+		configuration.TCP_NODELAY_isEnabled = this.TCP_NODELAY_isEnabled;
+
+		return configuration;
+	}
 }

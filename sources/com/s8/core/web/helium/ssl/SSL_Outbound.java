@@ -80,7 +80,8 @@ public abstract class SSL_Outbound extends RxOutbound {
 		super(name, configuration);
 
 
-		this.SSL_isVerbose = configuration.SSL_isVerbose;
+		SslProperties props = configuration.sslLayer;
+		this.SSL_isVerbose = props.isVerbose;
 
 	}
 
@@ -125,7 +126,7 @@ public abstract class SSL_Outbound extends RxOutbound {
 	 * 
 	 * @param connection
 	 */
-	public void ssl_initialize(int networkBufferSize, int applicationBufferSize) {
+	public void sslInitialize(int networkBufferSize, int applicationBufferSize) {
 
 		/* 
 		 * MUST be left in write mode.

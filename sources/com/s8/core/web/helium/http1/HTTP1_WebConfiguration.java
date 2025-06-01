@@ -1,11 +1,11 @@
 package com.s8.core.web.helium.http1;
 
 import com.s8.core.io.xml.annotations.XML_Type;
-import com.s8.core.web.helium.rx.RxWebConfiguration;
+import com.s8.core.web.helium.HeWebConfiguration;
 
 
 @XML_Type(root = true, name="HTTP1_WebConfiguration", sub= {})
-public class HTTP1_WebConfiguration extends RxWebConfiguration {
+public class HTTP1_WebConfiguration extends HeWebConfiguration {
 
 	public HTTP1_WebConfiguration() {
 		super();

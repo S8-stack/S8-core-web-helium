@@ -11,6 +11,6 @@ public interface SSL_Endpoint extends RxEndpoint {
 	public SSL_WebConfiguration getWebConfiguration();
 
 	
-	public SSLContext ssl_getContext();
+	public SSLContext getSSLContext();
 
 }
