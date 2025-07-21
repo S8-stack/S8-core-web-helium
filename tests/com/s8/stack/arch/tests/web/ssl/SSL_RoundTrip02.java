@@ -1,16 +1,13 @@
 package com.s8.stack.arch.tests.web.ssl;
 
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.SelectionKey;
-import java.nio.channels.SocketChannel;
-
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.ssl.SSL_Client;
-import com.s8.core.web.helium.ssl.SSL_Server;
-import com.s8.core.web.helium.ssl.SSL_WebConfiguration;
+import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.ssl.SSLConnectionHandler;
+import com.s8.core.web.helium.ssl.SslClient;
+import com.s8.core.web.helium.ssl.SslServer;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 public class SSL_RoundTrip02 {
 
@@ -20,7 +17,8 @@ public class SSL_RoundTrip02 {
 		
 		SiliconConfiguration appConfiguration = new SiliconConfiguration();
 		
-		SSL_WebConfiguration serverConfig = SSL_WebConfiguration.load("config/ssl/server_config.xml");
+		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/ssl/server_config.xml");
+		
 		//serverConfig.isRxVerbose = true;
 		
 		//SSLContext context = SSL_Module.createContext(serverConfig);
@@ -28,122 +26,132 @@ public class SSL_RoundTrip02 {
 		ng.start();
 		
 
-		SSL_Server server = new SSL_Server() {
-
-			@Override
-			public RxConnection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
-
-				return new SSL_Connection_Impl02(this, key, channel, 
-						new SSL_Inbound_Impl02("server", serverConfig) {
-
-							@Override
-							public void ssl_onReceived(ByteBuffer buffer) {
-								int n = buffer.limit();
-								byte[] bytes = new byte[n];
-								buffer.get(bytes);
-								System.out.println("[SSL_outbound (test)] "+new String(bytes));
-							}
-
-							@Override
-							public void ssl_onReinitializing() {
-								System.out.println("[SSL_outbound (test)] RE_INIT requested");
-								
-							}
-
-						},
-						new SSL_Outbound_Impl02("server", serverConfig) {
-							private int count = 0;
-
-							@Override
-							public void ssl_onSending(ByteBuffer buffer) {
-								if(count<4) {
-									buffer.put("Hi! this is server side!!".getBytes());
-									count++;
-								}
-							}
-
-							@Override
-							public void ssl_onHandshakingCompleted() {
-							}
-							
-							@Override
-							public void ssl_onReinitializing() {
-								System.out.println("[SSL_outbound (test)] RE_INIT requested");
-								
-							}
-
-						});
-			}
-
-			@Override
-			public SSL_WebConfiguration getWebConfiguration() {
-				return serverConfig;
-			}
+		SslServer server = new SslServer(serverConfig) {
 
 			
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
+
+			@Override
+			public SSLConnectionHandler createSSLConnectionHandler() {
+				return new SSLConnectionHandler() {
+					public @Override void onBound() {  }
+					public @Override void initialize() { }
+					
+					@Override
+					public SslOutboundHandler getOutboundHandler() {
+						return new SslOutboundHandler() {
+							
+							private int count = 0;
+
+							protected @Override void onBound() { }
+							protected @Override void initialize() { }
+							
+							@Override
+							public void onSending() {
+								if(count<4) {
+									sslOutbound.writeApplicationBuffer("Hi! this is server side!!".getBytes());
+									count++;
+								}
+							}
+							
+							
+							public @Override void onReinitializing() { }
+							public @Override void onHandshakingCompleted() { }
+						};
+					}
+					
+					@Override
+					public SslInboundHandler getInboundHandler() {
+						return new SslInboundHandler() {
+							
+							
+							public @Override void onBound() { }
+							protected @Override void initialize() { }
+							
+							@Override
+							public void onReceived() {
+								byte[] bytes = inbound.readApplicationBuffer();
+								System.out.println("[SSL_outbound (test)] "+new String(bytes));// TODO Auto-generated method stub
+							}
+							
+							public @Override void onReinitializing() {  }
+						};
+					}
+				};
+			}
 		};
 		
 
-		SSL_WebConfiguration clientConfig = SSL_WebConfiguration.load("config/ssl/client_config.xml");
+		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/ssl/client_config.xml");
 		
 
-		SSL_Client client = new SSL_Client() {
+		SslClient client = new SslClient(clientConfig) {
 
-			@Override
-			public RxConnection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
-				return new SSL_Connection_Impl02(this, key, channel, 
-						new SSL_Inbound_Impl02("client", clientConfig) {
-
-							@Override
-							public void ssl_onReceived(ByteBuffer buffer) {
-								int n = buffer.limit();
-								byte[] bytes = new byte[n];
-								buffer.get(bytes);
-								System.out.println("[SSL_Inbound (test)] "+new String(bytes));
-							}
-
-							@Override
-							public void ssl_onReinitializing() {
-								System.out.println("[SSL_Inbound (test)] RE-INIT requested");	
-							}
-						},
-						new SSL_Outbound_Impl02("client", clientConfig) {
-							private int count = 0;
-
-							@Override
-							public void ssl_onSending(ByteBuffer buffer) {
-
-								byte[] messageBytes = "Hi this is client!!".getBytes();
-								if(count<4 && buffer.remaining()>messageBytes.length) {
-									buffer.put(messageBytes);
-								}
-								count++;	
-							}
-
-							@Override
-							public void ssl_onHandshakingCompleted() {
-								System.out.println("[SSL_Outbound (test)] HANDSHAKE COMPLETED");	
-							}
-							
-
-							@Override
-							public void ssl_onReinitializing() {
-								System.out.println("[SSL_Outbound (test)] RE-INIT requested");		
-							}
-						});
-			}
-
-			@Override
-			public SSL_WebConfiguration getWebConfiguration() {
-				return clientConfig;
-			}
 
 			@Override
 			public void stop() throws Exception {
 			}
 			
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
+
+
+			@Override
+			protected SSLConnectionHandler createSSLConnectionHandler() {
+				return new SSLConnectionHandler() {
+					
+					public @Override void onBound() { }
+					public @Override void initialize() { }
+					
+					@Override
+					public SslOutboundHandler getOutboundHandler() {
+						return new SslOutboundHandler() {
+							private int count = 0;
+							
+							@Override
+							public void onSending() {
+								byte[] messageBytes = "Hi this is client!!".getBytes();
+								if(count < 4) {
+									sslOutbound.writeApplicationBuffer(messageBytes);
+								}
+								count++;		
+							}
+							
+							
+							public @Override void onReinitializing() { 
+								System.out.println("[SSL_Outbound (test)] RE-INIT requested");		
+							}
+							
+							public @Override void onHandshakingCompleted() {
+								System.out.println("[SSL_Outbound (test)] HANDSHAKE COMPLETED");	
+							}
+							
+							protected @Override void onBound() { }
+							protected @Override void initialize() { }
+						};
+					}
+					
+					@Override
+					public SslInboundHandler getInboundHandler() {
+						return new SslInboundHandler() {
+							
+							
+							public @Override void onReinitializing() {
+								System.out.println("[SSL_Inbound (test)] RE-INIT requested");
+							}
+							
+							@Override
+							public void onReceived() {
+								byte[] bytes = inbound.readApplicationBuffer();
+								System.out.println("[SSL_Inbound (test)] "+new String(bytes));
+							}
+							
+							
+							public @Override void onBound() { }
+							protected @Override void initialize() { }
+						};
+					}
+				};
+			}
 		};
 		
 		// lauching sequence

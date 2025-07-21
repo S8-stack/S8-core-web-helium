@@ -4,7 +4,7 @@ import com.s8.core.io.xml.annotations.XML_SetElement;
 import com.s8.core.io.xml.annotations.XML_Type;
 
 @XML_Type(name="RxProperties")
-public class RxProperties {
+public class RxConfiguration {
 
 	public boolean isServer = true;
 
@@ -15,21 +15,6 @@ public class RxProperties {
 	 * parameter altogther.
 	 */
 	public int backlog = 50;
-	
-
-	/**
-	 * <p>
-	 * <b>active for server-side</b>
-	 * </p>
-	 */
-	public int port = 1024;
-	
-	
-	
-	/**
-	 * 
-	 */
-	public String hostname = "localhost";
 	
 	
 	/**
@@ -59,7 +44,7 @@ public class RxProperties {
 	public int networkBufferInitialCapacity = DEFAULT_NETWORK_INPUT_STARTING_CAPACITY;
 	
 	
-	public RxProperties() {
+	public RxConfiguration() {
 		super();
 	}
 	
@@ -75,17 +60,6 @@ public class RxProperties {
 		this.backlog = backlog;
 	}
 	
-
-	@XML_SetElement(tag="port")
-	public void setPort(int port) {
-		this.port = port;
-	}
-
-	
-	@XML_SetElement(tag="host")
-	public void setHostname(String hostname) {
-		this.hostname = hostname;
-	}
 
 	@XML_SetElement(tag="socket")
 	public void setSocketConfiguration(RxSocketConfiguration configuration) {
@@ -111,14 +85,12 @@ public class RxProperties {
 	
 	
 	@Override
-	public RxProperties clone() {
+	public RxConfiguration clone() {
 		
-		RxProperties properties = new RxProperties();
+		RxConfiguration properties = new RxConfiguration();
 		
 		properties.isServer = isServer;
 		properties.backlog = backlog;
-		properties.port = port;
-		properties.hostname = hostname;
 		
 		properties.socketConfiguration = socketConfiguration.clone();
 

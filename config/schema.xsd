@@ -4,41 +4,64 @@
  targetNamespace="http://s8.com"
  xmlns:tns="http://s8.com"
  elementFormDefault="qualified">
-	<xs:element name="SSL_WebConfiguration" type="tns:com.s8.io.web.ssl.SSL_WebConfiguration"/>
+	<xs:element name="HeWebConfiguration" type="tns:com.s8.core.web.helium.HeWebConfiguration"/>
+	<xs:element name="SslProperties" type="tns:com.s8.core.web.helium.ssl.SslConfiguration"/>
 
-	<xs:complexType name="com.s8.io.web.ssl.SSL_WebConfiguration">
+	<xs:complexType name="com.s8.core.web.helium.rx.RxConfiguration">
 		<xs:sequence>
 		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="pool-capacity" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="isServer" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="SSL-keystore_pathname" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="SSL-keystore_password" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="SSL-encryption_protocol" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="SSL-application_protocols" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="timeout" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="n-processing-units" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="SSL-maxPacketSize" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="backlog" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="port" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="socket_RxSocketConfiguration" type="tns:com.s8.io.web.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="SSL-isVerbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="host" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="RxSocketConfiguration" type="tns:com.s8.io.web.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="isRxVerbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="socket" type="tns:com.s8.io.web.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="socket_RxSocketConfiguration" type="tns:com.s8.core.web.helium.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="isVerbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="network-buffer-initial-capacity" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="RxSocketConfiguration" type="tns:com.s8.core.web.helium.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="socket" type="tns:com.s8.core.web.helium.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
 		</xs:choice>
 		</xs:sequence>
 	</xs:complexType>
 
-	<xs:complexType name="com.s8.io.web.rx.RxSocketConfiguration">
+	<xs:complexType name="com.s8.core.web.helium.ssl.SslConfiguration">
+		<xs:sequence>
+		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="is-verbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="encryption-protocol" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="max-packet-size" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="application-protocols" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="keystore-pathname" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="keystore-password" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="timeout" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+		</xs:choice>
+		</xs:sequence>
+	</xs:complexType>
+
+	<xs:complexType name="com.s8.core.web.helium.HeWebConfiguration">
+		<xs:sequence>
+		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="RxProperties" type="tns:com.s8.core.web.helium.rx.RxConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="port" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="rx" type="tns:com.s8.core.web.helium.rx.RxConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="rx_RxProperties" type="tns:com.s8.core.web.helium.rx.RxConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="host" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="ssl_SslProperties" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="SslProperties" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="ssl" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
+		</xs:choice>
+		</xs:sequence>
+	</xs:complexType>
+
+	<xs:complexType name="com.s8.core.web.helium.rx.RxSocketConfiguration">
 		<xs:sequence>
 		<xs:choice maxOccurs="unbounded" minOccurs="1">
 			<xs:element name="receive-buffer-size" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="keep-alive" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="traffic-class" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="send-buffer-size" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="OOBINLINE" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="TCP_NODELAY" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="OOBINLINE" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 		</xs:choice>
 		</xs:sequence>
 	</xs:complexType>

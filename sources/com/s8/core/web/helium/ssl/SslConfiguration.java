@@ -7,8 +7,12 @@ import com.s8.core.io.xml.annotations.XML_SetElement;
 import com.s8.core.io.xml.annotations.XML_Type;
 import com.s8.core.io.xml.codebase.XML_Codebase;
 
+
+/**
+ * 
+ */
 @XML_Type(root = true, name="SslProperties", sub= {})
-public class SSL_Properties {
+public class SslConfiguration {
 
 	private Path root;
 	
@@ -16,7 +20,7 @@ public class SSL_Properties {
 	
 	public boolean isVerbose = false;
 
-	public int ssl_maxPacketSize = SSL_Connection.TARGET_PACKET_SIZE;
+	public int ssl_maxPacketSize = SslConnection.TARGET_PACKET_SIZE;
 	
 	private String keystorePathname;
 
@@ -24,7 +28,7 @@ public class SSL_Properties {
 	
 	public String[] applicationProtocols = {"h2", "http/1.1"};
 
-	private String encryptionProtocol = "TLSv1.2";
+	private String encryptionProtocol = "TLSv1.3";
 	
 	private long timeout = 1800;
 
@@ -68,37 +72,37 @@ public class SSL_Properties {
 		this.root = root;
 	}
 
-	@XML_SetElement(tag="SSL-isVerbose")
+	@XML_SetElement(tag="is-verbose")
 	public void setSSLVerbose(boolean isVerbose) {
 		this.isVerbose = isVerbose;
 	}
 	
-	@XML_SetElement(tag="SSL-maxPacketSize")
+	@XML_SetElement(tag="max-packet-size")
 	public void SSL_setMaxPacketSize(int size) {
 		this.ssl_maxPacketSize = size;
 	}
 	
-	@XML_SetElement(tag="SSL-keystore_pathname")
+	@XML_SetElement(tag="keystore-pathname")
 	public void setKeystorePathname(String keystorePathname) {
 		this.keystorePathname = keystorePathname;
 	}
 
-	@XML_SetElement(tag="SSL-keystore_password")
+	@XML_SetElement(tag="keystore-password")
 	public void setKeystorePassword(String keystorePassword) {
 		this.keystorePassword = keystorePassword;
 	}
 
-	@XML_SetElement(tag="SSL-encryption_protocol")
+	@XML_SetElement(tag="encryption-protocol")
 	public void setEncryptionProtocol(String encryptionProtocol) {
 		this.encryptionProtocol = encryptionProtocol;
 	}
 	
-	@XML_SetElement(tag="SSL-application_protocols")
+	@XML_SetElement(tag="application-protocols")
 	public void setApplicationProtocols(String protocols) {
 		this.applicationProtocols = protocols.split("[ ,]*");
 	}
 	
-	@XML_SetElement(tag="SSL-timeout")
+	@XML_SetElement(tag="timeout")
 	public void setTimeout(long timeout) {
 		this.timeout = timeout;
 	}
@@ -108,16 +112,52 @@ public class SSL_Properties {
 		this.name = name;
 	}
 	
-	public static SSL_Properties load(Path root, String pathname) throws Exception {
-		XML_Codebase context = XML_Codebase.from(SSL_Properties.class);
-		SSL_Properties configuration = (SSL_Properties) context.deserialize(root.resolve(pathname).toFile());
+	public static SslConfiguration load(Path root, String pathname) throws Exception {
+		XML_Codebase context = XML_Codebase.from(SslConfiguration.class);
+		SslConfiguration configuration = (SslConfiguration) context.deserialize(root.resolve(pathname).toFile());
 		configuration.setRoot(root);
 		return configuration;
 	}
 	
-	public static SSL_Properties load(String pathname) throws Exception {
-		XML_Codebase context = XML_Codebase.from(SSL_Properties.class);
-		return (SSL_Properties) context.deserialize(new File(pathname));
+	public static SslConfiguration load(String pathname) throws Exception {
+		XML_Codebase context = XML_Codebase.from(SslConfiguration.class);
+		return (SslConfiguration) context.deserialize(new File(pathname));
 	}
 	
+	
+	
+	@Override
+	public SslConfiguration clone() {
+		
+		SslConfiguration config = new SslConfiguration();
+		
+		config.ssl_maxPacketSize = ssl_maxPacketSize;
+		config.keystorePassword = keystorePassword;
+		config.keystorePathname = keystorePathname;
+		
+		config.applicationProtocols = cloneStringArray(applicationProtocols);
+		config.encryptionProtocol = encryptionProtocol;
+		
+		config.isVerbose = isVerbose;
+		
+		return config;
+	}
+	
+	
+	/**
+	 * 
+	 * @param source
+	 * @return
+	 */
+	public static String[] cloneStringArray(String[] source) {
+		if(source != null) {
+			int n = source.length;
+			String[] target = new String[n];
+			for(int i = 0; i<n; i++) { target[i] = source[i]; }
+			return target;
+		}
+		else {
+			return null;
+		}
+	}
 }

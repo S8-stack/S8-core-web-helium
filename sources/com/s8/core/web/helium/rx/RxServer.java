@@ -26,6 +26,9 @@ public abstract class RxServer implements RxEndpoint {
 
 	public final static int INITIAL_POOL_SIZE = 1024;
 	
+
+	public final String name;
+
 	private int port;
 
 	private int backlog;
@@ -51,6 +54,11 @@ public abstract class RxServer implements RxEndpoint {
 
 	public RxServer(HeWebConfiguration configuration) {
 		super();
+
+		// setup
+		this.name = configuration.name;
+		this.port = configuration.port;
+
 		
 		initialize(configuration.rxLayer);
 	}
@@ -59,19 +67,19 @@ public abstract class RxServer implements RxEndpoint {
 	
 	/**
 	 * Perform initializing
-	 * @param props
+	 * @param config
 	 */
-	private void initialize(RxProperties props) {
-		port = props.port;
-		backlog = props.backlog;
-		rxIsVerbose = props.isVerbose;
+	private void initialize(RxConfiguration config) {
+		
+		backlog = config.backlog;
+		rxIsVerbose = config.isVerbose;
 		
 		/* derive connection configuration */
-		RxConnectionConfiguration config = new RxConnectionConfiguration();
-		config.socketConfiguration = props.socketConfiguration;
-		config.initialNetworkBufferCapacity = props.networkBufferInitialCapacity;
-		config.isVerbose = rxIsVerbose;
-		connectionConfig = config;
+		RxConnectionConfiguration connnectionConfig = new RxConnectionConfiguration();
+		connnectionConfig.socketConfiguration = config.socketConfiguration;
+		connnectionConfig.initialNetworkBufferCapacity = config.networkBufferInitialCapacity;
+		connnectionConfig.isVerbose = rxIsVerbose;
+		connectionConfig = connnectionConfig;
 	}
 
 
@@ -257,7 +265,7 @@ public abstract class RxServer implements RxEndpoint {
 	
 	
 	private RxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
-		RxConnection connection = new RxConnection(this, "server-side-connection", selectionKey, socketChannel, connectionConfig);		
+		RxConnection connection = new RxConnection(this, name, selectionKey, socketChannel, connectionConfig);		
 		connection.bind(createRxConnectionHandler());
 		connection.initialize();
 		return connection;

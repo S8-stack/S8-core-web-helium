@@ -8,6 +8,8 @@ import javax.net.ssl.SSLEngineResult;
 import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxInboundHandler;
 import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.ssl.in.SslInbound;
+import com.s8.core.web.helium.ssl.out.SslOutbound;
 
 
 /**
@@ -16,7 +18,7 @@ import com.s8.core.web.helium.rx.RxOutboundHandler;
  * 
  * @author pc
  */
-public class SSL_Connection extends RxConnectionHandler {
+public class SslConnection extends RxConnectionHandler {
 
 
 	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
@@ -26,9 +28,9 @@ public class SSL_Connection extends RxConnectionHandler {
 
 	private boolean isServerSide;
 
-	private SSL_Phase phase;
+	private SslPhase phase;
 	
-	SSLEngine engine;
+	public final SSLEngine engine;
 
 
 	/**
@@ -41,9 +43,9 @@ public class SSL_Connection extends RxConnectionHandler {
 	
 
 	
-	final SSL_Inbound inbound;
+	final SslInbound inbound;
 	
-	final SSL_Outbound outbound;
+	final SslOutbound outbound;
 
 	private SSLConnectionHandler handler;
 
@@ -53,7 +55,7 @@ public class SSL_Connection extends RxConnectionHandler {
 	 * 
 	 * 
 	 */
-	public SSL_Connection(SSLEngine engine, boolean isServerSide, boolean isVerbose) {
+	public SslConnection(SSLEngine engine, boolean isServerSide, boolean isVerbose) {
 		super();
 		
 		this.engine = engine;
@@ -65,8 +67,8 @@ public class SSL_Connection extends RxConnectionHandler {
 		// configuration
 		this.isServerSide = isServerSide;
 		
-		inbound = new SSL_Inbound(this, networkBufferSize, applicationBufferSize, isVerbose);
-		outbound = new SSL_Outbound(this, networkBufferSize, applicationBufferSize, isVerbose);
+		inbound = new SslInbound(this, networkBufferSize, applicationBufferSize, isVerbose);
+		outbound = new SslOutbound(this, networkBufferSize, applicationBufferSize, isVerbose);
 		
 		inbound.sslOutbound = outbound;
 		outbound.sslInbound = inbound;
@@ -96,7 +98,7 @@ public class SSL_Connection extends RxConnectionHandler {
 	@Override
 	public void initialize() {
 		
-		phase = SSL_Phase.CREATION;
+		phase = SslPhase.CREATION;
 		isClosed = false;
 
 		
@@ -147,7 +149,7 @@ public class SSL_Connection extends RxConnectionHandler {
 	 * @return
 	 */
 	public boolean isHandshaking() {
-		return phase == SSL_Phase.INITIAL_HANDSHAKE || phase == SSL_Phase.REHANDSHAKING;
+		return phase == SslPhase.INITIAL_HANDSHAKE || phase == SslPhase.REHANDSHAKING;
 	}
 
 

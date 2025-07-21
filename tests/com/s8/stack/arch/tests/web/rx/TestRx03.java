@@ -23,7 +23,7 @@ public class TestRx03 {
 		ng.start();
 
 		HeWebConfiguration serverConfig = new HeWebConfiguration();
-		serverConfig.rxLayer.port = 1336;
+		serverConfig.port = 1336;
 
 		RxServer server = new RxServer(serverConfig) {
 
@@ -56,6 +56,12 @@ public class TestRx03 {
 						System.out.println("Server > "+new String(bytes));
 						rxInbound.receive(); // always reading
 					}
+
+					@Override
+					public void onBound() {
+						// TODO Auto-generated method stub
+						
+					}
 				},
 						new RxOutboundHandler() {
 							
@@ -82,6 +88,12 @@ public class TestRx03 {
 								// TODO Auto-generated method stub
 								
 							}
+
+							@Override
+							public void onBound() {
+								// TODO Auto-generated method stub
+								
+							}
 						});
 				};
 		};
@@ -89,8 +101,8 @@ public class TestRx03 {
 
 
 		HeWebConfiguration clientConfig = new HeWebConfiguration();
-		clientConfig.rxLayer.port = 1336;
-		clientConfig.rxLayer.hostname = "localhost";
+		clientConfig.port = 1336;
+		clientConfig.host = "localhost";
 
 		TestClient client = new TestClient(ng, clientConfig);
 		client.start();
@@ -153,6 +165,12 @@ public class TestRx03 {
 					// TODO Auto-generated method stub
 					
 				}
+
+				@Override
+				public void onBound() {
+					// TODO Auto-generated method stub
+					
+				}
 			},
 			new RxOutboundHandler() {
 				
@@ -186,6 +204,12 @@ public class TestRx03 {
 				
 				@Override
 				public void onFailed(IOException exception) {
+					// TODO Auto-generated method stub
+					
+				}
+
+				@Override
+				public void onBound() {
 					// TODO Auto-generated method stub
 					
 				}

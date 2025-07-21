@@ -1,14 +1,10 @@
 package com.s8.core.web.helium.ssl;
 
 import java.io.BufferedInputStream;
-import java.io.BufferedReader;
-import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
@@ -25,8 +21,6 @@ import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSessionContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
-
-import com.s8.core.io.xml.codebase.XML_Codebase;
 
 /**
  * Handle SSL stuff
@@ -62,9 +56,9 @@ import com.s8.core.io.xml.codebase.XML_Codebase;
  *
  *
  */
-public class SSL_Module {
+public class SslModule {
 
-	public static SSLContext createContext(SSL_Properties configuration)
+	public static SSLContext createContext(SslConfiguration configuration)
 			throws KeyManagementException, NoSuchAlgorithmException, CertificateException, FileNotFoundException,
 			IOException, KeyStoreException, UnrecoverableKeyException {
 		char[] password = configuration.getKeystorePassword();
@@ -97,16 +91,19 @@ public class SSL_Module {
 		return sslContext;
 	}
 
+	
+	/**
 	public static SSLContext createContext(String pathname) throws Exception {
 
 		// retrieve configuration
 		Reader reader = new BufferedReader(new InputStreamReader(new FileInputStream(new File(pathname))));
 		XML_Codebase context = XML_Codebase.from(SSL_WebConfiguration.class);
-		SSL_WebConfiguration configuration = (SSL_WebConfiguration) context.deserialize(reader);
+		HeWebConfiguration configuration = (SSL_WebConfiguration) context.deserialize(reader);
 		reader.close();
 
 		return createContext(configuration.sslLayer);
 	}
+	*/
 
 	
 	/**
@@ -117,7 +114,7 @@ public class SSL_Module {
 	 * @param isVerbose
 	 * @return
 	 */
-	public static SSLEngine createEngine(SSLContext context, SSL_Properties config, boolean isServerSide,
+	public static SSLEngine createEngine(SSLContext context, SslConfiguration config, boolean isServerSide,
 			boolean isVerbose) {
 		/* <init_SSLEngine> */
 

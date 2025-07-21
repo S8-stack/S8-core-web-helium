@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http2;
 
 import com.s8.core.web.helium.http2.hpack.HPACK_Context;
-import com.s8.core.web.helium.ssl.SSL_Server;
+import com.s8.core.web.helium.ssl.SslServer;
 
 
 /**
@@ -9,7 +9,7 @@ import com.s8.core.web.helium.ssl.SSL_Server;
  * @author pc
  *
  */
-public abstract class HTTP2_Server extends SSL_Server implements HTTP2_Endpoint {
+public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 	
 	/**
 	 * HPACK context

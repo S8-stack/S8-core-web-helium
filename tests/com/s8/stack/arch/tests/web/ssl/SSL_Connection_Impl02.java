@@ -4,54 +4,45 @@ import java.io.IOException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 
-import com.s8.core.web.helium.ssl.SSL_Connection;
-import com.s8.core.web.helium.ssl.SSL_Endpoint;
-import com.s8.core.web.helium.ssl.SSL_Inbound;
-import com.s8.core.web.helium.ssl.SSL_Outbound;
+import javax.net.ssl.SSLEngine;
 
-public class SSL_Connection_Impl02 extends SSL_Connection {
+import com.s8.core.web.helium.ssl.SslConnection;
+import com.s8.core.web.helium.ssl.SslEndpoint;
+import com.s8.core.web.helium.ssl.in.SslInbound;
+import com.s8.core.web.helium.ssl.out.SslOutbound;
+
+public class SSL_Connection_Impl02 extends SslConnection {
 
 	
 	
-	private SSL_Endpoint endpoint;
-	private SSL_Inbound inbound;
+	private SslEndpoint endpoint;
+	private SslInbound inbound;
 	
 	
-	private SSL_Outbound outbound;
+	private SslOutbound outbound;
 	
 	
-	public SSL_Connection_Impl02(SSL_Endpoint endpoint, SelectionKey key, SocketChannel channel, 
-			SSL_Inbound_Impl02 inbound,
-			SSL_Outbound_Impl02 outbound) throws IOException {
-		super(key, channel);
+	public SSL_Connection_Impl02(SSLEngine engine, boolean isServerSide, boolean isVerbose) throws IOException {
+		super(engine, isServerSide, isVerbose);
 		
-		this.endpoint = endpoint;
-		
-		this.inbound = inbound;
-		inbound.connection = this;
-		
-		this.outbound = outbound;
-		outbound.connection = this;
-		
-		sslInitialize(endpoint.getWebConfiguration());
 		
 	}
 
 
 	@Override
-	public SSL_Inbound getInbound() {
+	public SslInbound getInbound() {
 		return inbound;
 	}
 
 
 	@Override
-	public SSL_Outbound getOutbound() {
+	public SslOutbound getOutbound() {
 		return outbound;
 	}
 
 
 	@Override
-	public SSL_Endpoint getEndpoint() {
+	public SslEndpoint getEndpoint() {
 		return endpoint;
 	}
 

@@ -2,13 +2,13 @@ package com.s8.stack.arch.tests.web.ssl;
 
 import javax.net.ssl.SSLContext;
 
-import com.s8.core.web.helium.ssl.SSL_Module;
+import com.s8.core.web.helium.ssl.SslModule;
 
 public class SSL_Test02 {
 
 	public static void main(String[] args) throws Exception {
 
-		SSLContext context = SSL_Module.createContext("config/server/SSL_config.xml");
+		SSLContext context = SslModule.createContext("config/server/SSL_config.xml");
 		
 		// create end points
 		SSL_EndpointUnitTest02 server = new SSL_EndpointUnitTest02.Server(context);

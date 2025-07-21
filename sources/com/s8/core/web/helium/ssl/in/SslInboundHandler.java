@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.ssl;
+package com.s8.core.web.helium.ssl.in;
 
 /**
  * Inbound part of the SSL_Endpoint
@@ -6,10 +6,10 @@ package com.s8.core.web.helium.ssl;
  * @author pc
  *
  */
-public abstract class SSL_InboundHandler {
+public abstract class SslInboundHandler {
 
 
-	public SSL_Inbound inbound;
+	public SslInbound inbound;
 
 
 	

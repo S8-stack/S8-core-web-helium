@@ -17,32 +17,33 @@ public abstract class RxClient implements RxEndpoint {
 
 	private Selector selector;
 
-	private String hostname;
+	public final String name;
+	
+	public final String host;
 
 	private int port;
-	
 
 	private RxConnectionConfiguration connectionConfig;
 
 	private AtomicBoolean isRunning;
 
-
 	public RxClient(HeWebConfiguration configuration) {
 		super();
+		// setup
+		this.name = configuration.name;
+		this.host = configuration.host;
+		this.port = configuration.port;
+
 		initialize(configuration.rxLayer);
 	}
-	
-	
-	
+
 	/**
 	 * Make initial setup
+	 * 
 	 * @param props
 	 */
-	private void initialize(RxProperties props) {
-		// setup
-		this.hostname = props.hostname;
-		this.port = props.port;
-		
+	private void initialize(RxConfiguration props) {
+
 		/* derive connection configuration */
 		RxConnectionConfiguration config = new RxConnectionConfiguration();
 		config.socketConfiguration = props.socketConfiguration;
@@ -51,8 +52,6 @@ public abstract class RxClient implements RxEndpoint {
 		connectionConfig = config;
 	}
 
-
-
 	/**
 	 * 
 	 * @param args
@@ -60,8 +59,6 @@ public abstract class RxClient implements RxEndpoint {
 	 * @throws IOException
 	 */
 	public abstract RxConnectionHandler createRxConnectionHandler();
-	
-	
 
 	@Override
 	public void start() throws IOException, Exception {
@@ -69,14 +66,12 @@ public abstract class RxClient implements RxEndpoint {
 		startRxLayer();
 	}
 
-	
 	public void startRxLayer() throws IOException {
 
 		isRunning = new AtomicBoolean(false);
 
-		
 		SocketChannel socketChannel = SocketChannel.open();
-		boolean isEstablished = socketChannel.connect(new InetSocketAddress(hostname, port));
+		boolean isEstablished = socketChannel.connect(new InetSocketAddress(host, port));
 		socketChannel.configureBlocking(false);
 
 		selector = Selector.open();
@@ -85,12 +80,12 @@ public abstract class RxClient implements RxEndpoint {
 		SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 		/* create connection */
-		connection = new RxConnection(this, hostname, selectionKey, socketChannel, connectionConfig);
+		connection = new RxConnection(this, name, selectionKey, socketChannel, connectionConfig);
 		connection.bind(createRxConnectionHandler());
 		connection.initialize();
 
-		if(!isEstablished) {
-			connection.connect();			
+		if (!isEstablished) {
+			connection.connect();
 		}
 
 		Thread thread = new Thread(new Runnable() {
@@ -106,7 +101,7 @@ public abstract class RxClient implements RxEndpoint {
 	public void run() {
 		isRunning.set(true);
 
-		while(isRunning.get()) {
+		while (isRunning.get()) {
 			System.out.println("\t->client loop started");
 			try {
 
@@ -122,22 +117,19 @@ public abstract class RxClient implements RxEndpoint {
 				Set<SelectionKey> keySet = selector.selectedKeys();
 				Iterator<SelectionKey> keyIterator = keySet.iterator();
 
-				if(keyIterator.hasNext()) {
+				if (keyIterator.hasNext()) {
 					SelectionKey key = keyIterator.next();
 					keyIterator.remove();
 
-					if(key!=null) {
+					if (key != null) {
 						connection.processReadyOps();
 					}
 				}
 
-
-
-				//Thread.sleep(250);
-			}
-			catch (Exception e) {
+				// Thread.sleep(250);
+			} catch (Exception e) {
 				e.printStackTrace();
-			}	
+			}
 		}
 	}
 
@@ -148,7 +140,6 @@ public abstract class RxClient implements RxEndpoint {
 	public void connect() {
 		connection.connect();
 	}
-
 
 	@Override
 	public void keySelectorWakeup() {

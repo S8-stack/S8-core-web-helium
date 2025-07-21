@@ -20,8 +20,7 @@ public class TestRx02 {
 
 		HeWebConfiguration webConfig = new HeWebConfiguration();
 		webConfig.rxLayer.isVerbose = true;
-
-		webConfig.rxLayer.port = 1336;
+		webConfig.port = 1336;
 
 		SiliconEngine ng = new SiliconEngine(appConfig);
 
@@ -57,6 +56,12 @@ public class TestRx02 {
 
 								rxInbound.receive(); // always reading
 							}
+
+							@Override
+							public void onBound() {
+								// TODO Auto-generated method stub
+								
+							}
 						},
 						new RxOutboundHandler() {
 							
@@ -83,6 +88,12 @@ public class TestRx02 {
 								// TODO Auto-generated method stub
 								
 							}
+
+							@Override
+							public void onBound() {
+								// TODO Auto-generated method stub
+								
+							}
 						});
 				
 			
@@ -91,7 +102,8 @@ public class TestRx02 {
 
 	HeWebConfiguration clientConfig = new HeWebConfiguration();
 
-	clientConfig.rxLayer.port=1336;clientConfig.rxLayer.hostname="localhost";
+	clientConfig.port=1336;
+	clientConfig.host="localhost";
 	
 	
 	
@@ -120,6 +132,12 @@ public class TestRx02 {
 							@Override
 							public void onReceived(int nBytes) throws IOException {
 							}
+
+							@Override
+							public void onBound() {
+								// TODO Auto-generated method stub
+								
+							}
 						},
 						new RxOutboundHandler() {
 							
@@ -139,6 +157,12 @@ public class TestRx02 {
 							
 							@Override
 							public void onFailed(IOException exception) {
+							}
+
+							@Override
+							public void onBound() {
+								// TODO Auto-generated method stub
+								
 							}
 						});
 					

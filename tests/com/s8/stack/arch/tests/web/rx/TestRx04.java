@@ -18,7 +18,7 @@ public class TestRx04 {
 	public static void main(String[] args) throws Exception {
 
 		HeWebConfiguration webConfig = new HeWebConfiguration();
-		webConfig.rxLayer.port = 1336;
+		webConfig.port = 1336;
 
 		SiliconConfiguration appConfig = new SiliconConfiguration();
 
@@ -55,6 +55,12 @@ public class TestRx04 {
 						System.out.println("Server > " + new String(bytes));
 						rxInbound.receive(); // always reading
 					}
+
+					@Override
+					public void onBound() {
+						// TODO Auto-generated method stub
+						
+					}
 				}, new RxOutboundHandler() {
 
 					@Override
@@ -81,6 +87,12 @@ public class TestRx04 {
 
 					}
 
+					@Override
+					public void onBound() {
+						// TODO Auto-generated method stub
+						
+					}
+
 				});
 			}
 		};
@@ -91,8 +103,8 @@ public class TestRx04 {
 		for (int i = 0; i < nClients; i++) {
 
 			HeWebConfiguration clientConfig = new HeWebConfiguration();
-			clientConfig.rxLayer.port = 1336;
-			clientConfig.rxLayer.hostname = "localhost";
+			clientConfig.port = 1336;
+			clientConfig.host = "localhost";
 
 			TestClient client = new TestClient(ng, clientConfig, "client" + i);
 			client.start();
@@ -166,6 +178,12 @@ public class TestRx04 {
 					// TODO Auto-generated method stub
 					
 				}
+
+				@Override
+				public void onBound() {
+					// TODO Auto-generated method stub
+					
+				}
 			}, new RxOutboundHandler() {
 				
 				@Override
@@ -196,6 +214,12 @@ public class TestRx04 {
 
 				@Override
 				public void onFailed(IOException exception) {
+					// TODO Auto-generated method stub
+					
+				}
+
+				@Override
+				public void onBound() {
 					// TODO Auto-generated method stub
 					
 				}

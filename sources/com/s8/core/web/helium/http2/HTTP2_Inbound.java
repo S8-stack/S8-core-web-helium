@@ -4,9 +4,9 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.http2.utilities.ReceivingPreface;
-import com.s8.core.web.helium.ssl.SSL_Inbound;
+import com.s8.core.web.helium.ssl.in.SslInbound;
 
-public class HTTP2_Inbound extends SSL_Inbound {
+public class HTTP2_Inbound extends SslInbound {
 
 	private final HTTP2_Connection connection;
 	

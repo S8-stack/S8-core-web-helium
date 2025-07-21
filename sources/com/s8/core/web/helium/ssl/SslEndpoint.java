@@ -4,11 +4,10 @@ import javax.net.ssl.SSLContext;
 
 import com.s8.core.web.helium.rx.RxEndpoint;
 
-public interface SSL_Endpoint extends RxEndpoint {
+public interface SslEndpoint extends RxEndpoint {
 	
 	
-	@Override
-	public SSL_WebConfiguration getWebConfiguration();
+	
 
 	
 	public SSLContext getSSLContext();

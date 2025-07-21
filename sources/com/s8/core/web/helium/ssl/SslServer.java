@@ -15,25 +15,25 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxServer;
 
-public abstract class SSL_Server extends RxServer {
+public abstract class SslServer extends RxServer {
 
 	private final SSLContext sslContext;
 	
 	
-	private SSL_Properties sslProperties;
+	private SslConfiguration sslProperties;
 	
 	/**
 	 * 
 	 * @param configuration
 	 * @throws HeException
 	 */
-	public SSL_Server(HeWebConfiguration configuration) throws HeException {
+	public SslServer(HeWebConfiguration configuration) throws HeException {
 		super(configuration);
 		
 		sslProperties = configuration.sslLayer;
 		
 		try {
-			sslContext = SSL_Module.createContext(configuration.sslLayer);
+			sslContext = SslModule.createContext(configuration.sslLayer);
 		} catch (KeyManagementException 
 				| UnrecoverableKeyException 
 				| NoSuchAlgorithmException 
@@ -71,8 +71,8 @@ public abstract class SSL_Server extends RxServer {
 		
 		boolean isVerbose = sslProperties.isVerbose;
 		
-		SSLEngine engine = SSL_Module.createEngine(sslContext, sslProperties, true, isVerbose);
-		SSL_Connection connection = new SSL_Connection(engine, true, isVerbose);
+		SSLEngine engine = SslModule.createEngine(sslContext, sslProperties, true, isVerbose);
+		SslConnection connection = new SslConnection(engine, true, isVerbose);
 		
 		connection.bind(createSSLConnectionHandler());
 		

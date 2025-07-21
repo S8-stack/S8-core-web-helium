@@ -1,4 +1,4 @@
-package com.s8.stack.arch.tests.web.ssl;
+package com.s8.core.web.helium.utilities;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -7,13 +7,13 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 
 import com.s8.core.io.xml.codebase.XML_Codebase;
-import com.s8.core.web.helium.ssl.SSL_WebConfiguration;
+import com.s8.core.web.helium.HeWebConfiguration;
 
 public class XSD_Generator {
 
 	public static void main(String[] args) throws Exception {
 		
-		XML_Codebase context = XML_Codebase.from(SSL_WebConfiguration.class);
+		XML_Codebase context = XML_Codebase.from(HeWebConfiguration.class);
 		
 		Writer writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(new File("config/schema.xsd"))));
 		context.xsd_writeSchema(writer);

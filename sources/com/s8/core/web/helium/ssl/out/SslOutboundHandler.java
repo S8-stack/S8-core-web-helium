@@ -1,9 +1,9 @@
-package com.s8.core.web.helium.ssl;
+package com.s8.core.web.helium.ssl.out;
 
-public abstract class SSL_OutboundHandler {
+public abstract class SslOutboundHandler {
 	
 
-	public SSL_Outbound sslOutbound;
+	public SslOutbound sslOutbound;
 	
 	
 	protected abstract void onBound();

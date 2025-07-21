@@ -78,7 +78,7 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLEngineResult.HandshakeStatus;
 
-import com.s8.core.web.helium.ssl.SSL_Module;
+import com.s8.core.web.helium.ssl.SslModule;
 
 import javax.net.ssl.SSLSession;
 
@@ -137,7 +137,7 @@ public class SSLEngineSimpleDemo {
      * Create an initialized SSLContext to use for this demo.
      */
     public SSLEngineSimpleDemo() throws Exception {
-        sslContext = SSL_Module.createContext("config/server/SSL_config.xml");
+        sslContext = SslModule.createContext("config/server/SSL_config.xml");
     }
 
     /*

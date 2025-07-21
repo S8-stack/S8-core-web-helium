@@ -8,7 +8,7 @@ import javax.net.ssl.SSLEngineResult.Status;
  * @author pc
  *
  */
-public enum SSL_Phase {
+public enum SslPhase {
 
 	/**
 	 * The SSLEngine has been created and initialized, but has not yet been used.
@@ -18,7 +18,7 @@ public enum SSL_Phase {
 	 * (except client/server mode, see below) will be used for the next handshake.
 	 */
 	CREATION {
-		public @Override SSL_Phase transition(SSLEngineResult result) {
+		public @Override SslPhase transition(SSLEngineResult result) {
 			if(result.bytesConsumed()>0 || result.bytesProduced()>0) {
 				return INITIAL_HANDSHAKE;
 			}
@@ -35,7 +35,7 @@ public enum SSL_Phase {
 	 * 
 	 */
 	INITIAL_HANDSHAKE {
-		public @Override SSL_Phase transition(SSLEngineResult result) {
+		public @Override SslPhase transition(SSLEngineResult result) {
 			if(result.getStatus()==Status.CLOSED) {
 				return CLOSURE;
 			}
@@ -62,7 +62,7 @@ public enum SSL_Phase {
 	 * 
 	 */
 	APPLICATION_DATA {
-		public @Override SSL_Phase transition(SSLEngineResult result) {
+		public @Override SslPhase transition(SSLEngineResult result) {
 			if(result.getStatus()==Status.CLOSED) {
 				return CLOSURE;
 			}
@@ -93,7 +93,7 @@ public enum SSL_Phase {
 	 * 
 	 */
 	REHANDSHAKING {
-		public @Override SSL_Phase transition(SSLEngineResult result) {
+		public @Override SslPhase transition(SSLEngineResult result) {
 			if(result.getStatus()==Status.CLOSED) {
 				return CLOSURE;
 			}
@@ -119,14 +119,14 @@ public enum SSL_Phase {
 	 * closed, it is not reusable: a new SSLEngine must be created.
 	 */
 	CLOSURE {
-		public @Override SSL_Phase transition(SSLEngineResult result) {
+		public @Override SslPhase transition(SSLEngineResult result) {
 			return CLOSURE;
 		}
 	};
 
 
 
-	public abstract SSL_Phase transition(SSLEngineResult result);
+	public abstract SslPhase transition(SSLEngineResult result);
 	
 
 }
