@@ -56,11 +56,6 @@ public class TestRx04 {
 						rxInbound.receive(); // always reading
 					}
 
-					@Override
-					public void onBound() {
-						// TODO Auto-generated method stub
-						
-					}
 				}, new RxOutboundController() {
 
 					@Override
@@ -85,12 +80,6 @@ public class TestRx04 {
 					public void onFailed(IOException exception) {
 						// TODO Auto-generated method stub
 
-					}
-
-					@Override
-					public void onBound() {
-						// TODO Auto-generated method stub
-						
 					}
 
 				});
@@ -178,12 +167,7 @@ public class TestRx04 {
 					// TODO Auto-generated method stub
 					
 				}
-
-				@Override
-				public void onBound() {
-					// TODO Auto-generated method stub
-					
-				}
+				
 			}, new RxOutboundController() {
 				
 				@Override
@@ -214,12 +198,6 @@ public class TestRx04 {
 
 				@Override
 				public void onFailed(IOException exception) {
-					// TODO Auto-generated method stub
-					
-				}
-
-				@Override
-				public void onBound() {
 					// TODO Auto-generated method stub
 					
 				}

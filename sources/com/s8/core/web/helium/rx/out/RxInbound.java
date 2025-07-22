@@ -4,14 +4,13 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
-import javax.net.ssl.SSLEngine;
-import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.Need;
 import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -71,8 +70,6 @@ public class RxInbound {
 		/* link handler */
 		this.controller = handler;
 		handler.rxInbound = this;
-		
-		handler.onBound();
 	}
 	
 	
@@ -186,6 +183,8 @@ public class RxInbound {
 		}
 	};
 
+	
+
 	/**
 	 * 
 	 * @param engine
@@ -193,11 +192,25 @@ public class RxInbound {
 	 * @return
 	 * @throws SSLException
 	 */
+	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E {
+		synchronized (bufferLock) { return func.apply(networkBuffer); }
+	}
+	
+
+	/**
+	 * 
+	 * @param engine
+	 * @param applicationBuffer
+	 * @return
+	 * @throws SSLException
+	 */
+	/*
 	public SSLEngineResult unwrap(SSLEngine engine, ByteBuffer applicationBuffer) throws SSLException {
 		synchronized (bufferLock) {
 			return engine.unwrap(networkBuffer, applicationBuffer);
 		}
 	}
+	*/
 
 	/**
 	 * read bytes from network buffer

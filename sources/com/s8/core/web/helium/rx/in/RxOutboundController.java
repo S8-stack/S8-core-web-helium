@@ -28,12 +28,6 @@ public abstract class RxOutboundController {
 	
 
 	
-	/**
-	 * When bound to the underlying rxInbound
-	 */
-	public abstract void onBound();
-	
-	
 	
 
 	/**

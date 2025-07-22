@@ -30,21 +30,10 @@ public class RxConnectionHandler_Impl01 extends RxConnectionController {
 		return outbound;
 	}
 
-
-
-	@Override
-	public void onBound() {
-		// TODO Auto-generated method stub
-		
-	}
-
-
-
 	@Override
 	protected void initialize() {
 		// TODO Auto-generated method stub
 		
 	}
-
 
 }

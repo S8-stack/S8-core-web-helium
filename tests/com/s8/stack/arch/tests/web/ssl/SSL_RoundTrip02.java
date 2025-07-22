@@ -45,8 +45,6 @@ public class SSL_RoundTrip02 {
 							
 							private int count = 0;
 
-							protected @Override void onBound() { }
-							protected @Override void initialize() { }
 							
 							@Override
 							public void onSending(ByteBuffer buffer) {
@@ -69,9 +67,6 @@ public class SSL_RoundTrip02 {
 					public SslInboundController getSslInboundController() {
 						return new SslInboundController() {
 							
-							
-							public @Override void onBound() { }
-							protected @Override void initialize() { }
 							
 							@Override
 							public void onReceived(ByteBuffer buffer) {
@@ -133,9 +128,6 @@ public class SSL_RoundTrip02 {
 							public @Override void onHandshakingCompleted() {
 								System.out.println("[SSL_Outbound (test)] HANDSHAKE COMPLETED");	
 							}
-							
-							protected @Override void onBound() { }
-							protected @Override void initialize() { }
 						};
 					}
 					
@@ -155,10 +147,6 @@ public class SSL_RoundTrip02 {
 								buffer.get(bytes);
 								System.out.println("[SSL_Inbound (test)] "+new String(bytes));
 							}
-							
-							
-							public @Override void onBound() { }
-							protected @Override void initialize() { }
 						};
 					}
 				};

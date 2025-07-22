@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
-import javax.net.ssl.SSLEngine;
-import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
@@ -69,8 +67,6 @@ public class RxOutbound {
 		/* bind to handler */
 		this.controller = handler;
 		handler.rxOutbound = this;
-
-		handler.onBound();
 	}
 	
 	
@@ -191,14 +187,17 @@ public class RxOutbound {
 		connection.send();
 	}
 
-	
-	public SSLEngineResult wrap(SSLEngine engine, ByteBuffer applicationBuffer) throws SSLException {
-		synchronized (bufferLock) { return engine.wrap(applicationBuffer, networkBuffer); }
-	}
-	
-	public <R> R forNetworkBuffer(ByteBufferFunction<R> func) throws Exception {
+	/**
+	 * 
+	 * @param engine
+	 * @param applicationBuffer
+	 * @return
+	 * @throws SSLException
+	 */
+	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E {
 		synchronized (bufferLock) { return func.apply(networkBuffer); }
 	}
+	
 
 	public void writeNetworkBuffer(byte[] bytes) {
 		synchronized (bufferLock) {

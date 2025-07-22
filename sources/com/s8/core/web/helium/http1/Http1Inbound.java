@@ -4,10 +4,9 @@ import java.io.IOException;
 
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.out.RxInbound;
+import com.s8.core.web.helium.rx.out.RxInboundController;
 
-public class HTTP1_Inbound extends RxInbound {
+public class Http1Inbound extends RxInboundController {
 
 
 	/**
@@ -17,7 +16,9 @@ public class HTTP1_Inbound extends RxInbound {
 	public final static int NETWORK_INPUT_STARTING_CAPACITY = 17408;
 
 
-	private HTTP1_Connection connection;
+	private final Http1Connection connection;
+	
+	Http1ConnectionController controller;
 
 
 	/**
@@ -27,26 +28,30 @@ public class HTTP1_Inbound extends RxInbound {
 
 	private HTTP1_IOReactive parsing;
 
-	public HTTP1_Inbound(String name, HTTP1_Connection connection, HTTP1_WebConfiguration configuration) {
-		super(name, configuration);
+	public Http1Inbound(String name, Http1Connection connection, Http1Configuration configuration) {
+		super();
 		this.connection = connection;
 
 		this.request = new HTTP1_Request();
 		this.parsing = request.parse(); 
 	}
 
+	
+	public void initialize() {
+		
+	}
 
 	@Override
-	public void rx_onReceived() {
+	public void onReceived(int nBytes) {
 		boolean isReceiving = true;
 		while(isReceiving) {
 			
-			Result result = parsing.onBytes(networkBuffer);
+			Result result = rxInbound.accessNetworkBuffer(buffer -> parsing.onBytes(buffer));
 			
 			switch(result) {
 
 			case OK:
-				connection.onReceivedRequest(request);
+				controller.onReceivedRequest(request);
 
 				// initiate new request parsing
 				request = new HTTP1_Request();
@@ -65,21 +70,24 @@ public class HTTP1_Inbound extends RxInbound {
 		}
 	}
 
+	
 	@Override
-	public RxConnection getConnection() {
-		return connection;
-	}
-
-
-	@Override
-	public void rx_onRemotelyClosed() {
+	public void onRemotelyClosed() {
 		connection.close();
 	}
 
 
 	@Override
-	public void rx_onReceptionFailed(IOException exception) {
+	public void onReceptionFailed(IOException exception) {
 		connection.close();
 	}
+
+
+	public void receive() {
+		rxInbound.receive();
+	}
+
+
+	
 
 }

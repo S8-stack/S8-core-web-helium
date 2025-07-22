@@ -1,14 +1,12 @@
 package com.s8.core.web.helium.http1;
 
 import com.s8.core.io.xml.annotations.XML_Type;
-import com.s8.core.web.helium.HeWebConfiguration;
 
 
 @XML_Type(root = true, name="HTTP1_WebConfiguration", sub= {})
-public class HTTP1_WebConfiguration extends HeWebConfiguration {
+public class Http1Configuration {
 
-	public HTTP1_WebConfiguration() {
+	public Http1Configuration() {
 		super();
-		port = 80;
 	}
 }

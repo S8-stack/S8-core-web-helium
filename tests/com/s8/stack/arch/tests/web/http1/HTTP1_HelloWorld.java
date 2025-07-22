@@ -1,15 +1,10 @@
 package com.s8.stack.arch.tests.web.http1;
 
-import java.io.IOException;
-import java.nio.channels.SelectionKey;
-import java.nio.channels.SocketChannel;
-
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.http1.HTTP1_Connection;
-import com.s8.core.web.helium.http1.HTTP1_Endpoint;
+import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http1.HTTP1_Server;
-import com.s8.core.web.helium.http1.HTTP1_WebConfiguration;
+import com.s8.core.web.helium.http1.Http1ConnectionController;
 import com.s8.core.web.helium.http1.headers.ContentLength;
 import com.s8.core.web.helium.http1.headers.ContentType;
 import com.s8.core.web.helium.http1.headers.MIME_Type;
@@ -21,43 +16,35 @@ public class HTTP1_HelloWorld {
 
 	
 	public static class H1Server extends HTTP1_Server {
-
-		private HTTP1_WebConfiguration config;
 		
-		SiliconEngine app;
+		public final SiliconEngine ng;
 		
-		private SiliconConfiguration appConfig;
 		
-		public H1Server() {
-			super();
-			config = new HTTP1_WebConfiguration();
-			appConfig = new SiliconConfiguration();
-			app = new SiliconEngine(appConfig);
-			app.start();
+		public H1Server(SiliconEngine app, HeWebConfiguration configuration) {
+			super(configuration);
+			this.ng = app;
 		}
 
-		@Override
-		public HTTP1_Connection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
-			HTTP1_Connection connection = new H1Connection(key, channel, this);
-			connection.rxInitialize(config);
-			return connection;
-		}
-
-		@Override
-		public HTTP1_WebConfiguration getWebConfiguration() {
-			return config;
+		public Http1ConnectionController createController() {
+			return new H1Connection();
 		}
 		
 		@Override
 		public SiliconEngine getSiliconEngine() {
-			return app;
+			return ng;
 		}
 	}
 	
-	public static class H1Connection extends HTTP1_Connection {
+	public static class H1Connection extends Http1ConnectionController {
 
-		public H1Connection(SelectionKey key, SocketChannel channel, HTTP1_Endpoint endpoint) throws IOException {
-			super(key, channel, endpoint);
+		public H1Connection(){
+			super();
+		}
+		
+
+		@Override
+		public void initialize() {
+			
 		}
 
 		@Override
@@ -88,13 +75,18 @@ public class HTTP1_HelloWorld {
 			
 			//name=Joe%20User&request=Send%20me%20one%20of%20your%20catalogue
 			
-			getOutbound().push(response);	
+			connection.push(response);	
 		}
+
 	}
 	
 	public static void main(String[] args) throws Exception {
-				
-		H1Server server = new H1Server();
+		SiliconConfiguration appConfig = new SiliconConfiguration();
+		SiliconEngine ng = new SiliconEngine(appConfig);
+		ng.start();
+		
+		HeWebConfiguration configuration = HeWebConfiguration.createDefault();
+		H1Server server = new H1Server(ng, configuration);
 		server.start();
 	}
 

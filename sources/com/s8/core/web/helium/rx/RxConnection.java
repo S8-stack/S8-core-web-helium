@@ -116,7 +116,6 @@ public class RxConnection {
 		
 		this.controller = controller;
 		controller.rxConnection = this;
-		controller.onBound();
 	}
 
 	

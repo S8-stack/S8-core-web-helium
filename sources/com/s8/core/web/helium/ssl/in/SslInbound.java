@@ -91,13 +91,9 @@ public class SslInbound extends RxInboundController {
 	public void bind(SslInboundController handler) {
 		this.controller = handler;
 		handler.inbound = this;
-		handler.onBound();
 	}
-
-	@Override
-	public void onBound() {
-	}
-
+	
+	
 	public void initialize() {
 		
 		//controller.initialize();
@@ -213,7 +209,9 @@ public class SslInbound extends RxInboundController {
 				e.printStackTrace();
 			}
 
-			result = rxInbound.unwrap(engine, applicationBuffer);
+			//result = rxInbound.unwrap(engine, applicationBuffer);
+			//return engine.unwrap(networkBuffer, applicationBuffer);
+			result = rxInbound.accessNetworkBuffer(buffer -> engine.unwrap(buffer, applicationBuffer));
 
 			/* switch back application buffer into read mode */
 			applicationBuffer.flip();

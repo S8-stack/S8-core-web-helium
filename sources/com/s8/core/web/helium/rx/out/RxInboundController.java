@@ -20,11 +20,6 @@ public abstract class RxInboundController {
 	}
 	
 	
-	/**
-	 * When bound to the underlying rxInbound
-	 */
-	public abstract void onBound();
-	
 
 	
 

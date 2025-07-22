@@ -48,16 +48,6 @@ public class Http2Inbound extends SslInboundController {
 	*/
 
 
-
-	@Override
-	public void onBound() {
-		// TODO Auto-generated method stub
-		
-	}
-
-
-
-
 	
 	public void initialize() {
 		if(connection.isServerSide()) {

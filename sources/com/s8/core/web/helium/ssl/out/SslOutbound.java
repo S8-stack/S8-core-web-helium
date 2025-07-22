@@ -97,16 +97,15 @@ public class SslOutbound extends RxOutboundController {
 
 	}
 
+	
+	
 	public void bind(SslOutboundController handler) {
 		this.controller = handler;
 		handler.sslOutbound = this;
-		handler.onBound();
 	}
+	
+	
 
-	@Override
-	public void onBound() {
-		
-	}
 
 	public void initialize() {
 
@@ -204,6 +203,8 @@ public class SslOutbound extends RxOutboundController {
 
 	/* <main> */
 
+	
+	
 	/**
 	 * Elementary wrap
 	 * 
@@ -218,8 +219,8 @@ public class SslOutbound extends RxOutboundController {
 
 			/* Actually wrapping... */
 			applicationBuffer.flip();
-
-			result = rxOutbound.wrap(engine, applicationBuffer);
+			
+			result = rxOutbound.accessNetworkBuffer(buffer -> engine.wrap(applicationBuffer, buffer));
 
 			/*
 			 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =

@@ -64,13 +64,6 @@ public class Http2Outbound extends SslOutboundController {
 		return isVerbose;
 	}
 	
-
-	@Override
-	protected void onBound() {
-		// TODO Auto-generated method stub
-		
-	}
-
 	
 	@Override
 	public void onReinitializing() {

@@ -8,7 +8,6 @@ public abstract class RxConnectionController {
 
 	public RxConnection rxConnection;
 
-	public abstract void onBound();
 	
 	protected abstract void initialize();
 	

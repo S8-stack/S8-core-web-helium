@@ -12,13 +12,18 @@ import com.s8.core.web.helium.rx.RxServer;
 public abstract class HTTP1_Server extends RxServer implements HTTP1_Endpoint {
 
 	
-	public HTTP1_Server(HeWebConfiguration configuration) {
-		super(configuration);
+	private Http1Configuration configuration;
+	
+	public HTTP1_Server(HeWebConfiguration webConfiguration) {
+		super(webConfiguration);
+		
+		this.configuration = webConfiguration.http1Layer;
 	}
 
-	@Override
-	public abstract HTTP1_WebConfiguration getWebConfiguration();
 	
-
+	@Override
+	public Http1Connection createRxController() {
+		return new Http1Connection(configuration);
+	}
 
 }

@@ -14,8 +14,6 @@ public abstract class SslInboundController {
 	public SslInbound inbound;
 
 
-	
-	public abstract void onBound();
 
 	
 	

@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import com.s8.core.io.xml.annotations.XML_SetElement;
 import com.s8.core.io.xml.annotations.XML_Type;
 import com.s8.core.io.xml.codebase.XML_Codebase;
+import com.s8.core.web.helium.http1.Http1Configuration;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.ssl.SslConfiguration;
@@ -44,6 +45,8 @@ public class HeWebConfiguration {
 	
 	public SslConfiguration sslLayer = new SslConfiguration();
 	
+	public Http1Configuration http1Layer = new Http1Configuration();
+	
 	public Http2Configuration http2Layer = new Http2Configuration();
 	
 	
@@ -64,6 +67,11 @@ public class HeWebConfiguration {
 	@XML_SetElement(tag="ssl")
 	public void setSslLayer(SslConfiguration properties) {
 		this.sslLayer = properties;
+	}
+	
+	@XML_SetElement(tag="http1")
+	public void setHttp1Layer(Http1Configuration properties) {
+		this.http1Layer = properties;
 	}
 	
 	@XML_SetElement(tag="http2")

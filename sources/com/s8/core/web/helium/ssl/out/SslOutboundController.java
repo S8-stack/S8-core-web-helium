@@ -8,8 +8,6 @@ public abstract class SslOutboundController {
 	public SslOutbound sslOutbound;
 	
 	
-	protected abstract void onBound();
-	
 	
 	
 	

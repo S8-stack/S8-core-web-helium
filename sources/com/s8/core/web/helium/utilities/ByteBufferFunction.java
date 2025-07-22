@@ -4,7 +4,8 @@ import java.nio.ByteBuffer;
 
 
 @FunctionalInterface
-public interface ByteBufferFunction<R> {
+public interface ByteBufferFunction<R, E extends Exception> {
 
-	public R apply(ByteBuffer buffer) throws Exception;
+	public R apply(ByteBuffer buffer) throws E;
+	
 }

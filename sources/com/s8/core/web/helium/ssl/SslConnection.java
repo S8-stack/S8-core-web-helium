@@ -89,11 +89,6 @@ public class SslConnection extends RxConnectionController {
 		return engine;
 	}
 	
-	@Override
-	public void onBound() {
-		// nothing to do here
-	}
-	
 	
 	@Override
 	public void initialize() {
