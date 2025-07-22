@@ -4,7 +4,7 @@ package com.s8.core.web.helium.rx;
 /**
  * 
  */
-class Need {
+public class Need {
 
 	
 

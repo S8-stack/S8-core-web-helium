@@ -6,7 +6,7 @@ package com.s8.core.web.helium.ssl.in;
  * @author pc
  *
  */
-public abstract class SslInboundHandler {
+public abstract class SslInboundController {
 
 
 	public SslInbound inbound;

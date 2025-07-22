@@ -29,23 +29,23 @@ class Unwrap extends Step {
 				switch (result.getStatus()) {
 
 				/* everything is fine, so process normally -> one more run */
-				case OK: thenUnwrap(); break;
+				case OK: in.thenUnwrap(); break;
 
 				/* stop the flow, because need to pump more data */
 				case BUFFER_UNDERFLOW:
 					boolean isReceivedRequired = in.handleNetworkBufferUnderflow();
-					if (isReceivedRequired) { thenReceive(); }
-					else { thenUnwrap(); }
+					if (isReceivedRequired) { in.thenReceive(); }
+					else { in.thenUnwrap(); }
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					thenUnwrap(); 
+					in.thenUnwrap(); 
 					break;
 
 				/* this side has been closed, so initiate closing */
-				case CLOSED: thenClose(); break;
+				case CLOSED: in.thenClose(); break;
 
 				default:
 					throw new SSLException("Unsupported SSLResult status");
@@ -58,23 +58,23 @@ class Unwrap extends Step {
 
 				/* not need to continue */
 				/* launch outbound side, do not add a loop */
-				case OK: thenWrap(); break; /* stop */
+				case OK: in.thenWrap(); break; /* stop */
 
 				/* stop the flow, because need to pump more data */
 				case BUFFER_UNDERFLOW:
 					boolean isReceivedRequired = in.handleNetworkBufferUnderflow();
-					if (isReceivedRequired) { thenWrap(); thenReceive(); } 
-					else { thenWrap();}
+					if (isReceivedRequired) { in.thenWrap(); in.thenReceive(); } 
+					else { in.thenWrap();}
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					thenWrap(); 
+					in.thenWrap(); 
 					break; /* stop */
 
 				/* this side has been closed, so initiate closing */
-				case CLOSED: thenClose(); break; /* stop */
+				case CLOSED: in.thenClose(); break; /* stop */
 
 				default:
 					throw new SSLException("Unsupported SSLResult status");
@@ -89,28 +89,28 @@ class Unwrap extends Step {
 				switch (result.getStatus()) {
 
 				/* handle delegated task */
-				case OK: thenRunDelegated(); thenUnwrap(); break;
+				case OK: in.thenRunDelegated(); in.thenUnwrap(); break;
 
 				/* stop the flow, because need to pump more data */
 				case BUFFER_UNDERFLOW:
-					thenRunDelegated();
+					in.thenRunDelegated();
 					boolean isReceivedRequired = in.handleNetworkBufferUnderflow();
 					if (isReceivedRequired) {
-						thenReceive();
+						in.thenReceive();
 					} else {
-						thenUnwrap();
+						in.thenUnwrap();
 					}
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
-					thenRunDelegated();
+					in.thenRunDelegated();
 					in.handleApplicationBufferOverflow();
-					thenUnwrap();
+					in.thenUnwrap();
 					break;
 
 				/* this side has been closed, so initiate closing */
-				case CLOSED: thenClose(); break; /* stop */
+				case CLOSED: in.thenClose(); break; /* stop */
 
 				default:
 					throw new SSLException("Unsupported SSLResult status");
@@ -126,11 +126,11 @@ class Unwrap extends Step {
 
 				case OK:
 					if(in.rxInbound.hasRemaingNetworkBytes()) {
-						thenUnwrap(); thenWrap();
+						in.thenUnwrap(); in.thenWrap();
 					}
 					else {
 						/* continue is something is left to read from network */
-						thenReceive(); thenWrap();
+						in.thenReceive(); in.thenWrap();
 					}
 					break;
 					
@@ -139,21 +139,21 @@ class Unwrap extends Step {
 				case BUFFER_UNDERFLOW:
 					boolean isReceivingRequired = in.handleNetworkBufferUnderflow();
 					if (isReceivingRequired) {
-						thenReceive(); /* stop to wait for endword data */
+						in.thenReceive(); /* stop to wait for endword data */
 					} 
-					else if(in.rxInbound.hasRemaingNetworkBytes()){ thenUnwrap(); thenWrap(); }
-					else { thenReceive(); thenWrap(); }/* continue is something is left to read from network */
+					else if(in.rxInbound.hasRemaingNetworkBytes()){ in.thenUnwrap(); in.thenWrap(); }
+					else { in.thenReceive(); in.thenWrap(); }/* continue is something is left to read from network */
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					if(in.rxInbound.hasRemaingNetworkBytes()) { thenUnwrap(); thenWrap(); }
-					else { thenReceive(); thenWrap(); }/* continue is something is left to read from network */
+					if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); in.thenWrap(); }
+					else { in.thenReceive(); in.thenWrap(); }/* continue is something is left to read from network */
 					break;
 
 				/* this side has been closed, so initiate closing */
-				case CLOSED: thenClose(); break;  /* terminated */
+				case CLOSED: in.thenClose(); break;  /* terminated */
 
 				default:
 					throw new SSLException("Unsupported SSLResult status");
@@ -165,27 +165,27 @@ class Unwrap extends Step {
 				switch (result.getStatus()) {
 
 				case OK:
-					if(in.rxInbound.hasRemaingNetworkBytes()) { thenUnwrap(); }
-					else { thenReceive(); } /* continue is something is left to read from network */
+					if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
+					else { in.thenReceive(); } /* continue is something is left to read from network */
 					break;
 					
 				/* stop the flow, because need to pump more data */
 				case BUFFER_UNDERFLOW:
 					boolean isReceivingRequired = in.handleNetworkBufferUnderflow();
-					if (isReceivingRequired) { thenReceive(); } /* stop to wait for entword data */
-					else if(in.rxInbound.hasRemaingNetworkBytes()) { thenUnwrap(); }
-					else { thenReceive(); }
+					if (isReceivingRequired) { in.thenReceive(); } /* stop to wait for entword data */
+					else if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
+					else { in.thenReceive(); }
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					if(in.rxInbound.hasRemaingNetworkBytes()) { thenUnwrap(); }
-					else { thenReceive(); }
+					if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
+					else { in.thenReceive(); }
 					break;
 					
 				/* this side has been closed, so initiate closing */
-				case CLOSED: thenClose(); break;
+				case CLOSED: in.thenClose(); break;
 				
 				default:
 					throw new SSLException("Unsupported SSLResult status");
@@ -223,7 +223,7 @@ class Unwrap extends Step {
 			 * client tries to renegotiate, Java may terminate the connection.
 			 */
 
-			thenClose(); /* terminated */
+			in.thenClose(); /* terminated */
 		}
 	}
 	

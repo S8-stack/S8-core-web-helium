@@ -8,7 +8,10 @@ class RunDelegated extends Step {
 
 	@Override
 	public void take() {
-		out.runDelegatedTasks();
+		Runnable runnable;
+		while ((runnable = out.engine.getDelegatedTask()) != null) {
+			runnable.run();
+		}
 	}
 
 	

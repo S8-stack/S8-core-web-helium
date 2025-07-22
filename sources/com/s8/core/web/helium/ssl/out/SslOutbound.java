@@ -2,8 +2,8 @@ package com.s8.core.web.helium.ssl.out;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.LinkedList;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLEngine;
@@ -12,7 +12,7 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.rx.in.RxOutboundController;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.in.SslInbound;
 import com.s8.core.web.helium.utilities.HeUtilities;
@@ -28,7 +28,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class SslOutbound extends RxOutboundHandler {
+public class SslOutbound extends RxOutboundController {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -63,11 +63,13 @@ public class SslOutbound extends RxOutboundHandler {
 
 	public SslInbound sslInbound;
 
-	private SslOutboundHandler handler;
+	private SslOutboundController controller;
 
 	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
 
-	final Queue<Step> steps = new ConcurrentLinkedQueue<Step>();
+	private final Object queueLock = new Object();
+
+	private final Queue<Step> steps = new LinkedList<Step>();
 
 	/**
 	 * Preferred default initial size for the network buffer
@@ -83,8 +85,7 @@ public class SslOutbound extends RxOutboundHandler {
 	 * 
 	 * @param channel
 	 */
-	public SslOutbound(SslConnection connection, int networkBufferSize, int applicationBufferSize,
-			boolean isVerbose) {
+	public SslOutbound(SslConnection connection, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super();
 
 		this.sslConnection = connection;
@@ -96,8 +97,8 @@ public class SslOutbound extends RxOutboundHandler {
 
 	}
 
-	public void bind(SslOutboundHandler handler) {
-		this.handler = handler;
+	public void bind(SslOutboundController handler) {
+		this.controller = handler;
 		handler.sslOutbound = this;
 		handler.onBound();
 	}
@@ -120,7 +121,7 @@ public class SslOutbound extends RxOutboundHandler {
 		}
 		/* </buffer> */
 
-		handler.initialize();
+		controller.initialize();
 
 	}
 
@@ -153,13 +154,12 @@ public class SslOutbound extends RxOutboundHandler {
 		return rxOutbound.name;
 	}
 
-
 	/**
 	 * Key entry point
 	 */
 	public void ssl_launchWrap() {
 
-		steps.add(new Wrap(this));
+		thenWrap();
 
 		/* Cannot enter the loop while it is running */
 		if (isLoopRunning.compareAndSet(false, true)) {
@@ -174,7 +174,9 @@ public class SslOutbound extends RxOutboundHandler {
 				step.take();
 
 				/** Cannot exit the loop as long as tasks have not been exhausted */
-				isLoopRunning.set(!steps.isEmpty());
+				synchronized (queueLock) {
+					isLoopRunning.set(!steps.isEmpty());
+				}
 				/* |<-- THREAD 2 */
 			}
 
@@ -189,7 +191,7 @@ public class SslOutbound extends RxOutboundHandler {
 	public void pump() {
 
 		/* peform the "pumping" operation */
-		handler.onSending();
+		controller.onSending();
 	}
 
 	public void writeApplicationBuffer(byte[] bytes) {
@@ -209,18 +211,23 @@ public class SslOutbound extends RxOutboundHandler {
 	 */
 	SSLEngineResult wrap() throws SSLException {
 
-		/* Actually wrapping... */
-		applicationBuffer.flip();
+		SSLEngineResult result = null;
 
-		SSLEngineResult result = rxOutbound.wrap(engine, applicationBuffer);
+		synchronized (bufferLock) {
 
-		/*
-		 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =
-		 * true; }
-		 */
+			/* Actually wrapping... */
+			applicationBuffer.flip();
 
-		applicationBuffer.compact();
+			result = rxOutbound.wrap(engine, applicationBuffer);
 
+			/*
+			 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =
+			 * true; }
+			 */
+
+			applicationBuffer.compact();
+		}
+		
 		if (isVerbose) {
 			System.out.println("[SSL_Outbound] " + getName() + " :");
 			System.out.println("\tunwrap result: " + result);
@@ -228,8 +235,8 @@ public class SslOutbound extends RxOutboundHandler {
 			System.out.println("\tapplication buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\n");
 		}
-
 		return result;
+
 	}
 
 	public int getNetworkBufferPosition() {
@@ -242,20 +249,49 @@ public class SslOutbound extends RxOutboundHandler {
 		}
 	}
 
-
 	/* </main> */
 
 	/* <handles> */
 
+	void thenWrap() {
+		synchronized (queueLock) {
+			steps.add(new Wrap(this));
+		}
+	}
+
+	void thenUnwrap() {
+		synchronized (queueLock) {
+			steps.add(new Unwrap(this));
+		}
+	}
+
+	void thenSend() {
+		synchronized (queueLock) {
+			steps.add(new Send(this));
+		}
+	}
+
+	void thenReceive() {
+		synchronized (queueLock) {
+			steps.add(new Receive(this));
+		}
+	}
+
+	void thenRunDelegated() {
+		synchronized (queueLock) {
+			steps.add(new RunDelegated(this));
+		}
+	}
+
+	void thenClose() {
+		synchronized (queueLock) {
+			steps.add(new Close(this));
+		}
+	}
+
 	/**
 	 * Synchronous to make code easier (stability > performance)
 	 */
-	void runDelegatedTasks() {
-		Runnable runnable;
-		while ((runnable = engine.getDelegatedTask()) != null) {
-			runnable.run();
-		}
-	}
 
 	/**
 	 * From Javadoc: For example, unwrap() will return a

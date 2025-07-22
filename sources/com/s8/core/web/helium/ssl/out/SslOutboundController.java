@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.ssl.out;
 
-public abstract class SslOutboundHandler {
+public abstract class SslOutboundController {
 	
 
 	public SslOutbound sslOutbound;

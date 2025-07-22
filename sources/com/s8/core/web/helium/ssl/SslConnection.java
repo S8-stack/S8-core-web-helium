@@ -6,8 +6,8 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 
 import com.s8.core.web.helium.rx.RxConnectionHandler;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.rx.in.RxOutboundController;
+import com.s8.core.web.helium.rx.out.RxInboundController;
 import com.s8.core.web.helium.ssl.in.SslInbound;
 import com.s8.core.web.helium.ssl.out.SslOutbound;
 
@@ -174,13 +174,13 @@ public class SslConnection extends RxConnectionHandler {
 
 
 	@Override
-	public RxInboundHandler getInboundHandler() {
+	public RxInboundController getInboundHandler() {
 		return inbound;
 	}
 
 
 	@Override
-	public RxOutboundHandler getOutboundHandler() {
+	public RxOutboundController getOutboundHandler() {
 		return outbound;
 	}
 

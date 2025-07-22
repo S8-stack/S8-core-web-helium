@@ -18,31 +18,5 @@ abstract class Step {
 	
 
 
-
-	void thenWrap() {
-		in.steps.add(new Wrap(in));
-	}
-	
-	
-	void thenUnwrap() {
-		in.steps.add(new Unwrap(in));	
-	}
-	
-
-
-	void thenReceive() {
-		in.steps.add(new Receive(in));
-	}
-	
-
-
-	void thenRunDelegated() {
-		in.steps.add(new RunDelegated(in));
-	}
-	
-	
-	void thenClose() {
-		in.steps.add(new Close(in));
-	}
 	
 }

@@ -7,7 +7,7 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxOutbound;
+import com.s8.core.web.helium.rx.in.RxOutbound;
 
 public class HTTP1_Outbound extends RxOutbound {
 

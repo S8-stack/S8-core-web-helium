@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.ssl;
 
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
+import com.s8.core.web.helium.ssl.in.SslInboundController;
+import com.s8.core.web.helium.ssl.out.SslOutboundController;
 
 /**
  *
@@ -16,9 +16,9 @@ public abstract class SSLConnectionHandler {
 
 	public abstract void onBound();
 	
-	public abstract SslInboundHandler getInboundHandler();
+	public abstract SslInboundController getInboundHandler();
 	
-	public abstract SslOutboundHandler getOutboundHandler();
+	public abstract SslOutboundController getOutboundHandler();
 
 	public abstract void initialize();
 

@@ -2,8 +2,8 @@ package com.s8.core.web.helium.ssl.in;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.LinkedList;
 import java.util.Queue;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLEngine;
@@ -12,7 +12,7 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.rx.out.RxInboundController;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.out.SslOutbound;
 import com.s8.core.web.helium.utilities.HeUtilities;
@@ -23,7 +23,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class SslInbound extends RxInboundHandler {
+public class SslInbound extends RxInboundController {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -50,11 +50,13 @@ public class SslInbound extends RxInboundHandler {
 
 	boolean isVerbose = false;
 
-	private SslInboundHandler handler;
+	private SslInboundController controller;
 
 	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
 
-	final Queue<Step> steps = new ConcurrentLinkedQueue<Step>();
+	private final Object queueLock = new Object();
+
+	private final Queue<Step> steps = new LinkedList<Step>();
 
 	/** lock I/O operations on the application buffer */
 	private final Object bufferLock = new Object();
@@ -74,7 +76,7 @@ public class SslInbound extends RxInboundHandler {
 	 * @param networkBufferSize
 	 * @param applicationBufferSize
 	 * @param isVerbose
-	 * @param handler
+	 * @param ctrl
 	 */
 	public SslInbound(SslConnection connection, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super();
@@ -86,8 +88,8 @@ public class SslInbound extends RxInboundHandler {
 		this.isVerbose = isVerbose;
 	}
 
-	public void bind(SslInboundHandler handler) {
-		this.handler = handler;
+	public void bind(SslInboundController handler) {
+		this.controller = handler;
 		handler.inbound = this;
 		handler.onBound();
 	}
@@ -103,12 +105,15 @@ public class SslInbound extends RxInboundHandler {
 		/*
 		 * Left in read mode outside retrieve state. So initialize with nothing to read
 		 */
-		applicationBuffer = ByteBuffer.allocate(applicationBufferSize);
-		applicationBuffer.position(0);
-		applicationBuffer.limit(0);
-		/* </buffer> */
+		synchronized (bufferLock) {
 
-		handler.initialize();
+			applicationBuffer = ByteBuffer.allocate(applicationBufferSize);
+			applicationBuffer.position(0);
+			applicationBuffer.limit(0);
+			/* </buffer> */
+
+		}
+		controller.initialize();
 
 	}
 
@@ -146,7 +151,7 @@ public class SslInbound extends RxInboundHandler {
 		 * Trigger SSL_onReceived we ignore the fact that receiver can potentially read
 		 * more bytes
 		 */
-		handler.onReceived();
+		controller.onReceived();
 
 		/*
 		 * /!\ since endPoint.onReceived read ALL data, nothing left, so clear
@@ -160,26 +165,27 @@ public class SslInbound extends RxInboundHandler {
 	 */
 	public void ssl_launchUnwrap() {
 
+		thenUnwrap();
 
-		steps.add(new Unwrap(this));
-		
-		if(isLoopRunning.compareAndSet(false, true)) {
-			while(isLoopRunning.get()) {
-			
+		if (isLoopRunning.compareAndSet(false, true)) {
+			while (isLoopRunning.get()) {
+
 				Step step = steps.poll();
-				
+
 				step.take();
-				
-				isLoopRunning.set(!steps.isEmpty());
+
+				synchronized (queueLock) {
+					isLoopRunning.set(!steps.isEmpty());
+				}
 			}
 		}
 
-			if (isVerbose) {
-				System.out.println("[SSL_Inbound] " + getName() + " Exiting run...");
-			}
-		
+		if (isVerbose) {
+			System.out.println("[SSL_Inbound] " + getName() + " Exiting run...");
+		}
+
 	}
-	
+
 	public byte[] readApplicationBuffer() {
 		synchronized (bufferLock) {
 			int n = applicationBuffer.limit();
@@ -192,18 +198,24 @@ public class SslInbound extends RxInboundHandler {
 	/* <main> */
 
 	SSLEngineResult unwrap() throws SSLException {
-
+		
+		SSLEngineResult result = null;
+		
 		/* switch application buffer into write mode */
-		try {
-			applicationBuffer.compact();
-		} catch (IllegalArgumentException e) {
-			e.printStackTrace();
+		synchronized (bufferLock) {
+
+			try {
+				applicationBuffer.compact();
+			} catch (IllegalArgumentException e) {
+				e.printStackTrace();
+			}
+
+			result = rxInbound.unwrap(engine, applicationBuffer);
+
+			/* switch back application buffer into read mode */
+			applicationBuffer.flip();
+
 		}
-
-		SSLEngineResult result = rxInbound.unwrap(engine, applicationBuffer);
-
-		/* switch back application buffer into read mode */
-		applicationBuffer.flip();
 
 		if (isVerbose) {
 			String name = getName();
@@ -226,6 +238,36 @@ public class SslInbound extends RxInboundHandler {
 	/* </main> */
 
 	/* <handles> */
+
+	void thenWrap() {
+		synchronized (queueLock) {
+			steps.add(new Wrap(this));
+		}
+	}
+
+	void thenUnwrap() {
+		synchronized (queueLock) {
+			steps.add(new Unwrap(this));
+		}
+	}
+
+	void thenReceive() {
+		synchronized (queueLock) {
+			steps.add(new Receive(this));
+		}
+	}
+
+	void thenRunDelegated() {
+		synchronized (queueLock) {
+			steps.add(new RunDelegated(this));
+		}
+	}
+
+	void thenClose() {
+		synchronized (queueLock) {
+			steps.add(new Close(this));
+		}
+	}
 
 	/**
 	 * 
@@ -361,7 +403,6 @@ public class SslInbound extends RxInboundHandler {
 	public void receive() {
 		steps.add(new Receive(this));
 	}
-
 
 	/* </utilities> */
 }

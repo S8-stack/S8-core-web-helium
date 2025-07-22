@@ -16,35 +16,4 @@ abstract class Step {
 	public abstract void take();
 	
 	
-
-	void thenWrap() {
-		out.steps.add(new Wrap(out));
-	}
-	
-	
-	void thenUnwrap() {
-		out.steps.add(new Unwrap(out));	
-	}
-	
-
-	void thenSend() {
-		out.steps.add(new Send(out));	
-	}
-	
-
-	void thenReceive() {
-		out.steps.add(new Receive(out));
-	}
-	
-
-
-	void thenRunDelegated() {
-		out.steps.add(new RunDelegated(out));
-	}
-	
-	
-	void thenClose() {
-		out.steps.add(new Close(out));
-	}
-	
 }

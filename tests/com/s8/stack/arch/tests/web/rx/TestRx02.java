@@ -7,9 +7,9 @@ import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxClient;
 import com.s8.core.web.helium.rx.RxConnectionHandler;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.rx.RxServer;
+import com.s8.core.web.helium.rx.in.RxOutboundController;
+import com.s8.core.web.helium.rx.out.RxInboundController;
 
 public class TestRx02 {
 
@@ -34,7 +34,7 @@ public class TestRx02 {
 			public RxConnectionHandler createRxConnectionHandler() {
 				
 				return new RxConnectionHandler_Impl01(
-						new RxInboundHandler(){
+						new RxInboundController(){
 							
 							@Override
 							public void onRemotelyClosed() throws IOException {
@@ -63,7 +63,7 @@ public class TestRx02 {
 								
 							}
 						},
-						new RxOutboundHandler() {
+						new RxOutboundController() {
 							
 							@Override
 							public void onRemotelyClosed() {
@@ -119,7 +119,7 @@ public class TestRx02 {
 			@Override
 			public RxConnectionHandler createRxConnectionHandler() {
 				return new RxConnectionHandler_Impl01(
-						new RxInboundHandler() {
+						new RxInboundController() {
 							
 							@Override
 							public void onRemotelyClosed() throws IOException {
@@ -139,7 +139,7 @@ public class TestRx02 {
 								
 							}
 						},
-						new RxOutboundHandler() {
+						new RxOutboundController() {
 							
 							@Override
 							public void onRemotelyClosed() {

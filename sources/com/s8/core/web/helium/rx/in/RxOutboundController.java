@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx;
+package com.s8.core.web.helium.rx.in;
 
 import java.io.IOException;
 
@@ -16,13 +16,13 @@ import java.io.IOException;
  * @author pc
  *
  */
-public abstract class RxOutboundHandler {
+public abstract class RxOutboundController {
 
 
 	public RxOutbound rxOutbound;
 	
 	
-	public RxOutboundHandler() {
+	public RxOutboundController() {
 		super();
 	}
 	

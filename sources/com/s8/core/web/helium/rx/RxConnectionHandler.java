@@ -1,5 +1,8 @@
 package com.s8.core.web.helium.rx;
 
+import com.s8.core.web.helium.rx.in.RxOutboundController;
+import com.s8.core.web.helium.rx.out.RxInboundController;
+
 public abstract class RxConnectionHandler {
 	
 
@@ -7,9 +10,9 @@ public abstract class RxConnectionHandler {
 
 	public abstract void onBound();
 	
-	public abstract RxInboundHandler getInboundHandler();
+	public abstract RxInboundController getInboundHandler();
 	
-	public abstract RxOutboundHandler getOutboundHandler();
+	public abstract RxOutboundController getOutboundHandler();
 
 	
 	protected abstract void initialize();

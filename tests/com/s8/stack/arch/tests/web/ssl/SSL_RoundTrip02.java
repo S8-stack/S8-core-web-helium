@@ -6,8 +6,8 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.ssl.SSLConnectionHandler;
 import com.s8.core.web.helium.ssl.SslClient;
 import com.s8.core.web.helium.ssl.SslServer;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
+import com.s8.core.web.helium.ssl.in.SslInboundController;
+import com.s8.core.web.helium.ssl.out.SslOutboundController;
 
 public class SSL_RoundTrip02 {
 
@@ -38,8 +38,8 @@ public class SSL_RoundTrip02 {
 					public @Override void initialize() { }
 					
 					@Override
-					public SslOutboundHandler getOutboundHandler() {
-						return new SslOutboundHandler() {
+					public SslOutboundController getOutboundHandler() {
+						return new SslOutboundController() {
 							
 							private int count = 0;
 
@@ -61,8 +61,8 @@ public class SSL_RoundTrip02 {
 					}
 					
 					@Override
-					public SslInboundHandler getInboundHandler() {
-						return new SslInboundHandler() {
+					public SslInboundController getInboundHandler() {
+						return new SslInboundController() {
 							
 							
 							public @Override void onBound() { }
@@ -103,8 +103,8 @@ public class SSL_RoundTrip02 {
 					public @Override void initialize() { }
 					
 					@Override
-					public SslOutboundHandler getOutboundHandler() {
-						return new SslOutboundHandler() {
+					public SslOutboundController getOutboundHandler() {
+						return new SslOutboundController() {
 							private int count = 0;
 							
 							@Override
@@ -131,8 +131,8 @@ public class SSL_RoundTrip02 {
 					}
 					
 					@Override
-					public SslInboundHandler getInboundHandler() {
-						return new SslInboundHandler() {
+					public SslInboundController getInboundHandler() {
+						return new SslInboundController() {
 							
 							
 							public @Override void onReinitializing() {

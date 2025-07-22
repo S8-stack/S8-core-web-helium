@@ -49,26 +49,26 @@ public class Wrap extends Step {
 				switch (result.getStatus()) {
 
 				case OK:
-					thenWrap();
+					out.thenWrap();
 					break; /* continue */
 
 				case BUFFER_UNDERFLOW:
 					out.handleApplicationBufferUnderflow();
-					thenWrap();
+					out.thenWrap();
 					break; /* continue */
 
 				case BUFFER_OVERFLOW:
 					boolean isSendingRequired = out.handleNetworkBufferOverflow(); // will trigger send if
 																						// necessary
 					if (isSendingRequired) {
-						thenSend();
+						out.thenSend();
 					} else {
-						thenWrap();
+						out.thenWrap();
 					}
 					break; /* continue */
 
 				case CLOSED:
-					thenClose();
+					out.thenClose();
 					break;
 
 				default:
@@ -89,9 +89,9 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					}
-					thenUnwrap(); /* in any case, stop here */
+					out.thenUnwrap(); /* in any case, stop here */
 					break;
 
 				case BUFFER_UNDERFLOW:
@@ -102,9 +102,9 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					}
-					thenUnwrap(); /* in any case, stop here */
+					out.thenUnwrap(); /* in any case, stop here */
 					break;
 
 				case BUFFER_OVERFLOW:
@@ -115,15 +115,15 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (isSendingRequired || networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					}
-					thenUnwrap(); /* in any case, stop here */
+					out.thenUnwrap(); /* in any case, stop here */
 					break;
 				/* in any case, stop here */
 
 				case CLOSED:
-					thenUnwrap();
-					thenClose();
+					out.thenUnwrap();
+					out.thenClose();
 					break; /* stop */
 
 				default:
@@ -140,49 +140,49 @@ public class Wrap extends Step {
 				switch (result.getStatus()) {
 
 				case OK:
-					thenRunDelegated();
+					out.thenRunDelegated();
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					} else {
-						thenWrap();
+						out.thenWrap();
 						/* continue */ }
 					break;
 
 				case BUFFER_UNDERFLOW:
-					thenRunDelegated();
+					out.thenRunDelegated();
 					out.handleApplicationBufferUnderflow();
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					} else {
-						thenWrap();
+						out.thenWrap();
 						/* continue */ }
 					break;
 
 				case BUFFER_OVERFLOW:
-					thenRunDelegated();
+					out.thenRunDelegated();
 					boolean isSendingRequired = out.handleNetworkBufferOverflow();
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0 || isSendingRequired) {
-						thenSend();
+						out.thenSend();
 					} else {
-						thenWrap();
+						out.thenWrap();
 						/* continue */ }
 					break;
 
 				case CLOSED:
-					thenRunDelegated();
-					thenClose();
+					out.thenRunDelegated();
+					out.thenClose();
 					break; /* stop */
 
 				default:
@@ -204,16 +204,16 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					}
 
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						thenWrap();
+						out.thenWrap();
 					}
 
 					/* in any case wake-up inbound side to notify FINISHED */
-					thenUnwrap();
+					out.thenUnwrap();
 					break;
 
 				case BUFFER_UNDERFLOW:
@@ -223,13 +223,13 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend();
+						out.thenSend();
 					}
 					if (applicationBufferPosition > 0) {
-						thenWrap();
+						out.thenWrap();
 					}
 					/* in any case wake-up inbound side to notify FINISHED */
-					thenUnwrap();
+					out.thenUnwrap();
 					break;
 
 				case BUFFER_OVERFLOW:
@@ -239,18 +239,18 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0 | isSendingRequired) {
-						thenSend();
+						out.thenSend();
 					}
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					if (applicationBufferPosition > 0) {
-						thenWrap();
+						out.thenWrap();
 					}
 					/* in any case wake-up inbound side to notify FINISHED */
-					thenUnwrap();
+					out.thenUnwrap();
 					break;
 
 				case CLOSED:
-					thenClose();
+					out.thenClose();
 					break;
 
 				default:
@@ -267,18 +267,18 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend(); /* STOP_AND_SEND */
+						out.thenSend(); /* STOP_AND_SEND */
 					}
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						thenWrap();
+						out.thenWrap();
 					}
 					/*
 					 * everything has been consumed (APP) and transmitted (NET), so try to relaunch
 					 * receive
 					 */
 					else {
-						thenReceive();
+						out.thenReceive();
 					}
 					break;
 
@@ -289,18 +289,18 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						thenSend(); /* STOP_AND_SEND */
+						out.thenSend(); /* STOP_AND_SEND */
 					} /* STOP_AND_SEND */
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						thenWrap();
+						out.thenWrap();
 					} /* STOP_AND_SEND */
 					/*
 					 * everything has been consumed (APP) and transmitted (NET), so try to relaunch
 					 * receive
 					 */
 					else {
-						thenReceive();
+						out.thenReceive();
 					}
 					break;
 
@@ -311,23 +311,23 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (isSendingRequired || networkBufferPosition > 0) {
-						thenSend(); /* STOP_AND_SEND */
+						out.thenSend(); /* STOP_AND_SEND */
 					} /* STOP_AND_SEND */
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						thenWrap();
+						out.thenWrap();
 					} /* STOP_AND_SEND */
 					/*
 					 * everything has been consumed (APP) and transmitted (NET), so try to relaunch
 					 * receive
 					 */
 					else {
-						thenReceive();
+						out.thenReceive();
 					}
 					break;
 
 				case CLOSED:
-					thenClose();
+					out.thenClose();
 					break;
 
 				default:
@@ -345,7 +345,7 @@ public class Wrap extends Step {
 				exception.printStackTrace();
 			}
 			// Everything went wrong, so try launching the closing procedure
-			thenClose();
+			out.thenClose();
 		}
 	}
 

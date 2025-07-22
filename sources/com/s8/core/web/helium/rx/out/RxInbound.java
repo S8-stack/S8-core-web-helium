@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx;
+package com.s8.core.web.helium.rx.out;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -10,6 +10,8 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.rx.Need;
+import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -51,7 +53,7 @@ public class RxInbound {
 	
 	boolean isVerbose;
 
-	private RxInboundHandler handler;
+	private RxInboundController controller;
 
 	public RxInbound(RxConnection connection, String name, int initialBufferCapacity, boolean isVerbose) {
 		super();
@@ -65,9 +67,9 @@ public class RxInbound {
 	}
 	
 	
-	public void bind(RxInboundHandler handler) {
+	public void bind(RxInboundController handler) {
 		/* link handler */
-		this.handler = handler;
+		this.controller = handler;
 		handler.rxInbound = this;
 		
 		handler.onBound();
@@ -136,7 +138,7 @@ public class RxInbound {
 	 *         otherwise
 	 * @throws IOException
 	 */
-	void read() throws IOException {
+	public void read() throws IOException {
 
 		try {
 			if (connection.hasNeed(Need.RECEIVE)) {
@@ -156,7 +158,7 @@ public class RxInbound {
 				}
 
 				if (nBytes == -1) {
-					handler.onRemotelyClosed();
+					controller.onRemotelyClosed();
 				}
 
 				// trigger callback function with buffer ready for reading
@@ -166,7 +168,7 @@ public class RxInbound {
 					connection.clearNeed(Need.RECEIVE);
 
 					/* transmit to upper layer */
-					handler.onReceived(nBytes);
+					controller.onReceived(nBytes);
 				}
 
 			}
@@ -177,7 +179,7 @@ public class RxInbound {
 				System.out.println("\t --> require SHUT_DOWN");
 			}
 
-			handler.onReceptionFailed(exception);
+			controller.onReceptionFailed(exception);
 
 			/* exception -> requires shut-down */
 			connection.clearNeed(Need.SHUT_DOWN);

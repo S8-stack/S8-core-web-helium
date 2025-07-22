@@ -1,18 +1,18 @@
 package com.s8.stack.arch.tests.web.rx;
 
 import com.s8.core.web.helium.rx.RxConnectionHandler;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.rx.in.RxOutboundController;
+import com.s8.core.web.helium.rx.out.RxInboundController;
 
 public class RxConnectionHandler_Impl01 extends RxConnectionHandler {
 	
 	
-	private RxInboundHandler inbound;
+	private RxInboundController inbound;
 	
-	private RxOutboundHandler outbound;
+	private RxOutboundController outbound;
 
 	
-	public RxConnectionHandler_Impl01(RxInboundHandler inbound, RxOutboundHandler outbound) {
+	public RxConnectionHandler_Impl01(RxInboundController inbound, RxOutboundController outbound) {
 		super();
 		this.inbound = inbound;
 		this.outbound = outbound;
@@ -21,12 +21,12 @@ public class RxConnectionHandler_Impl01 extends RxConnectionHandler {
 	
 
 	@Override
-	public RxInboundHandler getInboundHandler() {
+	public RxInboundController getInboundHandler() {
 		return inbound;
 	}
 
 	@Override
-	public RxOutboundHandler getOutboundHandler() {
+	public RxOutboundController getOutboundHandler() {
 		return outbound;
 	}
 

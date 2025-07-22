@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx;
+package com.s8.core.web.helium.rx.in;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -10,6 +10,9 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.rx.Need;
+import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -34,7 +37,7 @@ public class RxOutbound {
 
 	public final String name;
 
-	public RxOutboundHandler handler;
+	public RxOutboundController controller;
 
 	/**
 	 * socket channel
@@ -62,9 +65,9 @@ public class RxOutbound {
 	}
 	
 	
-	public void bind(RxOutboundHandler handler) {
+	public void bind(RxOutboundController handler) {
 		/* bind to handler */
-		this.handler = handler;
+		this.controller = handler;
 		handler.rxOutbound = this;
 
 		handler.onBound();
@@ -122,13 +125,13 @@ public class RxOutbound {
 	 * @return false if write operation did NOT result into an outbound termination,
 	 *         true otherwise
 	 */
-	void write() {
+	public void write() {
 
 		try {
 			if (connection.hasNeed(Need.SEND)) {
 
 				// write as much as possible (I/O operation is always expensive)
-				handler.onPreSending();
+				controller.onPreSending();
 
 				int nBytesWritten = 0;
 
@@ -148,7 +151,7 @@ public class RxOutbound {
 					/* buffer READ_MODE end of section */
 				}
 
-				handler.onPostSending(nBytesWritten);
+				controller.onPostSending(nBytesWritten);
 
 				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
 				if (networkBuffer.position() == 0) {
@@ -161,7 +164,7 @@ public class RxOutbound {
 					// reset flag
 					connection.addNeed(Need.SHUT_DOWN);
 
-					handler.onRemotelyClosed();
+					controller.onRemotelyClosed();
 				}
 			}
 		} catch (IOException exception) {
@@ -176,7 +179,7 @@ public class RxOutbound {
 
 			// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);
 
-			handler.onFailed(exception);
+			controller.onFailed(exception);
 		}
 
 	}
@@ -188,10 +191,13 @@ public class RxOutbound {
 		connection.send();
 	}
 
+	
 	public SSLEngineResult wrap(SSLEngine engine, ByteBuffer applicationBuffer) throws SSLException {
-		synchronized (bufferLock) {
-			return engine.wrap(applicationBuffer, networkBuffer);
-		}
+		synchronized (bufferLock) { return engine.wrap(applicationBuffer, networkBuffer); }
+	}
+	
+	public <R> R forNetworkBuffer(ByteBufferFunction<R> func) throws Exception {
+		synchronized (bufferLock) { return func.apply(networkBuffer); }
 	}
 
 	public void writeNetworkBuffer(byte[] bytes) {
