@@ -10,11 +10,12 @@ public abstract class RxConnectionController {
 
 	public abstract void onBound();
 	
-	public abstract RxInboundController getInboundHandler();
+	protected abstract void initialize();
 	
-	public abstract RxOutboundController getOutboundHandler();
+	public abstract RxInboundController getRxInboundController();
+	
+	public abstract RxOutboundController getRxOutboundController();
 
 	
-	protected abstract void initialize();
 	
 }

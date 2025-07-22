@@ -40,7 +40,7 @@ public class SSL_RoundTrip02 {
 					public @Override void initialize() { }
 					
 					@Override
-					public SslOutboundController getOutboundHandler() {
+					public SslOutboundController getSslOutboundController() {
 						return new SslOutboundController() {
 							
 							private int count = 0;
@@ -66,7 +66,7 @@ public class SSL_RoundTrip02 {
 					}
 					
 					@Override
-					public SslInboundController getInboundHandler() {
+					public SslInboundController getSslInboundController() {
 						return new SslInboundController() {
 							
 							
@@ -111,7 +111,7 @@ public class SSL_RoundTrip02 {
 					public @Override void initialize() { }
 					
 					@Override
-					public SslOutboundController getOutboundHandler() {
+					public SslOutboundController getSslOutboundController() {
 						return new SslOutboundController() {
 							private int count = 0;
 							
@@ -140,7 +140,7 @@ public class SSL_RoundTrip02 {
 					}
 					
 					@Override
-					public SslInboundController getInboundHandler() {
+					public SslInboundController getSslInboundController() {
 						return new SslInboundController() {
 							
 							

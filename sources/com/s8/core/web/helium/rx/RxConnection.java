@@ -75,7 +75,7 @@ public class RxConnection {
 	final RxOutbound outbound;
 
 
-	private RxConnectionController handler;
+	private RxConnectionController controller;
 
 	/**
 	 * 
@@ -110,29 +110,31 @@ public class RxConnection {
 
 
 
-	public void bind(RxConnectionController handler) {
-		inbound.bind(handler.getInboundHandler());
-		outbound.bind(handler.getOutboundHandler());
+	public void bind(RxConnectionController controller) {
+		inbound.bind(controller.getRxInboundController());
+		outbound.bind(controller.getRxOutboundController());
 		
-		this.handler = handler;
-		handler.rxConnection = this;
-		handler.onBound();
+		this.controller = controller;
+		controller.rxConnection = this;
+		controller.onBound();
 	}
 
 	
 	public void initialize() throws IOException {
+		
+		/** Initialize controller first to allow settings override */
+		controller.initialize();
+		
 
 		rxInitialize();
 		
-		/* initialize */
+		/* initialize inbound */
 		inbound.initialize();
 		
 
-		/* initialize */
+		/* initialize outbound */
 		outbound.initialize();
 		
-		
-		handler.initialize();
 	}
 
 	

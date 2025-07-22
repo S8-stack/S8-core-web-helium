@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.frames;
 
-import com.s8.core.web.helium.http2.HTTP2_Connection;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
@@ -223,7 +223,7 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public HTTP2_Error onReceived(HTTP2_Connection endpoint) {
+	public HTTP2_Error onReceived(Http2Connection endpoint) {
 		HTTP2_Error error;
 		if(!isAcknoledging) {
 			HTTP2_Settings settings = endpoint.getSettings();

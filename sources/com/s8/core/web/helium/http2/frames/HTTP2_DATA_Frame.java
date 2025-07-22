@@ -2,7 +2,7 @@ package com.s8.core.web.helium.http2.frames;
 
 
 import com.s8.core.io.bytes.linked.LinkedBytes;
-import com.s8.core.web.helium.http2.HTTP2_Connection;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
@@ -223,7 +223,7 @@ public class HTTP2_DATA_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public HTTP2_Error onReceived(HTTP2_Connection endpoint) {
+	public HTTP2_Error onReceived(Http2Connection endpoint) {
 		HTTP2_Stream stream = endpoint.getStream(streamIdentifier);
 
 		// check state

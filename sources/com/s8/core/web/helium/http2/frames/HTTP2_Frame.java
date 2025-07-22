@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.frames;
 
-import com.s8.core.web.helium.http2.HTTP2_Connection;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
@@ -73,5 +73,5 @@ public abstract class HTTP2_Frame {
 	 * @param endpoint
 	 * @return
 	 */
-	public abstract HTTP2_Error onReceived(HTTP2_Connection endpoint);
+	public abstract HTTP2_Error onReceived(Http2Connection endpoint);
 }

@@ -21,12 +21,12 @@ public class RxConnectionHandler_Impl01 extends RxConnectionController {
 	
 
 	@Override
-	public RxInboundController getInboundHandler() {
+	public RxInboundController getRxInboundController() {
 		return inbound;
 	}
 
 	@Override
-	public RxOutboundController getOutboundHandler() {
+	public RxOutboundController getRxOutboundController() {
 		return outbound;
 	}
 

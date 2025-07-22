@@ -6,12 +6,12 @@ import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.http2.utilities.ReceivingPreface;
 import com.s8.core.web.helium.ssl.in.SslInboundController;
 
-public class HTTP2_Inbound extends SslInboundController {
+public class Http2Inbound extends SslInboundController {
 
-	private final HTTP2_Connection connection;
+	private final Http2Connection connection;
 	
 	/** direct cache of the othe side of the connection (managed by connection) */
-	HTTP2_Outbound outbound;
+	Http2Outbound outbound;
 	
 	
 	private HTTP2_IOReactive state;
@@ -20,7 +20,7 @@ public class HTTP2_Inbound extends SslInboundController {
 
 
 	
-	public HTTP2_Inbound(String name, HTTP2_Connection connection, Http2Configuration configuration) {
+	public Http2Inbound(String name, Http2Connection connection, Http2Configuration configuration) {
 		super();
 		this.connection = connection;
 		this.HTTP2_isVerbose = configuration.isHTTP2Verbose;
@@ -58,13 +58,8 @@ public class HTTP2_Inbound extends SslInboundController {
 
 
 
-	@Override
-	protected void initialize() {
-		// TODO Auto-generated method stub
-		
-	}
 	
-	protected void http2_initialize() {
+	public void initialize() {
 		if(connection.isServerSide()) {
 			state = new ReceivingPreface(this);
 		}
@@ -78,7 +73,7 @@ public class HTTP2_Inbound extends SslInboundController {
 
 	@Override
 	public void onReinitializing() {
-		http2_initialize();
+		initialize();
 	}
 
 	
@@ -109,7 +104,7 @@ public class HTTP2_Inbound extends SslInboundController {
 		return connection.settings;
 	}
 
-	public HTTP2_Connection getEndpoint() {
+	public Http2Connection getEndpoint() {
 		return connection;
 	}
 

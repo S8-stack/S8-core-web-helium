@@ -47,7 +47,7 @@ public class SslConnection extends RxConnectionController {
 	
 	final SslOutbound outbound;
 
-	private SslConnectionController handler;
+	private SslConnectionController controller;
 
 
 	/**
@@ -76,11 +76,11 @@ public class SslConnection extends RxConnectionController {
 	
 	
 	public void bind(SslConnectionController handler) {
-		inbound.bind(handler.getInboundHandler());
-		outbound.bind(handler.getOutboundHandler());
+		inbound.bind(handler.getSslInboundController());
+		outbound.bind(handler.getSslOutboundController());
 		
 		handler.sslConnection = this;
-		this.handler = handler;
+		this.controller = handler;
 		handler.onBound();
 	}
 	
@@ -98,15 +98,16 @@ public class SslConnection extends RxConnectionController {
 	@Override
 	public void initialize() {
 		
+		/** Initialize controller first to allow settings override */
+		controller.initialize();
+		
 		phase = SslPhase.CREATION;
 		isClosed = false;
-
 		
-		/* bind bounds */
+		/* initialize bounds */
 		inbound.initialize();
 		outbound.initialize();
 		
-		handler.initialize();
 	}
 	
 
@@ -160,7 +161,8 @@ public class SslConnection extends RxConnectionController {
 	public boolean isServerSide() {
 		return isServerSide;
 	}
-
+	
+	
 	
 	public void ssl_close() {
 		rxConnection.rx_initiateClosing();
@@ -174,14 +176,16 @@ public class SslConnection extends RxConnectionController {
 
 
 	@Override
-	public RxInboundController getInboundHandler() {
+	public RxInboundController getRxInboundController() {
 		return inbound;
 	}
 
 
 	@Override
-	public RxOutboundController getOutboundHandler() {
+	public RxOutboundController getRxOutboundController() {
 		return outbound;
 	}
+	
+	
 
 }

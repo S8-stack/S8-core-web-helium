@@ -105,7 +105,7 @@ public class SslOutbound extends RxOutboundController {
 
 	@Override
 	public void onBound() {
-		rxOutbound.initialBufferCapacity = networkBufferSize;
+		
 	}
 
 	public void initialize() {
@@ -120,10 +120,11 @@ public class SslOutbound extends RxOutboundController {
 			applicationBuffer.limit(0);
 		}
 		/* </buffer> */
-
-		controller.initialize();
-
+		
+		/* change settings for rx layer */
+		rxOutbound.initialBufferCapacity = networkBufferSize;
 	}
+	
 
 	@Override
 	public void onPreSending() throws IOException {

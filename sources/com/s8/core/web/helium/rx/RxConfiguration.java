@@ -67,7 +67,7 @@ public class RxConfiguration {
 	}
 	
 	
-	@XML_SetElement(tag="isVerbose")
+	@XML_SetElement(tag="is-verbose")
 	public void setRxVerbose(boolean isVerbose) {
 		this.isVerbose = isVerbose;
 	}

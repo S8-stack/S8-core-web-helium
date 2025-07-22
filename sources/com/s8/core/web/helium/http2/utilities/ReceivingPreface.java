@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.HTTP2_Inbound;
+import com.s8.core.web.helium.http2.Http2Inbound;
 import com.s8.core.web.helium.http2.frames.HTTP2_FrameType;
 import com.s8.core.web.helium.http2.frames.ReceivingFrameHeader;
 
@@ -52,11 +52,11 @@ public class ReceivingPreface implements HTTP2_IOReactive {
 			(byte) 0x0a  // 23
 	};
 	
-	private HTTP2_Inbound inbound;
+	private Http2Inbound inbound;
 	
 	private int index;
 
-	public ReceivingPreface(HTTP2_Inbound inbound) {
+	public ReceivingPreface(Http2Inbound inbound) {
 		super();
 		this.inbound = inbound;
 		index = 0;

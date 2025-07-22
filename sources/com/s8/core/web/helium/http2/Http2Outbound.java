@@ -9,12 +9,12 @@ import com.s8.core.web.helium.http2.frames.SendingFrameHeader;
 import com.s8.core.web.helium.http2.utilities.SendingPreface;
 import com.s8.core.web.helium.ssl.out.SslOutboundController;
 
-public class HTTP2_Outbound extends SslOutboundController {
+public class Http2Outbound extends SslOutboundController {
 
-	private final HTTP2_Connection connection;
+	private final Http2Connection connection;
 
 	/** direct cache of the othe side of the connection (managed by connection) */
-	HTTP2_Inbound inbound;
+	Http2Inbound inbound;
 
 	private boolean isVerbose;
 
@@ -24,7 +24,7 @@ public class HTTP2_Outbound extends SslOutboundController {
 
 	private boolean isStateAlive;
 
-	public HTTP2_Outbound(String name, HTTP2_Connection connection, Http2Configuration configuration) {
+	public Http2Outbound(String name, Http2Connection connection, Http2Configuration configuration) {
 		super();
 		this.connection = connection;
 		this.isVerbose = configuration.isHTTP2Verbose;
@@ -36,7 +36,7 @@ public class HTTP2_Outbound extends SslOutboundController {
 	}
 	
 
-	public void http2_initialize() {
+	public void initialize() {
 
 		if (connection.isServerSide()) {
 			setState(new SendingFrameHeader(this));
@@ -71,16 +71,10 @@ public class HTTP2_Outbound extends SslOutboundController {
 		
 	}
 
-
-	@Override
-	protected void initialize() {
-		// TODO Auto-generated method stub
-		
-	}
 	
 	@Override
 	public void onReinitializing() {
-		http2_initialize();
+		initialize();
 	}
 
 	@Override

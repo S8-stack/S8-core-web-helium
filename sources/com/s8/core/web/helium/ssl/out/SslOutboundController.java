@@ -10,8 +10,6 @@ public abstract class SslOutboundController {
 	
 	protected abstract void onBound();
 	
-
-	protected abstract void initialize();
 	
 	
 	

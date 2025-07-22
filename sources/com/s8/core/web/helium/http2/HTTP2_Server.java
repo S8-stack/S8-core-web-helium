@@ -1,8 +1,8 @@
 package com.s8.core.web.helium.http2;
 
+import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.hpack.HPACK_Context;
 import com.s8.core.web.helium.ssl.SslServer;
-
 
 /**
  * 
@@ -10,18 +10,22 @@ import com.s8.core.web.helium.ssl.SslServer;
  *
  */
 public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
-	
+
 	/**
 	 * HPACK context
 	 */
-	private HPACK_Context HPACK_context;
-	
-	
-	public HTTP2_Server() throws Exception {
-		super();
-		
+	private HPACK_Context hpackContext;
+
+	private Http2Configuration configuration;
+
+	public HTTP2_Server(HeWebConfiguration webConfiguration) throws Exception {
+		super(webConfiguration);
+
+		configuration = webConfiguration.http2Layer;
+
+		// initialize
+		hpackContext = new HPACK_Context(configuration.isHPACKVerbose);
 	}
-	
 
 	@Override
 	public void start() throws Exception {
@@ -29,20 +33,29 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 		startSSL();
 		startRxLayer();
 	}
-	
+
 	public void startHTTP2() throws Exception {
-		
-		// initialize
-		HPACK_context = new HPACK_Context(getWebConfiguration().isHPACKVerbose);
-		
-	}
-	
-	@Override
-	public HPACK_Context HPACK_getContext() {
-		return HPACK_context;
+
 	}
 
 	@Override
-	public abstract Http2Configuration getWebConfiguration();
+	public HPACK_Context HPACK_getContext() {
+		return hpackContext;
+	}
+
+	@Override
+	public Http2Connection createSslController() {
+		boolean isVerbose = configuration.isHTTP2Verbose;
+		Http2Connection connection = new Http2Connection(name, isVerbose, hpackContext, configuration);
+		connection.bind(createHttp2Controller());
+		return connection;
+	}
+
 	
+	/**
+	 * 
+	 * @return
+	 */
+	public abstract Http2ConnectionController createHttp2Controller();
+
 }

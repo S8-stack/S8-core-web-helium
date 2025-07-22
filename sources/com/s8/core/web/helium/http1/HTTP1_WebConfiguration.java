@@ -9,7 +9,6 @@ public class HTTP1_WebConfiguration extends HeWebConfiguration {
 
 	public HTTP1_WebConfiguration() {
 		super();
-		isServer = true;
 		port = 80;
 	}
 }

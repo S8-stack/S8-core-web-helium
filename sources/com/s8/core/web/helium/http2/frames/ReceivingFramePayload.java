@@ -7,18 +7,18 @@ import java.util.Date;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.HTTP2_Inbound;
+import com.s8.core.web.helium.http2.Http2Inbound;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
 public class ReceivingFramePayload implements HTTP2_IOReactive {
 
-	private HTTP2_Inbound inbound;
+	private Http2Inbound inbound;
 
 	private HTTP2_Frame frame;
 
 	private BytesBlock inputBuffer;
 
-	public ReceivingFramePayload(HTTP2_Inbound inbound, HTTP2_Frame frame, int payloadLength) {
+	public ReceivingFramePayload(Http2Inbound inbound, HTTP2_Frame frame, int payloadLength) {
 		super();
 		this.inbound = inbound;
 		this.frame = frame;

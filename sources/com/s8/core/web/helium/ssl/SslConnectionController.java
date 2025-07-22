@@ -16,9 +16,9 @@ public abstract class SslConnectionController {
 
 	public abstract void onBound();
 	
-	public abstract SslInboundController getInboundHandler();
+	public abstract SslInboundController getSslInboundController();
 	
-	public abstract SslOutboundController getOutboundHandler();
+	public abstract SslOutboundController getSslOutboundController();
 
 	public abstract void initialize();
 

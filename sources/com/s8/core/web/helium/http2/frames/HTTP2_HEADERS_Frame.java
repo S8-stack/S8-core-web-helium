@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.frames;
 
-import com.s8.core.web.helium.http2.HTTP2_Connection;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
@@ -330,7 +330,7 @@ public class HTTP2_HEADERS_Frame extends HTTP2_Frame {
 	
 	
 	@Override
-	public HTTP2_Error onReceived(HTTP2_Connection connection) {
+	public HTTP2_Error onReceived(Http2Connection connection) {
 		HTTP2_Stream stream = connection.getStream(streamIdentifier);
 
 		// check state

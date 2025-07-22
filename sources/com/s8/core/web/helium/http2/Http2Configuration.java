@@ -13,11 +13,12 @@ public class Http2Configuration {
 
 	public long timeout = 10;
 	
-	public boolean isHTTP2Verbose;
+	public boolean isHTTP2Verbose = false;
 
-	public boolean isHPACKVerbose;
+	public boolean isHPACKVerbose = false;
 	
-	public boolean isHuffmanEncoding;
+	public boolean isHuffmanEncoding = false;
+
 
 
 	@XML_SetElement(tag="HPACK-isVerbose")
@@ -30,7 +31,7 @@ public class Http2Configuration {
 		this.isHuffmanEncoding = isEncoding;
 	}
 	
-	@XML_SetElement(tag="HTTP2-isVerbose")
+	@XML_SetElement(tag="is-verbose")
 	public void setHTTP2Verbose(boolean isVerbose) {
 		this.isHTTP2Verbose = isVerbose;
 	}
@@ -69,4 +70,19 @@ public class Http2Configuration {
 	public static Http2Configuration load(String pathname) throws Exception {
 		return load(new File(pathname));
 	}
+	
+	
+	@Override
+	public Http2Configuration clone() {
+		
+		Http2Configuration config = new Http2Configuration();
+		
+		config.isHPACKVerbose = isHPACKVerbose;
+		config.isHTTP2Verbose = isHTTP2Verbose;
+		config.isHuffmanEncoding = isHuffmanEncoding;
+		config.timeout = timeout;
+		
+		return config;
+	}
+	
 }

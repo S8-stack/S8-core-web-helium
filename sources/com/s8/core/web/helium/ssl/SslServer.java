@@ -15,7 +15,7 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionController;
 import com.s8.core.web.helium.rx.RxServer;
 
-public abstract class SslServer extends RxServer {
+public abstract class SslServer extends RxServer implements SslEndpoint {
 
 	private final SSLContext sslContext;
 	
@@ -57,7 +57,10 @@ public abstract class SslServer extends RxServer {
 	public abstract SslConnectionController createSslController();
 	
 	
-	
+	public void startSSL() throws Exception {
+		// start lower level
+				
+	}
 
 	/**
 	 * 
@@ -78,6 +81,12 @@ public abstract class SslServer extends RxServer {
 		
 		return connection;
 		
+	}
+	
+
+	@Override
+	public SSLContext getSSLContext() {
+		return sslContext;
 	}
 
 

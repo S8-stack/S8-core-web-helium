@@ -7,7 +7,6 @@ import com.s8.core.web.helium.rx.RxEndpoint;
 public interface SslEndpoint extends RxEndpoint {
 	
 	
-	
 
 	
 	public SSLContext getSSLContext();

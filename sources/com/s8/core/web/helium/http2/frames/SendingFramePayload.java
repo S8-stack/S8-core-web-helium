@@ -4,18 +4,18 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.HTTP2_Outbound;
+import com.s8.core.web.helium.http2.Http2Outbound;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
 public class SendingFramePayload implements HTTP2_IOReactive {
 
-	private HTTP2_Outbound outbound;
+	private Http2Outbound outbound;
 	
 	private HTTP2_Frame frame;
 	
 	private BytesBlock payload;
 	
-	public SendingFramePayload(HTTP2_Outbound outbound, HTTP2_Frame frame) {
+	public SendingFramePayload(Http2Outbound outbound, HTTP2_Frame frame) {
 		super();
 		this.outbound = outbound;
 		this.frame = frame;

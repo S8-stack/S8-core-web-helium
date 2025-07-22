@@ -199,9 +199,11 @@ class Unwrap extends Step {
 
 		} catch (SSLException exception) {
 
-			exception.printStackTrace();
+			
 
 			if (in.isVerbose) {
+				exception.printStackTrace();
+				
 				// analyze exception as much as possible
 
 				byte[] bytes = in.rxInbound.purgeNetworkBytes();

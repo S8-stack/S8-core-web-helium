@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.frames;
 
-import com.s8.core.web.helium.http2.HTTP2_Connection;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.streams.HTTP2_StreamState;
@@ -155,7 +155,7 @@ public class HTTP2_RESET_Frame extends HTTP2_Frame {
 
 
 	@Override
-	public HTTP2_Error onReceived(HTTP2_Connection endpoint) {
+	public HTTP2_Error onReceived(Http2Connection endpoint) {
 		if(endpoint.HTTP2_isVerbose()) {
 			System.out.println("[HTTP2_RESET_Frame]: streamIdentifier="+streamIdentifier);
 			System.out.println("[HTTP2_RESET_Frame]: error:"+error);

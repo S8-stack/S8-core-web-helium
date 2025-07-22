@@ -96,10 +96,12 @@ public class SslInbound extends RxInboundController {
 
 	@Override
 	public void onBound() {
-		rxInbound.initialBufferCapacity = networkBufferSize;
 	}
 
 	public void initialize() {
+		
+		//controller.initialize();
+		
 
 		/* <buffers> */
 		/*
@@ -113,10 +115,12 @@ public class SslInbound extends RxInboundController {
 			/* </buffer> */
 
 		}
-		controller.initialize();
-
+		
+		/* change settings for rx layer */
+		rxInbound.initialBufferCapacity = networkBufferSize;
 	}
 
+	
 	public String getName() {
 		return rxInbound.name;
 	}

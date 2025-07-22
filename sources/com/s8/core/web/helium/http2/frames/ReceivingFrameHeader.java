@@ -4,18 +4,18 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.HTTP2_Inbound;
+import com.s8.core.web.helium.http2.Http2Inbound;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
 public class ReceivingFrameHeader implements HTTP2_IOReactive {
 
 	private BytesBlock inputBuffer;
 
-	private HTTP2_Inbound inbound;
+	private Http2Inbound inbound;
 
 	private HTTP2_FrameType assertedType;
 	
-	public ReceivingFrameHeader(HTTP2_Inbound inbound) {
+	public ReceivingFrameHeader(Http2Inbound inbound) {
 		super();
 		this.inbound = inbound;
 		inputBuffer = new BytesBlock(HTTP2_FrameHeader.FRAME_HEADER_LENGTH);

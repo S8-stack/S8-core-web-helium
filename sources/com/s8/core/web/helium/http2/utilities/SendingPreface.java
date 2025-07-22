@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.HTTP2_Outbound;
+import com.s8.core.web.helium.http2.Http2Outbound;
 import com.s8.core.web.helium.http2.frames.SendingFrameHeader;
 
 /**
@@ -24,9 +24,9 @@ public class SendingPreface implements HTTP2_IOReactive {
 	
 	private int index;
 	
-	private HTTP2_Outbound outbound;
+	private Http2Outbound outbound;
 
-	public SendingPreface(HTTP2_Outbound outbound) {
+	public SendingPreface(Http2Outbound outbound) {
 		super();
 		index = 0;
 		this.outbound = outbound;

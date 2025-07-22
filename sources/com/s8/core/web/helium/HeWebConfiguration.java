@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import com.s8.core.io.xml.annotations.XML_SetElement;
 import com.s8.core.io.xml.annotations.XML_Type;
 import com.s8.core.io.xml.codebase.XML_Codebase;
+import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.ssl.SslConfiguration;
 
@@ -43,6 +44,8 @@ public class HeWebConfiguration {
 	
 	public SslConfiguration sslLayer = new SslConfiguration();
 	
+	public Http2Configuration http2Layer = new Http2Configuration();
+	
 	
 	public HeWebConfiguration() {
 		super();
@@ -54,13 +57,18 @@ public class HeWebConfiguration {
 	
 
 	@XML_SetElement(tag="rx")
-	public void setRxLayer(RxConfiguration layerConfiguration) {
-		this.rxLayer = layerConfiguration;
+	public void setRxLayer(RxConfiguration properties) {
+		this.rxLayer = properties;
 	}
 	
 	@XML_SetElement(tag="ssl")
-	public void setSSLLayer(SslConfiguration properties) {
+	public void setSslLayer(SslConfiguration properties) {
 		this.sslLayer = properties;
+	}
+	
+	@XML_SetElement(tag="http2")
+	public void setHttp2Layer(Http2Configuration properties) {
+		this.http2Layer = properties;
 	}
 	
 	
@@ -74,6 +82,7 @@ public class HeWebConfiguration {
 		
 		configuration.rxLayer = rxLayer != null ? rxLayer.clone() : null;
 		configuration.sslLayer = sslLayer != null ? sslLayer.clone() : null;
+		configuration.http2Layer = http2Layer != null ? http2Layer.clone() : null;
 		
 		return configuration;
 	}
@@ -117,6 +126,15 @@ public class HeWebConfiguration {
 	@XML_SetElement(tag="port")
 	public void setPort(int port) {
 		this.port = port;
+	}
+
+
+
+
+
+
+	public static HeWebConfiguration createDefault() {
+		return new HeWebConfiguration();
 	}
 
 

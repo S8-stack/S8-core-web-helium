@@ -3,7 +3,7 @@ package com.s8.core.web.helium.http2.streams;
 import java.util.Iterator;
 
 import com.s8.core.io.bytes.linked.LinkedBytes;
-import com.s8.core.web.helium.http2.HTTP2_Connection;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.frames.HTTP2_CONTINUATION_Frame;
 import com.s8.core.web.helium.http2.frames.HTTP2_DATA_Frame;
@@ -20,7 +20,7 @@ public class HTTP2_Stream {
 
 	private HTTP2_StreamState state;
 
-	public HTTP2_Connection endpoint;
+	public Http2Connection endpoint;
 
 	public HTTP2_Stream previous;
 
@@ -46,7 +46,7 @@ public class HTTP2_Stream {
 	 */
 	private boolean isWaitingForHeaders;
 
-	public HTTP2_Stream(HTTP2_Connection endpoint, int identifier, boolean isVerbose) {
+	public HTTP2_Stream(Http2Connection endpoint, int identifier, boolean isVerbose) {
 		super();
 		this.endpoint = endpoint;
 		this.identifier = identifier;
@@ -127,7 +127,7 @@ public class HTTP2_Stream {
 
 
 	private void notifyMessage() {
-		endpoint.HTTP2_onMessageReceived(receivedMessage);
+		endpoint.onMessageReceived(receivedMessage);
 		receivedMessage = null;
 		isWaitingForHeaders = true;
 	}

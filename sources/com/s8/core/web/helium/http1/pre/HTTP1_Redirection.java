@@ -5,6 +5,7 @@ import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http1.HTTP1_Connection;
 import com.s8.core.web.helium.http1.HTTP1_Endpoint;
 import com.s8.core.web.helium.http1.HTTP1_Server;
@@ -15,6 +16,7 @@ import com.s8.core.web.helium.http1.headers.Location;
 import com.s8.core.web.helium.http1.headers.MIME_Type;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
+import com.s8.core.web.helium.rx.RxConnectionController;
 
 
 /**
@@ -31,19 +33,13 @@ public class HTTP1_Redirection extends HTTP1_Server {
 
 	private HTTP1_WebConfiguration config;
 	
-	public HTTP1_Redirection(SiliconEngine app, String redirectionAddress) {
-		super();
+	public HTTP1_Redirection(SiliconEngine app, HeWebConfiguration configuration, String redirectionAddress) {
+		super(configuration);
 		this.app = app;
 		this.redirectionAddress = redirectionAddress;
 		config = new HTTP1_WebConfiguration();
 	}
 
-	@Override
-	public HTTP1_Connection createConnection(SelectionKey key, SocketChannel channel) throws IOException {
-		HTTP1_Connection connection = new H1Connection(key, channel, this);
-		connection.rxInitialize(config);
-		return connection;
-	}
 
 
 	public class H1Connection extends HTTP1_Connection {
@@ -95,7 +91,7 @@ public class HTTP1_Redirection extends HTTP1_Server {
 
 	
 	public static void main(String[] args) throws Exception {
-		HTTP1_Redirection server = new HTTP1_Redirection(SiliconEngine.startBasic(), "https://google.com/index.html");
+		HTTP1_Redirection server = new HTTP1_Redirection(SiliconEngine.startBasic(), HeWebConfiguration.createDefault(), "https://google.com/index.html");
 		server.start();
 	}
 
@@ -107,5 +103,11 @@ public class HTTP1_Redirection extends HTTP1_Server {
 	@Override
 	public SiliconEngine getSiliconEngine() {
 		return app;
+	}
+
+	@Override
+	public RxConnectionController createRxController() {
+		// TODO Auto-generated method stub
+		return null;
 	}
 }
