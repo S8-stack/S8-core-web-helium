@@ -36,6 +36,6 @@ public abstract class HTTP2_Client extends SslClient implements HTTP2_Endpoint {
 	}
 	
 	@Override
-	public abstract HTTP2_WebConfiguration getWebConfiguration();
+	public abstract Http2Configuration getWebConfiguration();
 
 }

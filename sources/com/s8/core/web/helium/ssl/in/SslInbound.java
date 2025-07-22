@@ -151,8 +151,9 @@ public class SslInbound extends RxInboundController {
 		 * Trigger SSL_onReceived we ignore the fact that receiver can potentially read
 		 * more bytes
 		 */
-		controller.onReceived();
-
+		synchronized (bufferLock) {
+			controller.onReceived(applicationBuffer);
+		}
 		/*
 		 * /!\ since endPoint.onReceived read ALL data, nothing left, so clear
 		 * application input buffer -> READ
@@ -174,9 +175,7 @@ public class SslInbound extends RxInboundController {
 
 				step.take();
 
-				synchronized (queueLock) {
-					isLoopRunning.set(!steps.isEmpty());
-				}
+				synchronized (queueLock) { isLoopRunning.set(!steps.isEmpty()); }
 			}
 		}
 

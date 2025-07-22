@@ -7,9 +7,9 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.frames.SendingFrameHeader;
 import com.s8.core.web.helium.http2.utilities.SendingPreface;
-import com.s8.core.web.helium.ssl.out.SslOutbound;
+import com.s8.core.web.helium.ssl.out.SslOutboundController;
 
-public class HTTP2_Outbound extends SslOutbound {
+public class HTTP2_Outbound extends SslOutboundController {
 
 	private final HTTP2_Connection connection;
 
@@ -24,28 +24,19 @@ public class HTTP2_Outbound extends SslOutbound {
 
 	private boolean isStateAlive;
 
-	public HTTP2_Outbound(String name, HTTP2_Connection connection, HTTP2_WebConfiguration configuration) {
-		super(name, configuration);
+	public HTTP2_Outbound(String name, HTTP2_Connection connection, Http2Configuration configuration) {
+		super();
 		this.connection = connection;
+		this.isVerbose = configuration.isHTTP2Verbose;
 		/*
 		 * Lock free queue implementing Atomic control new algos
 		 */
 		queue = new ConcurrentLinkedQueue<>();
 
 	}
-
-	@Override
-	public HTTP2_Connection getConnection() {
-		return connection;
-	}
-
-	@Override
-	public HTTP2_Inbound getInbound() {
-		return inbound;
-	}
+	
 
 	public void http2_initialize() {
-		this.isVerbose = connection.getEndpoint().getWebConfiguration().isHTTP2Verbose;
 
 		if (connection.isServerSide()) {
 			setState(new SendingFrameHeader(this));
@@ -73,13 +64,27 @@ public class HTTP2_Outbound extends SslOutbound {
 		return isVerbose;
 	}
 	
+
 	@Override
-	public void ssl_onReinitializing() {
+	protected void onBound() {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	protected void initialize() {
+		// TODO Auto-generated method stub
+		
+	}
+	
+	@Override
+	public void onReinitializing() {
 		http2_initialize();
 	}
 
 	@Override
-	public void ssl_onSending(ByteBuffer buffer) {
+	public void onSending(ByteBuffer buffer) {
 		try {
 			// fresh new start!!
 			isStateAlive = true;
@@ -113,8 +118,10 @@ public class HTTP2_Outbound extends SslOutbound {
 	}
 
 	@Override
-	public void ssl_onHandshakingCompleted() {
+	public void onHandshakingCompleted() {
 		// nothing to do
 	}
+
+
 
 }

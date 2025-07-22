@@ -75,7 +75,7 @@ public class RxConnection {
 	final RxOutbound outbound;
 
 
-	private RxConnectionHandler handler;
+	private RxConnectionController handler;
 
 	/**
 	 * 
@@ -110,7 +110,7 @@ public class RxConnection {
 
 
 
-	public void bind(RxConnectionHandler handler) {
+	public void bind(RxConnectionController handler) {
 		inbound.bind(handler.getInboundHandler());
 		outbound.bind(handler.getOutboundHandler());
 		

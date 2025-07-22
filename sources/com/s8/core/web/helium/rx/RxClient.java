@@ -58,7 +58,9 @@ public abstract class RxClient implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionHandler createRxConnectionHandler();
+	public abstract RxConnectionController createRxController();
+	
+	
 
 	@Override
 	public void start() throws IOException, Exception {
@@ -81,7 +83,7 @@ public abstract class RxClient implements RxEndpoint {
 
 		/* create connection */
 		connection = new RxConnection(this, name, selectionKey, socketChannel, connectionConfig);
-		connection.bind(createRxConnectionHandler());
+		connection.bind(createRxController());
 		connection.initialize();
 
 		if (!isEstablished) {

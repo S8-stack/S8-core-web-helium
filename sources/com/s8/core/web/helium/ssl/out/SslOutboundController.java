@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.ssl.out;
 
+import java.nio.ByteBuffer;
+
 public abstract class SslOutboundController {
 	
 
@@ -25,11 +27,12 @@ public abstract class SslOutboundController {
 	public abstract void onReinitializing();
 	
 
+	
 	/**
 	 * 
-	 * @param buffer
+	 * @param buffer the application buffer
 	 */
-	public abstract void onSending();
+	public abstract void onSending(ByteBuffer buffer);
 
 
 

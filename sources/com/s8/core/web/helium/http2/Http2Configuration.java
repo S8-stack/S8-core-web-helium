@@ -6,10 +6,9 @@ import java.nio.file.Path;
 import com.s8.core.io.xml.annotations.XML_SetElement;
 import com.s8.core.io.xml.annotations.XML_Type;
 import com.s8.core.io.xml.codebase.XML_Codebase;
-import com.s8.core.web.helium.ssl.SSL_WebConfiguration;
 
 @XML_Type(root = true, name="HTTP2_WebConfiguration", sub= {})
-public class HTTP2_WebConfiguration extends SSL_WebConfiguration {
+public class Http2Configuration {
 	
 
 	public long timeout = 10;
@@ -39,17 +38,25 @@ public class HTTP2_WebConfiguration extends SSL_WebConfiguration {
 	
 	/**
 	 * 
+	 * @param pathname
+	 * @return
+	 * @throws Exception
+	 */
+	public static Http2Configuration load(File file) throws Exception {
+		XML_Codebase context = XML_Codebase.from(Http2Configuration.class);
+		return (Http2Configuration) context.deserialize(file);
+	}
+	
+	
+	/**
+	 * 
 	 * @param root
 	 * @param pathname
 	 * @return
 	 * @throws Exception
 	 */
-	public static HTTP2_WebConfiguration load(Path root, String pathname) throws Exception {
-		XML_Codebase context = XML_Codebase.from(HTTP2_WebConfiguration.class);
-		HTTP2_WebConfiguration configuration = 
-				(HTTP2_WebConfiguration) context.deserialize(root.resolve(pathname).toFile());
-		configuration.setRoot(root);
-		return configuration;
+	public static Http2Configuration load(Path root, String pathname) throws Exception {
+		return load(root.resolve(pathname).toFile());
 	}
 	
 	
@@ -59,8 +66,7 @@ public class HTTP2_WebConfiguration extends SSL_WebConfiguration {
 	 * @return
 	 * @throws Exception
 	 */
-	public static HTTP2_WebConfiguration load(String pathname) throws Exception {
-		XML_Codebase context = XML_Codebase.from(HTTP2_WebConfiguration.class);
-		return (HTTP2_WebConfiguration) context.deserialize(new File(pathname));
+	public static Http2Configuration load(String pathname) throws Exception {
+		return load(new File(pathname));
 	}
 }

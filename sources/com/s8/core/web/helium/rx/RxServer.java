@@ -99,7 +99,7 @@ public abstract class RxServer implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionHandler createRxConnectionHandler();
+	public abstract RxConnectionController createRxController();
 
 
 
@@ -266,7 +266,7 @@ public abstract class RxServer implements RxEndpoint {
 	
 	private RxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
 		RxConnection connection = new RxConnection(this, name, selectionKey, socketChannel, connectionConfig);		
-		connection.bind(createRxConnectionHandler());
+		connection.bind(createRxController());
 		connection.initialize();
 		return connection;
 	}

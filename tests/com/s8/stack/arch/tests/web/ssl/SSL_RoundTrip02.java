@@ -1,9 +1,11 @@
 package com.s8.stack.arch.tests.web.ssl;
 
+import java.nio.ByteBuffer;
+
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.ssl.SSLConnectionHandler;
+import com.s8.core.web.helium.ssl.SslConnectionController;
 import com.s8.core.web.helium.ssl.SslClient;
 import com.s8.core.web.helium.ssl.SslServer;
 import com.s8.core.web.helium.ssl.in.SslInboundController;
@@ -32,8 +34,8 @@ public class SSL_RoundTrip02 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public SSLConnectionHandler createSSLConnectionHandler() {
-				return new SSLConnectionHandler() {
+			public SslConnectionController createSslController() {
+				return new SslConnectionController() {
 					public @Override void onBound() {  }
 					public @Override void initialize() { }
 					
@@ -47,9 +49,12 @@ public class SSL_RoundTrip02 {
 							protected @Override void initialize() { }
 							
 							@Override
-							public void onSending() {
+							public void onSending(ByteBuffer buffer) {
 								if(count<4) {
-									sslOutbound.writeApplicationBuffer("Hi! this is server side!!".getBytes());
+									byte[] bytes = "Hi! this is server side!!".getBytes();
+									int n = Math.min(buffer.remaining(), bytes.length);
+									buffer.put(bytes, 0, n);
+									
 									count++;
 								}
 							}
@@ -69,8 +74,11 @@ public class SSL_RoundTrip02 {
 							protected @Override void initialize() { }
 							
 							@Override
-							public void onReceived() {
-								byte[] bytes = inbound.readApplicationBuffer();
+							public void onReceived(ByteBuffer buffer) {
+								int n = buffer.limit();
+								byte[] bytes = new byte[n];
+								buffer.get(bytes);
+								
 								System.out.println("[SSL_outbound (test)] "+new String(bytes));// TODO Auto-generated method stub
 							}
 							
@@ -96,8 +104,8 @@ public class SSL_RoundTrip02 {
 
 
 			@Override
-			protected SSLConnectionHandler createSSLConnectionHandler() {
-				return new SSLConnectionHandler() {
+			protected SslConnectionController createSslController() {
+				return new SslConnectionController() {
 					
 					public @Override void onBound() { }
 					public @Override void initialize() { }
@@ -108,10 +116,11 @@ public class SSL_RoundTrip02 {
 							private int count = 0;
 							
 							@Override
-							public void onSending() {
-								byte[] messageBytes = "Hi this is client!!".getBytes();
+							public void onSending(ByteBuffer buffer) {
 								if(count < 4) {
-									sslOutbound.writeApplicationBuffer(messageBytes);
+									byte[] bytes = "Hi this is client!!".getBytes();
+									int n = Math.min(buffer.remaining(), bytes.length);
+									buffer.put(bytes, 0, n);
 								}
 								count++;		
 							}
@@ -140,8 +149,10 @@ public class SSL_RoundTrip02 {
 							}
 							
 							@Override
-							public void onReceived() {
-								byte[] bytes = inbound.readApplicationBuffer();
+							public void onReceived(ByteBuffer buffer) {
+								int n = buffer.limit();
+								byte[] bytes = new byte[n];
+								buffer.get(bytes);
 								System.out.println("[SSL_Inbound (test)] "+new String(bytes));
 							}
 							

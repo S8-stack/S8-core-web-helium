@@ -191,7 +191,7 @@ public class SslOutbound extends RxOutboundController {
 	public void pump() {
 
 		/* peform the "pumping" operation */
-		controller.onSending();
+		synchronized (bufferLock) { controller.onSending(applicationBuffer); }
 	}
 
 	public void writeApplicationBuffer(byte[] bytes) {

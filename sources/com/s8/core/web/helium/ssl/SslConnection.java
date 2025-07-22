@@ -5,7 +5,7 @@ import java.io.IOException;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 
-import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxConnectionController;
 import com.s8.core.web.helium.rx.in.RxOutboundController;
 import com.s8.core.web.helium.rx.out.RxInboundController;
 import com.s8.core.web.helium.ssl.in.SslInbound;
@@ -18,7 +18,7 @@ import com.s8.core.web.helium.ssl.out.SslOutbound;
  * 
  * @author pc
  */
-public class SslConnection extends RxConnectionHandler {
+public class SslConnection extends RxConnectionController {
 
 
 	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
@@ -47,7 +47,7 @@ public class SslConnection extends RxConnectionHandler {
 	
 	final SslOutbound outbound;
 
-	private SSLConnectionHandler handler;
+	private SslConnectionController handler;
 
 
 	/**
@@ -75,7 +75,7 @@ public class SslConnection extends RxConnectionHandler {
 	}
 	
 	
-	public void bind(SSLConnectionHandler handler) {
+	public void bind(SslConnectionController handler) {
 		inbound.bind(handler.getInboundHandler());
 		outbound.bind(handler.getOutboundHandler());
 		

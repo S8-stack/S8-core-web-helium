@@ -45,7 +45,7 @@ public abstract class HTTP2_Connection extends SslConnection {
 
 	private boolean isVerbose;
 
-	public HTTP2_Connection(String name, SelectionKey key, SocketChannel channel, HTTP2_WebConfiguration configuration) throws IOException{
+	public HTTP2_Connection(String name, SelectionKey key, SocketChannel channel, Http2Configuration configuration) throws IOException{
 		super(key, channel);
 		inbound = new HTTP2_Inbound(name, this, configuration);
 		outbound = new HTTP2_Outbound(name, this, configuration);
@@ -60,7 +60,7 @@ public abstract class HTTP2_Connection extends SslConnection {
 	public abstract HTTP2_Endpoint getEndpoint();
 
 	
-	public void http2_initialize(HTTP2_WebConfiguration config) throws IOException {
+	public void http2_initialize(Http2Configuration config) throws IOException {
 
 
 		// initialize rx and SSL
@@ -95,17 +95,6 @@ public abstract class HTTP2_Connection extends SslConnection {
 		
 	}
 
-
-
-	@Override
-	public HTTP2_Inbound getInbound() {
-		return inbound;
-	}
-
-	@Override
-	public HTTP2_Outbound getOutbound() {
-		return outbound;
-	}
 
 
 

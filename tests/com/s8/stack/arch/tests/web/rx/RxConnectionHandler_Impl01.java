@@ -1,10 +1,10 @@
 package com.s8.stack.arch.tests.web.rx;
 
-import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxConnectionController;
 import com.s8.core.web.helium.rx.in.RxOutboundController;
 import com.s8.core.web.helium.rx.out.RxInboundController;
 
-public class RxConnectionHandler_Impl01 extends RxConnectionHandler {
+public class RxConnectionHandler_Impl01 extends RxConnectionController {
 	
 	
 	private RxInboundController inbound;

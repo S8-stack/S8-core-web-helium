@@ -6,7 +6,7 @@ import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxClient;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxConnectionController;
 import com.s8.core.web.helium.rx.RxServer;
 import com.s8.core.web.helium.rx.in.RxOutboundController;
 import com.s8.core.web.helium.rx.out.RxInboundController;
@@ -31,7 +31,7 @@ public class TestRx02 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public RxConnectionHandler createRxConnectionHandler() {
+			public RxConnectionController createRxController() {
 				
 				return new RxConnectionHandler_Impl01(
 						new RxInboundController(){
@@ -117,7 +117,7 @@ public class TestRx02 {
 
 
 			@Override
-			public RxConnectionHandler createRxConnectionHandler() {
+			public RxConnectionController createRxController() {
 				return new RxConnectionHandler_Impl01(
 						new RxInboundController() {
 							

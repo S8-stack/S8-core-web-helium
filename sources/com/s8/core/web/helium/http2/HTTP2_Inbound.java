@@ -4,9 +4,9 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.http2.utilities.ReceivingPreface;
-import com.s8.core.web.helium.ssl.in.SslInbound;
+import com.s8.core.web.helium.ssl.in.SslInboundController;
 
-public class HTTP2_Inbound extends SslInbound {
+public class HTTP2_Inbound extends SslInboundController {
 
 	private final HTTP2_Connection connection;
 	
@@ -20,21 +20,13 @@ public class HTTP2_Inbound extends SslInbound {
 
 
 	
-	public HTTP2_Inbound(String name, HTTP2_Connection connection, HTTP2_WebConfiguration configuration) {
-		super(name, configuration);
+	public HTTP2_Inbound(String name, HTTP2_Connection connection, Http2Configuration configuration) {
+		super();
 		this.connection = connection;
 		this.HTTP2_isVerbose = configuration.isHTTP2Verbose;
 	}
 	
-	@Override
-	public HTTP2_Connection getConnection() {
-		return connection;
-	}
 	
-	@Override
-	public HTTP2_Outbound getOutbound() {
-		return outbound;
-	}
 	
 	
 	/**
@@ -54,7 +46,23 @@ public class HTTP2_Inbound extends SslInbound {
 		HTTP2_bind(connection);
 	}
 	*/
-	
+
+
+
+	@Override
+	public void onBound() {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+
+
+	@Override
+	protected void initialize() {
+		// TODO Auto-generated method stub
+		
+	}
 	
 	protected void http2_initialize() {
 		if(connection.isServerSide()) {
@@ -69,13 +77,13 @@ public class HTTP2_Inbound extends SslInbound {
 
 
 	@Override
-	public void ssl_onReinitializing() {
+	public void onReinitializing() {
 		http2_initialize();
 	}
 
 	
 	@Override
-	public void ssl_onReceived(ByteBuffer buffer) {
+	public void onReceived(ByteBuffer buffer) {
 		try {
 			while(state!=null && buffer.hasRemaining()) {
 				HTTP2_Error error = state.on(buffer);
@@ -108,6 +116,8 @@ public class HTTP2_Inbound extends SslInbound {
 	public void close() {
 		connection.close();
 	}
+
+
 
 
 }
