@@ -139,7 +139,8 @@ public class RxInbound {
 
 		try {
 			if (connection.hasNeed(Need.RECEIVE)) {
-
+				
+				
 				int nBytes = 0;
 				synchronized (bufferLock) {
 					/* buffer WRITE_MODE start of section */
@@ -155,6 +156,9 @@ public class RxInbound {
 				}
 
 				if (nBytes == -1) {
+					
+					connection.clearNeed(Need.RECEIVE);
+					
 					controller.onRemotelyClosed();
 				}
 
@@ -179,6 +183,7 @@ public class RxInbound {
 			controller.onReceptionFailed(exception);
 
 			/* exception -> requires shut-down */
+			connection.clearNeed(Need.RECEIVE);
 			connection.clearNeed(Need.SHUT_DOWN);
 		}
 	};
