@@ -1,28 +1,28 @@
-package com.s8.core.web.helium.http2;
+package com.s8.core.web.helium.http2.out;
 
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.http2.Http2Configuration;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
-import com.s8.core.web.helium.http2.frames.SendingFrameHeader;
-import com.s8.core.web.helium.http2.utilities.SendingPreface;
+import com.s8.core.web.helium.http2.in.Http2Inbound;
 import com.s8.core.web.helium.ssl.out.SslOutboundController;
 
 public class Http2Outbound extends SslOutboundController {
 
-	private final Http2Connection connection;
+	final Http2Connection connection;
 
 	/** direct cache of the othe side of the connection (managed by connection) */
-	Http2Inbound inbound;
+	public Http2Inbound inbound;
 
 	private boolean isVerbose;
 
-	private HTTP2_IOReactive state;
+	private ReactiveFunction reactFunc;
 
-	private Queue<HTTP2_Frame> queue;
+	Queue<HTTP2_Frame> queue;
 
-	private boolean isStateAlive;
 
 	public Http2Outbound(String name, Http2Connection connection, Http2Configuration configuration) {
 		super();
@@ -39,26 +39,13 @@ public class Http2Outbound extends SslOutboundController {
 	public void initialize() {
 
 		if (connection.isServerSide()) {
-			setState(new SendingFrameHeader(this));
+			reactFunc = new SendFrameHeader(this, false);
 		} else {
-			setState(new SendingPreface(this));
+			reactFunc = new SendPreface(this);
 		}
 	}
 
-	public void setState(HTTP2_IOReactive state) {
-		this.state = state;
-
-		// state is alive by default when just set
-		isStateAlive = true;
-	}
-
-	public HTTP2_Frame next() {
-		return queue.poll();
-	}
-
-	public void setAlive(boolean stateFlag) {
-		isStateAlive = stateFlag;
-	}
+	
 
 	public boolean isVerbose() {
 		return isVerbose;
@@ -74,15 +61,14 @@ public class Http2Outbound extends SslOutboundController {
 	public void onSending(ByteBuffer buffer) {
 		try {
 			// fresh new start!!
-			isStateAlive = true;
-			boolean isRunning = true;
+			boolean isLoopAlive = true;
+			
 			// boolean DEBUG_bundled = true;
-			while (isRunning && buffer.hasRemaining() && isStateAlive /* && DEBUG_bundled */) {
-				HTTP2_Error error = state.reactOn(buffer);
-				if (error != HTTP2_Error.NO_ERROR) {
-					connection.close();
-					isRunning = false;
-				}
+			while (reactFunc != null && buffer.hasRemaining() && isLoopAlive /* && DEBUG_bundled */) {
+				reactFunc = reactFunc.apply(buffer);
+				
+				isLoopAlive = !reactFunc.hasExhaustedQueue;
+				
 				// DEBUG_bundled = false;
 			}
 			if (isVerbose) {

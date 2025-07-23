@@ -1,20 +1,22 @@
-package com.s8.core.web.helium.http2;
+package com.s8.core.web.helium.http2.in;
 
 import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.http2.Http2Configuration;
+import com.s8.core.web.helium.http2.Http2Connection;
+import com.s8.core.web.helium.http2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
-import com.s8.core.web.helium.http2.utilities.ReceivingPreface;
 import com.s8.core.web.helium.ssl.in.SslInboundController;
 
 public class Http2Inbound extends SslInboundController {
 
-	private final Http2Connection connection;
+	final Http2Connection connection;
 	
-	/** direct cache of the othe side of the connection (managed by connection) */
-	Http2Outbound outbound;
+	/** direct cache of the other side of the connection (managed by connection) */
+	public Http2Outbound outbound;
 	
 	
-	private HTTP2_IOReactive state;
+	private ReactiveFunction reactFunc;
 	
 	private boolean HTTP2_isVerbose;
 
@@ -51,14 +53,10 @@ public class Http2Inbound extends SslInboundController {
 	
 	public void initialize() {
 		if(connection.isServerSide()) {
-			state = new ReceivingPreface(this);
+			reactFunc = new ReceivePreface(this);
 		}
 	}
 	
-
-	public void setState(HTTP2_IOReactive state) {
-		this.state = state;
-	}
 
 
 	@Override
@@ -70,12 +68,8 @@ public class Http2Inbound extends SslInboundController {
 	@Override
 	public void onReceived(ByteBuffer buffer) {
 		try {
-			while(state!=null && buffer.hasRemaining()) {
-				HTTP2_Error error = state.reactOn(buffer);
-				if(error!=HTTP2_Error.NO_ERROR) {
-					state = null; /* force stop processing */
-					connection.close();
-				}
+			while(reactFunc!=null && buffer.hasRemaining()) {
+				reactFunc = reactFunc.apply(buffer);
 			}
 		}
 		catch(Throwable throwable) {

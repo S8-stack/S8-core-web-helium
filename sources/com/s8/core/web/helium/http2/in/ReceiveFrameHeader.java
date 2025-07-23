@@ -1,23 +1,21 @@
-package com.s8.core.web.helium.http2.frames;
+package com.s8.core.web.helium.http2.in;
 
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
-import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.Http2Inbound;
+import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
+import com.s8.core.web.helium.http2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.frames.HTTP2_FrameType;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
-public class ReceivingFrameHeader implements HTTP2_IOReactive {
+class ReceiveFrameHeader extends ReactiveFunction {
 
 	private BytesBlock inputBuffer;
 
-	private Http2Inbound inbound;
-
 	private HTTP2_FrameType assertedType;
 	
-	public ReceivingFrameHeader(Http2Inbound inbound) {
-		super();
-		this.inbound = inbound;
+	public ReceiveFrameHeader(Http2Inbound inbound) {
+		super(inbound);
 		inputBuffer = new BytesBlock(HTTP2_FrameHeader.FRAME_HEADER_LENGTH);
 	}
 	
@@ -27,7 +25,7 @@ public class ReceivingFrameHeader implements HTTP2_IOReactive {
 
 	
 	@Override
-	public HTTP2_Error reactOn(ByteBuffer buffer) {
+	public ReactiveFunction apply(ByteBuffer buffer) {
 
 		inputBuffer.pullFromBuffer(buffer);
 
@@ -47,31 +45,30 @@ public class ReceivingFrameHeader implements HTTP2_IOReactive {
 				 * error (Section 5.4.1);
 				 */
 				// send connection error
-				return HTTP2_Error.FRAME_SIZE_ERROR;
+				return new HandleError(inbound, HTTP2_Error.FRAME_SIZE_ERROR);
 			}
 
 			HTTP2_Frame frame = header.createFrame();
 			
 			// cannot match frame type, so stop here
 			if(frame==null) { 
-				return HTTP2_Error.PROTOCOL_ERROR; 
+				return new HandleError(inbound, HTTP2_Error.PROTOCOL_ERROR);
 			}
 
 			// type checking if asserted
 			if(assertedType!=null && frame.getType()!=assertedType) {
-				return HTTP2_Error.PROTOCOL_ERROR;
+				return new HandleError(inbound, HTTP2_Error.PROTOCOL_ERROR);
 			}
 			
 			/* set data */
 			HTTP2_Error error = frame.setHeader(header);
 			if(error!= HTTP2_Error.NO_ERROR) {
-				return error;
+				return new HandleError(inbound, error);
 			}
 
 			// now, start to receive body
-			inbound.setState(new ReceivingFramePayload(inbound, frame, header.length));
-			return HTTP2_Error.NO_ERROR; // go for next reception
-
+			// HTTP2_Error.NO_ERROR; // go for next reception
+			return new ReceiveFramePayload(inbound, frame, header.length);
 		}
 		else {
 			/*
@@ -84,7 +81,8 @@ public class ReceivingFrameHeader implements HTTP2_IOReactive {
 			 * </ul>
 			 */
 			 // OK but not enough bytes, continue acquiring	
-			return HTTP2_Error.NO_ERROR;
+			// return HTTP2_Error.NO_ERROR;
+			return this;
 		}
 	}
 

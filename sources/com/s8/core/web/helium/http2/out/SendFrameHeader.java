@@ -1,30 +1,29 @@
-package com.s8.core.web.helium.http2.frames;
+package com.s8.core.web.helium.http2.out;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.HTTP2_Error;
-import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.Http2Outbound;
+import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
-public class SendingFrameHeader implements HTTP2_IOReactive {
-
-	private Http2Outbound outbound;
+class SendFrameHeader extends ReactiveFunction {
 
 	private HTTP2_Frame frame;
 	
 	private BytesBlock block;
 	
 
-	public SendingFrameHeader(Http2Outbound outbound) {
-		super();
-		this.outbound = outbound;
+	public SendFrameHeader(Http2Outbound outbound, boolean hasExhaustedQueue) {
+		super(outbound, hasExhaustedQueue);
 	}
 
 	@Override
-	public HTTP2_Error reactOn(ByteBuffer buffer) {
+	public ReactiveFunction apply(ByteBuffer buffer) {
 		if(frame==null) { // no frame loaded
-			frame = outbound.next();
+			
+			/* retrieve next frame */
+			frame = outbound.queue.poll();
+			
+			
 			if(frame!=null) {
 				block = frame.getHeader().compose();
 				
@@ -35,21 +34,26 @@ public class SendingFrameHeader implements HTTP2_IOReactive {
 				
 				if(block.pushToBuffer(buffer)) {
 					// if successfully pushed all bytes to buffer, move to next state...
-					outbound.setState(new SendingFramePayload(outbound, frame));
+					return new SendFramePayload(outbound, frame);
 				}
-				// else: keep on pushing header
+				else {
+					// else: keep on pushing header
+					return this;
+				}
 			}
 			else {
-				// keep same state
-				outbound.setAlive(false); // state has been exhausted
+				// queue has been exhausted, so reset to default mode for next restart
+				return new SendFrameHeader(outbound, true);
 			}
 		}
 		else { // keep on pushing header
 			if(block.pushToBuffer(buffer)) {
 				// if successfully pushed all bytes to buffer, move to next state...
-				outbound.setState(new SendingFramePayload(outbound, frame));
+				return new SendFramePayload(outbound, frame);
 			}
-			// else: keep on pushing header
+			else { // keep on pushing header
+				return this;
+			}
 		}
 		
 		/*
@@ -62,7 +66,7 @@ public class SendingFrameHeader implements HTTP2_IOReactive {
 		 * </ul>
 		 */
 		
-		return HTTP2_Error.NO_ERROR; // feed...
+		
 	}
 
 }

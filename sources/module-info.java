@@ -27,6 +27,8 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http1.pre;
 	
 	exports com.s8.core.web.helium.http2;
+	exports com.s8.core.web.helium.http2.in;
+	exports com.s8.core.web.helium.http2.out;
 	exports com.s8.core.web.helium.http2.frames;
 	exports com.s8.core.web.helium.http2.headers;
 	exports com.s8.core.web.helium.http2.hpack;

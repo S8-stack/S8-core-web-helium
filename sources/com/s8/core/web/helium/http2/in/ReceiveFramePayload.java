@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.frames;
+package com.s8.core.web.helium.http2.in;
 
 import java.nio.ByteBuffer;
 import java.text.DateFormat;
@@ -6,27 +6,23 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 import com.s8.core.web.helium.http2.HTTP2_Error;
-import com.s8.core.web.helium.http2.HTTP2_IOReactive;
-import com.s8.core.web.helium.http2.Http2Inbound;
+import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
-public class ReceivingFramePayload implements HTTP2_IOReactive {
-
-	private Http2Inbound inbound;
+class ReceiveFramePayload extends ReactiveFunction {
 
 	private HTTP2_Frame frame;
 
 	private BytesBlock inputBuffer;
 
-	public ReceivingFramePayload(Http2Inbound inbound, HTTP2_Frame frame, int payloadLength) {
-		super();
-		this.inbound = inbound;
+	public ReceiveFramePayload(Http2Inbound inbound, HTTP2_Frame frame, int payloadLength) {
+		super(inbound);
 		this.frame = frame;
 		this.inputBuffer = new BytesBlock(payloadLength);
 	}
 
 	@Override
-	public HTTP2_Error reactOn(ByteBuffer buffer) {
+	public ReactiveFunction apply(ByteBuffer buffer) {
 		inputBuffer.pullFromBuffer(buffer);
 		if(inputBuffer.isFilled()) {
 
@@ -39,16 +35,14 @@ public class ReceivingFramePayload implements HTTP2_IOReactive {
 
 			// get payload
 			HTTP2_Error error = frame.parsePayload(inputBuffer);
-			if(error != HTTP2_Error.NO_ERROR) { return error;}
+			if(error != HTTP2_Error.NO_ERROR) { return new HandleError(inbound, error); }
 
 			//inbound.onFrameReceived(frame);
 			error = frame.onReceived(inbound.getEndpoint());
-			if(error != HTTP2_Error.NO_ERROR) { return error;}
+			if(error != HTTP2_Error.NO_ERROR) { return new HandleError(inbound, error); }
 			
-			// start listening for new frame
-			inbound.setState(new ReceivingFrameHeader(inbound));	
-
-			return HTTP2_Error.NO_ERROR;
+			// start listening for new frame (NO_ERROR)
+			return new ReceiveFrameHeader(inbound);
 		}
 		else {
 			/*
@@ -60,7 +54,8 @@ public class ReceivingFramePayload implements HTTP2_IOReactive {
 			 * <li> by block recopy overhead is small</li>
 			 * </ul>
 			 */
-			return HTTP2_Error.NO_ERROR; // Shadock keeps pumping
+			//return HTTP2_Error.NO_ERROR; // Shadock keeps pumping
+			return this;
 		}
 	}
 }
