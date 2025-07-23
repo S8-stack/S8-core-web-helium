@@ -9,6 +9,6 @@ import java.nio.ByteBuffer;
  */
 public interface HTTP2_IOReactive {
 
-	public HTTP2_Error on(ByteBuffer buffer);
+	public HTTP2_Error reactOn(ByteBuffer buffer);
 	
 }

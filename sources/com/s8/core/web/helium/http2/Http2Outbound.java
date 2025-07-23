@@ -78,7 +78,7 @@ public class Http2Outbound extends SslOutboundController {
 			boolean isRunning = true;
 			// boolean DEBUG_bundled = true;
 			while (isRunning && buffer.hasRemaining() && isStateAlive /* && DEBUG_bundled */) {
-				HTTP2_Error error = state.on(buffer);
+				HTTP2_Error error = state.reactOn(buffer);
 				if (error != HTTP2_Error.NO_ERROR) {
 					connection.close();
 					isRunning = false;

@@ -22,7 +22,7 @@ public class SendingFrameHeader implements HTTP2_IOReactive {
 	}
 
 	@Override
-	public HTTP2_Error on(ByteBuffer buffer) {
+	public HTTP2_Error reactOn(ByteBuffer buffer) {
 		if(frame==null) { // no frame loaded
 			frame = outbound.next();
 			if(frame!=null) {

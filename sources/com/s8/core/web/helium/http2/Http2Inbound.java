@@ -71,8 +71,9 @@ public class Http2Inbound extends SslInboundController {
 	public void onReceived(ByteBuffer buffer) {
 		try {
 			while(state!=null && buffer.hasRemaining()) {
-				HTTP2_Error error = state.on(buffer);
+				HTTP2_Error error = state.reactOn(buffer);
 				if(error!=HTTP2_Error.NO_ERROR) {
+					state = null; /* force stop processing */
 					connection.close();
 				}
 			}
