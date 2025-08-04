@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http1;
 
-import com.s8.core.io.xml.annotations.XML_Type;
+import com.s8.base.io.xml.annotations.XML_Type;
 
 
 @XML_Type(root = true, name="HTTP1_WebConfiguration", sub= {})

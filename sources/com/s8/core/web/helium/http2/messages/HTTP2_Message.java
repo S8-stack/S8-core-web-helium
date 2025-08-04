@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.Iterator;
 import java.util.function.Consumer;
 
-import com.s8.core.io.bytes.linked.LinkedBytes;
+import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.headers.Accept;
 import com.s8.core.web.helium.http2.headers.AcceptCharset;

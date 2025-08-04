@@ -2,8 +2,8 @@ package com.s8.core.web.helium.http2.streams;
 
 import java.util.Iterator;
 
-import com.s8.core.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.Http2Connection;
+import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.frames.HTTP2_CONTINUATION_Frame;
 import com.s8.core.web.helium.http2.frames.HTTP2_DATA_Frame;

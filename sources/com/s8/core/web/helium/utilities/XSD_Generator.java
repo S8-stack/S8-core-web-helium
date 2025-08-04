@@ -6,7 +6,7 @@ import java.io.FileOutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 
-import com.s8.core.io.xml.codebase.XML_Codebase;
+import com.s8.base.io.xml.codebase.XML_Codebase;
 import com.s8.core.web.helium.HeWebConfiguration;
 
 public class XSD_Generator {

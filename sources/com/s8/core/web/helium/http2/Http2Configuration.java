@@ -3,9 +3,9 @@ package com.s8.core.web.helium.http2;
 import java.io.File;
 import java.nio.file.Path;
 
-import com.s8.core.io.xml.annotations.XML_SetElement;
-import com.s8.core.io.xml.annotations.XML_Type;
-import com.s8.core.io.xml.codebase.XML_Codebase;
+import com.s8.base.io.xml.annotations.XML_SetElement;
+import com.s8.base.io.xml.annotations.XML_Type;
+import com.s8.base.io.xml.codebase.XML_Codebase;
 
 @XML_Type(root = true, name="HTTP2_WebConfiguration", sub= {})
 public class Http2Configuration {
