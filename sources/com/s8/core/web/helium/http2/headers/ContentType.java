@@ -3,8 +3,8 @@ package com.s8.core.web.helium.http2.headers;
 import static com.s8.core.web.helium.http2.headers.HTTP2_HeaderRefresh.FEW_STATES;
 import static com.s8.core.web.helium.http2.headers.HTTP2_HeaderTarget.ENTITY;
 
+import com.s8.base.io.files.mime.MimeType;
 import com.s8.core.web.helium.http2.messages.HTTP2_Message;
-import com.s8.core.web.helium.mime.MIME_Type;
 
 /**
  * 
@@ -37,7 +37,7 @@ public class ContentType extends HTTP2_Header {
 
 	
 	
-	public MIME_Type type;
+	public MimeType type;
 
 	public String template;
 
@@ -49,17 +49,17 @@ public class ContentType extends HTTP2_Header {
 	public ContentType(String template) {
 		super();
 		this.template = template;
-		this.type = MIME_Type.get(template);	
+		this.type = MimeType.get(template);	
 	}
 	
-	public ContentType(MIME_Type type) {
+	public ContentType(MimeType type) {
 		super();
 		this.template = type.template;
 		this.type = type;	
 	}
 	
 	
-	public void set(MIME_Type type) {
+	public void set(MimeType type) {
 		this.type = type;
 		this.template = type.template;
 	}
@@ -82,6 +82,6 @@ public class ContentType extends HTTP2_Header {
 	@Override
 	public void setValue(String template) {
 		this.template = template;
-		this.type = MIME_Type.get(template);
+		this.type = MimeType.get(template);
 	}
 }

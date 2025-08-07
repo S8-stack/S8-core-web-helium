@@ -59,22 +59,22 @@ public class HeWebConfiguration {
 	
 	
 
-	@XML_SetElement(tag="rx")
+	@XML_SetElement(name="rx")
 	public void setRxLayer(RxConfiguration properties) {
 		this.rxLayer = properties;
 	}
 	
-	@XML_SetElement(tag="ssl")
+	@XML_SetElement(name="ssl")
 	public void setSslLayer(SslConfiguration properties) {
 		this.sslLayer = properties;
 	}
 	
-	@XML_SetElement(tag="http1")
+	@XML_SetElement(name="http1")
 	public void setHttp1Layer(Http1Configuration properties) {
 		this.http1Layer = properties;
 	}
 	
-	@XML_SetElement(tag="http2")
+	@XML_SetElement(name="http2")
 	public void setHttp2Layer(Http2Configuration properties) {
 		this.http2Layer = properties;
 	}
@@ -119,19 +119,19 @@ public class HeWebConfiguration {
 	
 	
 
-	@XML_SetElement(tag="name")
+	@XML_SetElement(name="name")
 	public void setName(String name) {
 		this.name = name;
 	}
 
 	
-	@XML_SetElement(tag="host")
+	@XML_SetElement(name="host")
 	public void setHost(String host) {
 		this.host = host;
 	}
 
 
-	@XML_SetElement(tag="port")
+	@XML_SetElement(name="port")
 	public void setPort(int port) {
 		this.port = port;
 	}

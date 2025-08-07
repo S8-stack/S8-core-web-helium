@@ -10,8 +10,6 @@ module com.s8.core.web.helium {
 
 	exports com.s8.core.web.helium;
 	
-	exports com.s8.core.web.helium.mime;
-	
 	exports com.s8.core.web.helium.rx;
 	exports com.s8.core.web.helium.rx.in;
 	exports com.s8.core.web.helium.rx.out;
@@ -42,6 +40,8 @@ module com.s8.core.web.helium {
 	requires transitive com.s8.api;
 	requires transitive com.s8.base.io.bytes;
 	requires transitive com.s8.base.io.xml;
+	requires transitive com.s8.base.io.files;
+	
 	requires transitive com.s8.core.arch.silicon;
 	
 	

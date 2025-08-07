@@ -21,17 +21,17 @@ public class Http2Configuration {
 
 
 
-	@XML_SetElement(tag="HPACK-isVerbose")
+	@XML_SetElement(name="HPACK-isVerbose")
 	public void setHPACKVerbose(boolean isVerbose) {
 		this.isHPACKVerbose = isVerbose;
 	}
 
-	@XML_SetElement(tag="HPACK-isHuffmanEncoding")
+	@XML_SetElement(name="HPACK-isHuffmanEncoding")
 	public void setHuffmanEncoding(boolean isEncoding) {
 		this.isHuffmanEncoding = isEncoding;
 	}
 	
-	@XML_SetElement(tag="is-verbose")
+	@XML_SetElement(name="is-verbose")
 	public void setHTTP2Verbose(boolean isVerbose) {
 		this.isHTTP2Verbose = isVerbose;
 	}

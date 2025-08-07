@@ -16,7 +16,7 @@ public class RxSocketConfiguration {
 
 	private boolean isReceiveBufferSizeSet = false;
 
-	@XML_SetElement(tag="receive-buffer-size")
+	@XML_SetElement(name="receive-buffer-size")
 	public void setReceiveBufferSize(int size) {
 		receiveBufferSize = size;
 		isReceiveBufferSizeSet = true;
@@ -30,7 +30,7 @@ public class RxSocketConfiguration {
 
 	private boolean isSendBufferSizeSet = false;
 
-	@XML_SetElement(tag="send-buffer-size")
+	@XML_SetElement(name="send-buffer-size")
 	public void setSendBufferSize(int size) {
 		sendBufferSize = size;
 		isSendBufferSizeSet = true;
@@ -41,7 +41,7 @@ public class RxSocketConfiguration {
 
 	private boolean isKeepAliveEnabledSet = false;
 
-	@XML_SetElement(tag="keep-alive")
+	@XML_SetElement(name="keep-alive")
 	public void setKeepAlive(boolean isEnabled) {
 		isKeepAliveEnabled = isEnabled;
 		isKeepAliveEnabledSet = true;
@@ -51,7 +51,7 @@ public class RxSocketConfiguration {
 
 	private boolean isTrafficClassSet = false;
 
-	@XML_SetElement(tag="traffic-class")
+	@XML_SetElement(name="traffic-class")
 	public void setKeepAlive(int trafficClass) {
 		this.trafficClass = trafficClass;
 		isTrafficClassSet = true;
@@ -61,7 +61,7 @@ public class RxSocketConfiguration {
 
 	private boolean OOBINLINE_isSet = false;
 
-	@XML_SetElement(tag="OOBINLINE")
+	@XML_SetElement(name="OOBINLINE")
 	public void OOBINLINE_set(boolean flag) {
 		this.OOBINLINE_isEnabled = flag;
 		this.OOBINLINE_isSet = true;
@@ -71,7 +71,7 @@ public class RxSocketConfiguration {
 
 	private boolean TCP_NODELAY_isSet = false;
 
-	@XML_SetElement(tag="TCP_NODELAY")
+	@XML_SetElement(name="TCP_NODELAY")
 	public void TCP_NODELAY_set(boolean flag) {
 		this.TCP_NODELAY_isEnabled = flag;
 		this.TCP_NODELAY_isSet = true;

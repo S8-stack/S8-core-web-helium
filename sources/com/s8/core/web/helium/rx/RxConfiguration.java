@@ -49,36 +49,36 @@ public class RxConfiguration {
 	}
 	
 
-	@XML_SetElement(tag="isServer")
+	@XML_SetElement(name="isServer")
 	public void setServerSide(boolean isServer) {
 		this.isServer = isServer;
 	}
 
 
-	@XML_SetElement(tag="backlog")
+	@XML_SetElement(name="backlog")
 	public void setBacklog(int backlog) {
 		this.backlog = backlog;
 	}
 	
 
-	@XML_SetElement(tag="socket")
+	@XML_SetElement(name="socket")
 	public void setSocketConfiguration(RxSocketConfiguration configuration) {
 		this.socketConfiguration = configuration;
 	}
 	
 	
-	@XML_SetElement(tag="is-verbose")
+	@XML_SetElement(name="is-verbose")
 	public void setRxVerbose(boolean isVerbose) {
 		this.isVerbose = isVerbose;
 	}
 	
 	
-	@XML_SetElement(tag="pool-capacity")
+	@XML_SetElement(name="pool-capacity")
 	public void setPoolCapacity(int capacity) {
 		this.poolCapacity = capacity;
 	}
 	
-	@XML_SetElement(tag="network-buffer-initial-capacity")
+	@XML_SetElement(name="network-buffer-initial-capacity")
 	public void setNetworkBufferInitialCapacity(int capacity) {
 		this.poolCapacity = capacity;
 	}

@@ -72,42 +72,42 @@ public class SslConfiguration {
 		this.root = root;
 	}
 
-	@XML_SetElement(tag="is-verbose")
+	@XML_SetElement(name="is-verbose")
 	public void setSSLVerbose(boolean isVerbose) {
 		this.isVerbose = isVerbose;
 	}
 	
-	@XML_SetElement(tag="max-packet-size")
+	@XML_SetElement(name="max-packet-size")
 	public void SSL_setMaxPacketSize(int size) {
 		this.ssl_maxPacketSize = size;
 	}
 	
-	@XML_SetElement(tag="keystore-pathname")
+	@XML_SetElement(name="keystore-pathname")
 	public void setKeystorePathname(String keystorePathname) {
 		this.keystorePathname = keystorePathname;
 	}
 
-	@XML_SetElement(tag="keystore-password")
+	@XML_SetElement(name="keystore-password")
 	public void setKeystorePassword(String keystorePassword) {
 		this.keystorePassword = keystorePassword;
 	}
 
-	@XML_SetElement(tag="encryption-protocol")
+	@XML_SetElement(name="encryption-protocol")
 	public void setEncryptionProtocol(String encryptionProtocol) {
 		this.encryptionProtocol = encryptionProtocol;
 	}
 	
-	@XML_SetElement(tag="application-protocols")
+	@XML_SetElement(name="application-protocols")
 	public void setApplicationProtocols(String protocols) {
 		this.applicationProtocols = protocols.split("[ ,]*");
 	}
 	
-	@XML_SetElement(tag="timeout")
+	@XML_SetElement(name="timeout")
 	public void setTimeout(long timeout) {
 		this.timeout = timeout;
 	}
 
-	@XML_SetElement(tag="name")
+	@XML_SetElement(name="name")
 	public void setName(String name) {
 		this.name = name;
 	}
