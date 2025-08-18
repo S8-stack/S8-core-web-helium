@@ -2,8 +2,8 @@ package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.in.RxOutboundController;
-import com.s8.core.web.helium.rx.out.RxInboundController;
+import com.s8.core.web.helium.rx.in.RxInboundController;
+import com.s8.core.web.helium.rx.out.RxOutboundController;
 
 /**
  * 

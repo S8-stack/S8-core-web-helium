@@ -12,7 +12,7 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.in.RxOutboundController;
+import com.s8.core.web.helium.rx.out.RxOutboundController;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.in.SslInbound;
 import com.s8.core.web.helium.utilities.HeUtilities;

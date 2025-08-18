@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx.out;
+package com.s8.core.web.helium.rx.in;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

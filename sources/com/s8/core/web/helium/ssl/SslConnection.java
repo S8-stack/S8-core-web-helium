@@ -6,8 +6,8 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 
 import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.in.RxOutboundController;
-import com.s8.core.web.helium.rx.out.RxInboundController;
+import com.s8.core.web.helium.rx.in.RxInboundController;
+import com.s8.core.web.helium.rx.out.RxOutboundController;
 import com.s8.core.web.helium.ssl.in.SslInbound;
 import com.s8.core.web.helium.ssl.out.SslOutbound;
 
