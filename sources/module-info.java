@@ -1,10 +1,12 @@
 /**
  * 
- */
-/**
  * @author pierreconvert
  *
  */
+
+import com.s8.meta.modular.S8Module;
+
+@S8Module(target = "S8-core-web-helium")
 module com.s8.core.web.helium {
 	
 
@@ -36,7 +38,8 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http2.utilities;
 	
 	
-	
+
+	requires com.s8.meta;
 	requires transitive com.s8.api;
 	requires transitive com.s8.base.io.bytes;
 	requires transitive com.s8.base.io.xml;
