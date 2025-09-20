@@ -4,9 +4,11 @@
  *
  */
 
-import com.s8.meta.modular.S8Module;
+import com.s8.core.web.helium.S8CoreWebHelium;
+import com.s8.meta.modular.S8ModuleDescriptor;
 
-@S8Module(target = "S8-core-web-helium")
+
+@S8ModuleDescriptor(def = S8CoreWebHelium.class)
 module com.s8.core.web.helium {
 	
 
