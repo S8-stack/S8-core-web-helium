@@ -2,7 +2,12 @@ package com.s8.core.web.helium.http2.bytes;
 
 import java.nio.ByteBuffer;
 
-public class OutputBytes {
+
+/**
+ * A type of Bytes array specialized for output (payload, header)
+ * @author Pierre Convert
+ */
+public class OutputH2Bytes {
 	
 	private byte[] bytes;
 
@@ -14,7 +19,11 @@ public class OutputBytes {
 	
 	
 
-	public OutputBytes(byte[] bytes) {
+	/**
+	 * 
+	 * @param bytes
+	 */
+	public OutputH2Bytes(byte[] bytes) {
 		super();
 		length = bytes.length;
 		this.bytes = bytes;
@@ -33,10 +42,20 @@ public class OutputBytes {
 		hasStalled = n == 0;
 	}
 
+	
+	/**
+	 * 
+	 * @return
+	 */
 	public boolean hasStalled() {
 		return hasStalled;
 	}
 
+	
+	/**
+	 * 
+	 * @return
+	 */
 	public boolean hasAllBeenPushed() {
 		return position == length;
 	}

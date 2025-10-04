@@ -2,7 +2,7 @@ package com.s8.core.web.helium.http2.out;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.bytes.OutputBytes;
+import com.s8.core.web.helium.http2.bytes.OutputH2Bytes;
 import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 
 
@@ -13,7 +13,7 @@ class SendFrameHeader extends ReactiveFunction {
 
 	private HTTP2_Frame frame;
 	
-	private OutputBytes bytes;
+	private OutputH2Bytes bytes;
 	
 	
 
@@ -34,7 +34,7 @@ class SendFrameHeader extends ReactiveFunction {
 			if(frame!=null) {
 				
 				/* compose header bytes */
-				bytes = new OutputBytes(frame.getHeader().compose());
+				bytes = new OutputH2Bytes(frame.getHeader().compose());
 				
 				
 				if(outbound.isVerbose()) {
