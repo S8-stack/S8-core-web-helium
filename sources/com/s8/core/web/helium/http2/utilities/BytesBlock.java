@@ -180,6 +180,10 @@ public class BytesBlock {
 	}
 
 
+	/**
+	 * 
+	 * @return
+	 */
 	public byte[] getBytes() {
 		return bytes;
 	}
@@ -201,7 +205,5 @@ public class BytesBlock {
 		}
 		return trimmedBytes;
 	}
-
-
 
 }

@@ -185,9 +185,8 @@ public class HTTP2_PUSH_PROMISE_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public BytesBlock composePayload() {
-		// TODO Auto-generated method stub
-		return null;
+	public byte[] composePayload() {
+		return new byte[2];
 	}
 
 	@Override

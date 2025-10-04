@@ -233,9 +233,9 @@ public class HTTP2_GOAWAY_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public BytesBlock composePayload() {
+	public byte[] composePayload() {
 		// TODO Auto-generated method stub
-		return null;
+		return new byte[2];
 	}
 
 	@Override

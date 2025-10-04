@@ -139,8 +139,8 @@ public class HTTP2_PING_Frame extends HTTP2_Frame {
 
 
 	@Override
-	public BytesBlock composePayload() {
-		return new BytesBlock(data);
+	public byte[] composePayload() {
+		return new BytesBlock(data).getBytes();
 	}
 
 

@@ -211,7 +211,7 @@ public class HTTP2_DATA_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public BytesBlock composePayload() {
+	public byte[] composePayload() {
 		BytesBlock payload = new BytesBlock(payloadLength);
 		int index=0;
 		if(isPadded) {
@@ -219,7 +219,7 @@ public class HTTP2_DATA_Frame extends HTTP2_Frame {
 			index+=1;
 		}
 		payload.setBytes(index, fragment.bytes, fragment.offset, fragment.length);
-		return payload;
+		return payload.getBytes();
 	}
 
 	@Override

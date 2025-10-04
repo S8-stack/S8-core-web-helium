@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http2.frames;
 
-import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
+import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.utilities.BytesBlock;
@@ -113,9 +113,9 @@ public class HTTP2_CONTINUATION_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public BytesBlock composePayload() {
+	public byte[] composePayload() {
 		// TODO Auto-generated method stub
-		return null;
+		return new byte[2];
 	}
 
 	@Override

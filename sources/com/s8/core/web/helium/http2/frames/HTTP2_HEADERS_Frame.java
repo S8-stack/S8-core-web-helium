@@ -303,7 +303,7 @@ public class HTTP2_HEADERS_Frame extends HTTP2_Frame {
 
 
 	@Override
-	public BytesBlock composePayload() {
+	public byte[] composePayload() {
 
 		BytesBlock payload = new BytesBlock(payloadLength);
 		int offset = 0;
@@ -325,7 +325,7 @@ public class HTTP2_HEADERS_Frame extends HTTP2_Frame {
 		}
 
 		payload.setBytes(offset, headersFragment.getBytes(), 0, headersFragment.getIndex());
-		return payload;
+		return payload.getBytes();
 	}
 	
 	

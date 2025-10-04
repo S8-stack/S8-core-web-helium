@@ -58,7 +58,11 @@ public abstract class HTTP2_Frame {
 
 
 
-	public abstract BytesBlock composePayload();
+	/**
+	 * 
+	 * @return
+	 */
+	public abstract byte[] composePayload();
 
 
 	/**

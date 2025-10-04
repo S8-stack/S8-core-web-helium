@@ -206,7 +206,7 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 	}
 
 	@Override
-	public BytesBlock composePayload() {
+	public byte[] composePayload() {
 		if(entries!=null) {
 			int nbSettings = entries.length;
 			BytesBlock payload = new BytesBlock(nbSettings*PARAMETER_LENGTH);
@@ -215,10 +215,10 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 				entries[index].compose(payload, offset);
 				offset+=PARAMETER_LENGTH;
 			}
-			return payload;
+			return payload.getBytes();
 		}
 		else {
-			return new BytesBlock(0);
+			return new byte[0];
 		}
 	}
 
