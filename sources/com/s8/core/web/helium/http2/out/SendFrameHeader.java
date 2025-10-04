@@ -2,19 +2,26 @@ package com.s8.core.web.helium.http2.out;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.bytes.BytesBlock;
+import com.s8.core.web.helium.http2.bytes.OutputBytes;
 import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 
+
+/**
+ * 
+ */
 class SendFrameHeader extends ReactiveFunction {
 
 	private HTTP2_Frame frame;
 	
-	private BytesBlock block;
+	private OutputBytes bytes;
+	
 	
 
 	public SendFrameHeader(Http2Outbound outbound) {
 		super(outbound);
 	}
+	
+	
 
 	@Override
 	public ReactiveFunction apply(ByteBuffer buffer) {
@@ -25,14 +32,18 @@ class SendFrameHeader extends ReactiveFunction {
 			
 			
 			if(frame!=null) {
-				block = frame.getHeader().compose();
+				
+				/* compose header bytes */
+				bytes = new OutputBytes(frame.getHeader().compose());
+				
 				
 				if(outbound.isVerbose()) {
 					System.out.println("[SendingFrameHeader] Start sending frame: "+frame.getType());
 				}
 				
+				bytes.pushToBuffer(buffer);
 				
-				if(block.pushToBuffer(buffer)) {
+				if(bytes.hasAllBeenPushed()) {
 					// if successfully pushed all bytes to buffer, move to next state...
 					return new SendFramePayload(outbound, frame);
 				}
@@ -47,7 +58,9 @@ class SendFrameHeader extends ReactiveFunction {
 			}
 		}
 		else { // keep on pushing header
-			if(block.pushToBuffer(buffer)) {
+			bytes.pushToBuffer(buffer);
+			
+			if(bytes.hasAllBeenPushed()) {
 				// if successfully pushed all bytes to buffer, move to next state...
 				return new SendFramePayload(outbound, frame);
 			}

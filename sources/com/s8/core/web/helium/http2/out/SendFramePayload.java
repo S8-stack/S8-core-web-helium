@@ -2,19 +2,18 @@ package com.s8.core.web.helium.http2.out;
 
 import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.http2.bytes.OutputBytes;
 import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 
 class SendFramePayload extends ReactiveFunction {
 	
+	public final static int MAX_NB_RETRIES = 256;
+	
 	private HTTP2_Frame frame;
 	
-	private boolean isPayloadComposed = false;
+	private OutputBytes payload = null;
 	
-	private byte[] payloadBytes;
-	
-	private int position;
-	
-	private int length;
+	private int nRetries = 0;
 	
 	public SendFramePayload(Http2Outbound outbound, HTTP2_Frame frame) {
 		super(outbound); /* by construction, send a frame payload never exhaust queue */
@@ -24,26 +23,23 @@ class SendFramePayload extends ReactiveFunction {
 	@Override
 	public ReactiveFunction apply(ByteBuffer buffer) {
 		
-		if(!isPayloadComposed) {
-			payloadBytes = frame.composePayload();
-			position = 0;
-			length = payloadBytes.length;
-			isPayloadComposed = true;
+		if(payload == null) {
+			payload = new OutputBytes(frame.composePayload());
 		}
 		
-		int p = position;
-		int n = Math.min(buffer.remaining(), length - position);
-		buffer.put(payloadBytes, position, n);
-		position += n;
+		/* main action : push payload to buffer */
+		payload.pushToBuffer(buffer);
 		
-		boolean hasAllBytesBeenPushed = position == length;
-		boolean hasStalled = p == position;
-		
-		if(hasAllBytesBeenPushed) {
+		if(payload.hasAllBeenPushed()) {
+			/* roll to a new cycle */
 			return new SendFrameHeader(outbound);	
 		}
-		if(!hasStalled) {
-			return this; /* HTTP2_Error.NO_ERROR; */
+		else if(!payload.hasStalled()) {
+			/* retry */
+			return this;
+		}
+		else if(nRetries++ < MAX_NB_RETRIES){
+			return this;
 		}
 		else {
 			return null;

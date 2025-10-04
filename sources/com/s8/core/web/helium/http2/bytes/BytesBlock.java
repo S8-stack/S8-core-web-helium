@@ -89,17 +89,6 @@ public class BytesBlock {
 	}
 
 
-	/**
-	 * write as much bytes as possible in the buffer 
-	 * @param buffer
-	 */
-	public boolean pushToBuffer(ByteBuffer buffer) {
-		int n = Math.min(buffer.remaining(), length-index);
-		buffer.put(bytes, index, n);
-		index+=n;
-		return index==length;
-	}
-
 
 	public boolean isFilled() {
 		return length==index;

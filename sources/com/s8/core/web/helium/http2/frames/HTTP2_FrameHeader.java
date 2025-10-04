@@ -155,7 +155,7 @@ public class HTTP2_FrameHeader {
 	}
 
 
-	public BytesBlock compose() {
+	public byte[] compose() {
 		BytesBlock bytes = new BytesBlock(FRAME_HEADER_LENGTH);
 
 		// <length>
@@ -178,7 +178,7 @@ public class HTTP2_FrameHeader {
 		bytes.setUInt31(5, streamIdentifier);
 		// </stream-identifier>
 
-		return bytes;
+		return bytes.getBytes();
 	}
 
 	
