@@ -340,7 +340,7 @@ public class SslOutbound extends RxOutboundController {
 			/* new capacity first guess */
 			int nc = 2 * networkBufferInfo.capacity;
 
-			increaseApplicationBufferCapacity(nc);
+			rxOutbound.increaseNetworkBufferCapacity(nc);
 
 			return false; /* no sending required */
 		}
