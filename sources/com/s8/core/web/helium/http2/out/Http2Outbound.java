@@ -84,6 +84,11 @@ public class Http2Outbound extends SslOutboundController {
 		}
 	}
 
+	
+	/**
+	 * 
+	 * @param frame
+	 */
 	public void push(HTTP2_Frame frame) {
 		queue.add(frame);
 
