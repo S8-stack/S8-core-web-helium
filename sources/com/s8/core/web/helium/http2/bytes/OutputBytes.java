@@ -30,7 +30,7 @@ public class OutputBytes {
 		buffer.put(bytes, position, n);
 		position += n;
 		
-		hasStalled = n > 0;
+		hasStalled = n == 0;
 	}
 
 	public boolean hasStalled() {

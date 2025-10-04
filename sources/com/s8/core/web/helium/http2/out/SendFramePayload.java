@@ -36,15 +36,17 @@ class SendFramePayload extends ReactiveFunction {
 		}
 		else if(!payload.hasStalled()) {
 			/* retry */
+			nRetries = 0; /* reset counter */
 			return this;
 		}
 		else if(nRetries++ < MAX_NB_RETRIES){
+			// else { } -> keep on pushing...
 			return this;
 		}
 		else {
+			/* we failed to push bytes to buffer for too long. We stop here */
 			return null;
 		}
-		// else { } -> keep on pushing...
 		
 		//outbound.setAlive(false); // TODO : to be removed in prod (for debugging only)
 		

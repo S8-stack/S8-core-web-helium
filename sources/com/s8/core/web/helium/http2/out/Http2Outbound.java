@@ -66,6 +66,8 @@ public class Http2Outbound extends SslOutboundController {
 			
 			// boolean DEBUG_bundled = true;
 			while (reactFunc != null && buffer.hasRemaining() /* && DEBUG_bundled */) {
+				
+				/* react func */
 				reactFunc = reactFunc.apply(buffer);
 				
 				// DEBUG_bundled = false;
