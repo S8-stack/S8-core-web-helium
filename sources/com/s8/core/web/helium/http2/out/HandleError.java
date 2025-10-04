@@ -9,7 +9,7 @@ class HandleError extends ReactiveFunction {
 	public final HTTP2_Error error;
 
 	public HandleError(Http2Outbound inbound, HTTP2_Error error) {
-		super(inbound, false);
+		super(inbound);
 		this.error = error;
 	}
 

@@ -12,7 +12,7 @@ class SendFramePayload extends ReactiveFunction {
 	private BytesBlock payload;
 	
 	public SendFramePayload(Http2Outbound outbound, HTTP2_Frame frame) {
-		super(outbound, false); /* by construction, send a frame payload never exhaust queue */
+		super(outbound); /* by construction, send a frame payload never exhaust queue */
 		this.frame = frame;
 	}
 
@@ -23,7 +23,7 @@ class SendFramePayload extends ReactiveFunction {
 		}
 		
 		if(payload.pushToBuffer(buffer)) {
-			return new SendFrameHeader(outbound, false);	
+			return new SendFrameHeader(outbound);	
 		}
 		else {
 			return this; /* HTTP2_Error.NO_ERROR; */

@@ -13,16 +13,11 @@ abstract class ReactiveFunction {
 	public final Http2Outbound outbound;
 	
 	
-	/**
-	 * has exhausted frames to be sent
-	 */
-	public final boolean hasExhaustedQueue;
 	
 
-	public ReactiveFunction(Http2Outbound outbound, boolean hasExhaustedQueue) {
+	public ReactiveFunction(Http2Outbound outbound) {
 		super();
 		this.outbound = outbound;
-		this.hasExhaustedQueue = hasExhaustedQueue;
 	}
 
 	/**

@@ -38,9 +38,7 @@ public class Http2Outbound extends SslOutboundController {
 
 	public void initialize() {
 
-		if (connection.isServerSide()) {
-			reactFunc = new SendFrameHeader(this, false);
-		} else {
+		if (!connection.isServerSide()) {
 			reactFunc = new SendPreface(this);
 		}
 	}
@@ -61,13 +59,14 @@ public class Http2Outbound extends SslOutboundController {
 	public void onSending(ByteBuffer buffer) {
 		try {
 			// fresh new start!!
-			boolean isLoopAlive = true;
+			
+			 if(reactFunc ==null) {
+				 reactFunc = new SendFrameHeader(this);
+			}
 			
 			// boolean DEBUG_bundled = true;
-			while (reactFunc != null && buffer.hasRemaining() && isLoopAlive /* && DEBUG_bundled */) {
+			while (reactFunc != null && buffer.hasRemaining() /* && DEBUG_bundled */) {
 				reactFunc = reactFunc.apply(buffer);
-				
-				isLoopAlive = !reactFunc.hasExhaustedQueue;
 				
 				// DEBUG_bundled = false;
 			}

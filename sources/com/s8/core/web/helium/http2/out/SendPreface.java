@@ -22,7 +22,7 @@ class SendPreface extends ReactiveFunction {
 	private int index;
 
 	public SendPreface(Http2Outbound outbound) {
-		super(outbound, false);
+		super(outbound);
 		index = 0;
 	}
 
@@ -33,7 +33,7 @@ class SendPreface extends ReactiveFunction {
 			buffer.put(HTTP2_Preface.BYTES[index]);
 			index++;
 			if(index == HTTP2_Preface.LENGTH) {
-				return new SendFrameHeader(outbound, false);
+				return new SendFrameHeader(outbound);
 			}
 		}
 		return this; //HTTP2_Error.NO_ERROR;

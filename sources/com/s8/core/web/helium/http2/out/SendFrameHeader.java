@@ -12,8 +12,8 @@ class SendFrameHeader extends ReactiveFunction {
 	private BytesBlock block;
 	
 
-	public SendFrameHeader(Http2Outbound outbound, boolean hasExhaustedQueue) {
-		super(outbound, hasExhaustedQueue);
+	public SendFrameHeader(Http2Outbound outbound) {
+		super(outbound);
 	}
 
 	@Override
@@ -43,7 +43,7 @@ class SendFrameHeader extends ReactiveFunction {
 			}
 			else {
 				// queue has been exhausted, so reset to default mode for next restart
-				return new SendFrameHeader(outbound, true);
+				return null;
 			}
 		}
 		else { // keep on pushing header
