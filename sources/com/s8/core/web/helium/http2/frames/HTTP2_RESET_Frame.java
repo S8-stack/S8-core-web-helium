@@ -1,10 +1,10 @@
 package com.s8.core.web.helium.http2.frames;
 
 import com.s8.core.web.helium.http2.Http2Connection;
+import com.s8.core.web.helium.http2.bytes.BytesBlock;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.streams.HTTP2_StreamState;
-import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
 /**
  * <h1>RST_STREAM</h1>

@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.frames;
 
-import com.s8.core.web.helium.http2.utilities.BytesBlock;
+import com.s8.core.web.helium.http2.bytes.BytesBlock;
 
 /** 
  * <h1>Frame Format</h1>

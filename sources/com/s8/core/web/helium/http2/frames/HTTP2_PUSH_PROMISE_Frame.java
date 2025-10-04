@@ -1,9 +1,9 @@
 package com.s8.core.web.helium.http2.frames;
 
 import com.s8.core.web.helium.http2.Http2Connection;
+import com.s8.core.web.helium.http2.bytes.BytesBlock;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.hpack.HPACK_Data;
-import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
 /**
  * <h1>PUSH_PROMISE</h1>

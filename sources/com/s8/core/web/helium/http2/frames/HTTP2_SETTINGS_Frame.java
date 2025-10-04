@@ -1,9 +1,9 @@
 package com.s8.core.web.helium.http2.frames;
 
 import com.s8.core.web.helium.http2.Http2Connection;
+import com.s8.core.web.helium.http2.bytes.BytesBlock;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
-import com.s8.core.web.helium.http2.utilities.BytesBlock;
 
 /**
  * <h1>SETTINGS</h1>

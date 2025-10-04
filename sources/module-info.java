@@ -37,7 +37,7 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http2.messages;
 	exports com.s8.core.web.helium.http2.settings;
 	exports com.s8.core.web.helium.http2.streams;
-	exports com.s8.core.web.helium.http2.utilities;
+	exports com.s8.core.web.helium.http2.bytes;
 	
 	
 

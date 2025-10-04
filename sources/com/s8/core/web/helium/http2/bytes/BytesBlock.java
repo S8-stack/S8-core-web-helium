@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.utilities;
+package com.s8.core.web.helium.http2.bytes;
 
 import java.nio.ByteBuffer;
 
