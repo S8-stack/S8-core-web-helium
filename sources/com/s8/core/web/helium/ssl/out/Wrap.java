@@ -28,7 +28,7 @@ public class Wrap extends Step {
 			SSLEngineResult result = out.wrap();
 
 	
-			if (result.bytesConsumed() > 0) {
+			if (out.isVerbose && result.bytesConsumed() > 0) {
 				System.out.println("[SSL_Outbound] " + out.getName() + " : begin transfer");
 			}
 

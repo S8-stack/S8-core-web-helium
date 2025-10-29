@@ -79,11 +79,11 @@ public class Http2Connection extends SslConnectionController {
 				config.isHuffmanEncoding, 
 				config.isHPACKVerbose);
 
-		streamMapping = new HTTP2_StreamMapping(this, config.isHTTP2Verbose);
+		streamMapping = new HTTP2_StreamMapping(this, isVerbose);
 		
 		
-		inbound = new Http2Inbound(name, this, config);
-		outbound = new Http2Outbound(name, this, config);
+		inbound = new Http2Inbound(name, this, isVerbose);
+		outbound = new Http2Outbound(name, this, isVerbose);
 		
 		/* cross referencing */
 		inbound.outbound = outbound;
@@ -215,11 +215,10 @@ public class Http2Connection extends SslConnectionController {
 	}
 
 
+	
 	public boolean HTTP2_isVerbose() {
 		return isVerbose;
 	}
-
-
 
 
 	public void resumeSending() {

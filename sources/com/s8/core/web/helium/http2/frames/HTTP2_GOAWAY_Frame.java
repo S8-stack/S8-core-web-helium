@@ -240,11 +240,11 @@ public class HTTP2_GOAWAY_Frame extends HTTP2_Frame {
 
 	@Override
 	public HTTP2_Error onReceived(Http2Connection endpoint) {
+
+		HTTP2_Error receivedError = HTTP2_Error.get(errorCode);
+		String debugInfo = debugData.length>0?new String(debugData):"no-info";
+
 		if(endpoint.HTTP2_isVerbose()) {
-			
-			HTTP2_Error receivedError = HTTP2_Error.get(errorCode);
-			String debugInfo = debugData.length>0?new String(debugData):"no-info";
-			
 			System.out.println("[HTTP2_GOAWAY_Frame] : "+
 					"last stream-id = "+lastStreamIdentifier+
 					", error = "+receivedError+

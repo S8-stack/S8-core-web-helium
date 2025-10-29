@@ -2,7 +2,6 @@ package com.s8.core.web.helium.http2.in;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
@@ -22,10 +21,10 @@ public class Http2Inbound extends SslInboundController {
 
 
 	
-	public Http2Inbound(String name, Http2Connection connection, Http2Configuration configuration) {
+	public Http2Inbound(String name, Http2Connection connection, boolean isVerbose) {
 		super();
 		this.connection = connection;
-		this.HTTP2_isVerbose = configuration.isHTTP2Verbose;
+		this.HTTP2_isVerbose = isVerbose;
 	}
 	
 	
@@ -81,6 +80,7 @@ public class Http2Inbound extends SslInboundController {
 	}
 
 
+	
 	public boolean isVerbose() {
 		return HTTP2_isVerbose;
 	}

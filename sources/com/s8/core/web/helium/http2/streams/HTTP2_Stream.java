@@ -34,7 +34,7 @@ public class HTTP2_Stream {
 
 	private int awaitedDataLength;
 
-	public boolean isVerbose;
+	private boolean isVerbose;
 
 	/**
 	 * Status flag:
@@ -157,7 +157,6 @@ public class HTTP2_Stream {
 
 		/* <headers> */
 
-		boolean isVerbose = endpoint.HTTP2_isVerbose();
 
 		boolean isSending = true;
 

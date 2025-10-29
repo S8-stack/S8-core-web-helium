@@ -44,9 +44,11 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 	}
 
 	@Override
-	public Http2Connection createSslController() {
-		boolean isVerbose = configuration.isHTTP2Verbose;
-		Http2Connection connection = new Http2Connection(name, isVerbose, hpackContext, configuration);
+	public Http2Connection createSslController() { 
+		Http2Connection connection = new Http2Connection(name, 
+				true, /* is server side */
+				hpackContext, 
+				configuration);
 		connection.bind(createHttp2Controller());
 		return connection;
 	}
