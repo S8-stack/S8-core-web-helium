@@ -9,12 +9,14 @@ import com.s8.core.web.helium.ssl.out.SslOutboundController;
  * 
  * @author pc
  */
-public abstract class SslConnectionController {
+public interface SslConnectionController {
 
 
-	public SslConnection sslConnection;
+	
 
 	public abstract void onBound();
+
+	public SslConnection getSslConnection();
 	
 	public abstract SslInboundController getSslInboundController();
 	

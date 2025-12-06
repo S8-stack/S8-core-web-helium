@@ -2,7 +2,7 @@ package com.s8.core.web.helium.ssl.out;
 
 class RunDelegated extends Step {
 
-	public RunDelegated(SslOutbound outbound) {
+	public RunDelegated(StdSslOutbound outbound) {
 		super(outbound);
 	}
 

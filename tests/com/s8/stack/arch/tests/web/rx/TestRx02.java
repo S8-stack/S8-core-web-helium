@@ -5,11 +5,10 @@ import java.io.IOException;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxClient;
+import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.RxServer;
-import com.s8.core.web.helium.rx.in.RxInboundController;
-import com.s8.core.web.helium.rx.out.RxOutboundController;
+import com.s8.core.web.helium.rx.std.StdRxClient;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 
 public class TestRx02 {
 
@@ -26,78 +25,45 @@ public class TestRx02 {
 
 		ng.start();
 
-		RxServer server = new RxServer(webConfig) {
+		StdRxServer server = new StdRxServer(webConfig) {
 
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public RxConnectionController createRxController() {
-				
-				return new RxConnectionHandler_Impl01(
-						new RxInboundController(){
-							
-							@Override
-							public void onRemotelyClosed() throws IOException {
-								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onReceptionFailed(IOException exception) throws IOException {
-								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onReceived(int nBytes) throws IOException {
-								
-								byte[] bytes = rxInbound.readNetworkBuffer();
-								System.out.println("Server > "+new String(bytes));
+			public RxConnectionController createRxController(RxConnection connection) {
+				return new DebugRxConnectionController(connection, 
+						new DebugRxInboundController(connection.getInbound()){
 
-								rxInbound.receive(); // always reading
-							}
-						},
-						new RxOutboundController() {
-							
-							@Override
-							public void onRemotelyClosed() {
-								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onPreSending() throws IOException {
-								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onPostSending(int nBytesWritten) throws IOException {
-								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onFailed(IOException exception) {
-								// TODO Auto-generated method stub
-								
-							}
-						});
-				
-			
+					@Override
+					public void onReceived(int nBytes) throws IOException {
+
+						byte[] bytes = inbound.readNetworkBuffer();
+						System.out.println("Server > "+new String(bytes));
+
+						inbound.receive(); // always reading
+					}
+				},
+						new DebugRxOutboundController(connection.getOutbound()) {
+
+					@Override
+					public void onPreSending() throws IOException {
+
+					}
+				});
 			}
 		};
 
-	HeWebConfiguration clientConfig = new HeWebConfiguration();
 
-	clientConfig.port=1336;
-	clientConfig.host="localhost";
-	
-	
-	
+		HeWebConfiguration clientConfig = new HeWebConfiguration();
 
-	
-	RxClient client = new RxClient(clientConfig) {
+		clientConfig.port=1336;
+		clientConfig.host="localhost";
+
+
+
+
+
+		StdRxClient client = new StdRxClient(clientConfig) {
 
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
@@ -105,44 +71,24 @@ public class TestRx02 {
 
 
 			@Override
-			public RxConnectionController createRxController() {
-				return new RxConnectionHandler_Impl01(
-						new RxInboundController() {
-							
-							@Override
-							public void onRemotelyClosed() throws IOException {
-							}
-							
-							@Override
-							public void onReceptionFailed(IOException exception) throws IOException {
-							}
-							
-							@Override
-							public void onReceived(int nBytes) throws IOException {
-							}
-						},
-						new RxOutboundController() {
-							
-							@Override
-							public void onRemotelyClosed() {
-							}
-							
-							@Override
-							public void onPreSending() throws IOException {
-								rxOutbound.writeNetworkBuffer(bytes);
-								send();
-							}
-							
-							@Override
-							public void onPostSending(int nBytesWritten) throws IOException {
-							}
-							
-							@Override
-							public void onFailed(IOException exception) {
-							}
-						});
+			public RxConnectionController createRxController(RxConnection connection) {
 
+
+				return new DebugRxConnectionController(connection, 
+						new DebugRxInboundController(connection.getInbound()) {
+					public @Override void onReceived(int nBytes) throws IOException { }
+
+				},
+						new DebugRxOutboundController(connection.getOutbound()) {
+					public @Override void onRemotelyClosed() { /* ... */ }
+
+					public @Override void onPreSending() throws IOException {
+						outbound.writeNetworkBuffer(bytes);
+						connection.send();
+					}
+				});
 			}
+
 
 			@Override
 			public void stop() {
@@ -158,9 +104,9 @@ public class TestRx02 {
 
 		Thread.sleep(2000);
 		client.send();
-		
-		
 
-}
+
+
+	}
 
 }

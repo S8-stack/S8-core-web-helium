@@ -5,7 +5,7 @@ import javax.net.ssl.SSLException;
 
 public class Wrap extends Step {
 
-	public Wrap(SslOutbound outbound) {
+	public Wrap(StdSslOutbound outbound) {
 		super(outbound);
 	}
 

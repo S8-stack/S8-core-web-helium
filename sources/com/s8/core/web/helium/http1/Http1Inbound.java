@@ -4,7 +4,7 @@ import java.io.IOException;
 
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
-import com.s8.core.web.helium.rx.in.RxInboundController;
+import com.s8.core.web.helium.rx.RxInboundController;
 
 public class Http1Inbound extends RxInboundController {
 

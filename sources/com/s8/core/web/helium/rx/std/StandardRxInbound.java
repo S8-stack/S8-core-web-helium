@@ -1,15 +1,12 @@
-package com.s8.core.web.helium.rx.in;
+package com.s8.core.web.helium.rx.std;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
-import javax.net.ssl.SSLException;
-import javax.net.ssl.SSLSession;
-
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.Need;
-import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxInbound;
+import com.s8.core.web.helium.rx.RxInboundController;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
@@ -27,9 +24,9 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class RxInbound {
-
-	public final RxConnection connection;
+public class StandardRxInbound implements RxInbound {
+	
+	public final StdRxConnection connection;
 
 	public final String name;
 
@@ -45,22 +42,17 @@ public class RxInbound {
 	 */
 	private ByteBuffer networkBuffer;
 
-	/**
-	 * Settings
-	 */
-	public int initialBufferCapacity;
 	
 	boolean isVerbose;
 
 	private RxInboundController controller;
 
-	public RxInbound(RxConnection connection, String name, int initialBufferCapacity, boolean isVerbose) {
+	public StandardRxInbound(StdRxConnection connection, String name, boolean isVerbose) {
 		super();
 
 		this.connection = connection;
 		this.name = name + ".inbound";
 
-		this.initialBufferCapacity = initialBufferCapacity;
 		this.isVerbose = isVerbose;
 
 	}
@@ -69,7 +61,7 @@ public class RxInbound {
 	public void bind(RxInboundController handler) {
 		/* link handler */
 		this.controller = handler;
-		handler.rxInbound = this;
+		//handler.rxInbound = this;
 	}
 	
 	
@@ -77,6 +69,8 @@ public class RxInbound {
 		
 		/** bind to connection */
 		this.socketChannel = connection.getSocketChannel();
+		
+		int initialBufferCapacity = controller.getInitialBufferCapacity();
 
 		synchronized (bufferLock) {
 			// set buffer so that first compact left it ready for writing
@@ -87,19 +81,8 @@ public class RxInbound {
 		
 	}
 
-	/**
-	 * 
-	 * 
-	 * Compares <code>sessionProposedCapacity<code> with buffer's capacity. If
-	 * buffer's capacity is smaller, returns a buffer with the proposed capacity. If
-	 * it's equal or larger, returns a buffer with capacity twice the size of the
-	 * initial one.
-	 *
-	 * @param buffer                  - the buffer to be enlarged.
-	 * @param sessionProposedCapacity - the minimum size of the new buffer, proposed
-	 *                                by {@link SSLSession}.
-	 * @return A new buffer with a larger capacity.
-	 */
+	
+	@Override
 	public void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
 		synchronized (bufferLock) {
 			/* allocate new buffer */
@@ -123,6 +106,7 @@ public class RxInbound {
 	 * 
 	 * @throws IOException
 	 */
+	@Override
 	public void receive() {
 		connection.receive();
 	}
@@ -190,13 +174,7 @@ public class RxInbound {
 
 	
 
-	/**
-	 * 
-	 * @param engine
-	 * @param applicationBuffer
-	 * @return
-	 * @throws SSLException
-	 */
+	@Override
 	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E {
 		synchronized (bufferLock) { return func.apply(networkBuffer); }
 	}
@@ -220,6 +198,7 @@ public class RxInbound {
 	/**
 	 * read bytes from network buffer
 	 */
+	@Override
 	public byte[] readNetworkBuffer() {
 		byte[] bytes = null;
 		synchronized (bufferLock) {
@@ -230,6 +209,7 @@ public class RxInbound {
 		return bytes;
 	}
 
+	@Override
 	public boolean hasRemaingNetworkBytes() {
 		synchronized (bufferLock) {
 			return networkBuffer.hasRemaining();
@@ -238,19 +218,21 @@ public class RxInbound {
 
 	
 
-	
+	@Override
 	public HeByteBufferInfo getNetworkBufferInfo() {
 		synchronized (bufferLock) {
 			return new HeByteBufferInfo(networkBuffer);
 		}
 	}
 	
+	@Override
 	public String composeBufferInfo() {
 		synchronized (bufferLock) {
 			return HeUtilities.printInfo(networkBuffer);
 		}
 	}
 
+	@Override
 	public byte[] purgeNetworkBytes() {
 		synchronized (bufferLock) {
 			int nBytes = networkBuffer.limit();
@@ -260,7 +242,11 @@ public class RxInbound {
 			return bytes;
 		}
 	}
-	
-	
+
+
+	@Override
+	public String getName() {
+		return name;
+	}
 	
 }

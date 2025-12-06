@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx;
+package com.s8.core.web.helium.rx.std;
 
 import com.s8.core.arch.silicon.watch.WatchSiTask;
 
@@ -14,9 +14,9 @@ public class SelectKeysTask implements WatchSiTask {
 	/**
 	 * 
 	 */
-	private final RxServer server;
+	private final StdRxServer server;
 	
-	public SelectKeysTask(RxServer server) {
+	public SelectKeysTask(StdRxServer server) {
 		this.server = server;
 	}
 	

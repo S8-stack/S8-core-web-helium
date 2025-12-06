@@ -1,15 +1,14 @@
-package com.s8.core.web.helium.rx.out;
+package com.s8.core.web.helium.rx.std;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
 import javax.net.ssl.SSLException;
-import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.Need;
-import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxOutbound;
+import com.s8.core.web.helium.rx.RxOutboundController;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
@@ -27,9 +26,9 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class RxOutbound {
+public class StandardRxOutbound implements RxOutbound {
 
-	final RxConnection connection;
+	final StdRxConnection connection;
 
 	private final Object bufferLock = new Object();
 
@@ -47,54 +46,42 @@ public class RxOutbound {
 	 */
 	private ByteBuffer networkBuffer;
 
-	
-	public int initialBufferCapacity;
+
 	final boolean isVerbose;
 
-	public RxOutbound(RxConnection connection, String name, int initialBufferCapacity,
-			boolean isVerbose) {
+	public StandardRxOutbound(StdRxConnection connection, String name, boolean isVerbose) {
 		super();
 
 		this.connection = connection;
 		this.name = name + ".outbound";
 
-		this.initialBufferCapacity = initialBufferCapacity;
 		this.isVerbose = isVerbose;
 	}
-	
-	
+
+
 	public void bind(RxOutboundController handler) {
 		/* bind to handler */
 		this.controller = handler;
-		handler.rxOutbound = this;
+		//handler.rxOutbound = this;
 	}
-	
-	
+
+
 	public void initialize() {
-		
+
 		/* bind to connection */
 		this.socketChannel = connection.getSocketChannel();
-		
+
+		int initialBufferCapacity = controller.getInitialBufferCapacity();
 
 		/* allocate buffer */
 		synchronized (bufferLock) {
 			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
 		}
-		
-	}
-	
 
-	/**
-	 * Compares <code>sessionProposedCapacity<code> with buffer's capacity. If
-	 * buffer's capacity is smaller, returns a buffer with the proposed capacity. If
-	 * it's equal or larger, returns a buffer with capacity twice the size of the
-	 * initial one.
-	 *
-	 * @param buffer                  - the buffer to be enlarged.
-	 * @param sessionProposedCapacity - the minimum size of the new buffer, proposed
-	 *                                by {@link SSLSession}.
-	 * @return A new buffer with a larger capacity.
-	 */
+	}
+
+
+	@Override
 	public void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
 
 		synchronized (bufferLock) {
@@ -183,6 +170,7 @@ public class RxOutbound {
 	/**
 	 * Thread safe
 	 */
+	@Override
 	public void send() {
 		connection.send();
 	}
@@ -194,11 +182,13 @@ public class RxOutbound {
 	 * @return
 	 * @throws SSLException
 	 */
+	@Override
 	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E {
 		synchronized (bufferLock) { return func.apply(networkBuffer); }
 	}
-	
 
+
+	@Override
 	public void writeNetworkBuffer(byte[] bytes) {
 		synchronized (bufferLock) {
 			int n = Math.min(networkBuffer.remaining(), bytes.length);
@@ -206,34 +196,45 @@ public class RxOutbound {
 		}
 	}
 
+	@Override
 	public HeByteBufferInfo getNetworkBufferInfo() {
 		synchronized (bufferLock) {
 			return new HeByteBufferInfo(networkBuffer);
 		}
 	}
-	
+
+	@Override
 	public int getNetworkBufferPosition() {
 		synchronized (bufferLock) { return networkBuffer.position(); }
 	}
 
+	@Override
 	public String composeBufferInfo() {
 		synchronized (bufferLock) {
 			return HeUtilities.printInfo(networkBuffer);
 		}
 	}
-	
 
+
+	@Override
 	public void flush() {
-		// if there is actually new bytes, send them
-		if(networkBuffer.position()>0) {
+		synchronized (bufferLock) {
+			if(networkBuffer.position()>0) {
 
 
-			/*
-			 *  stop this process here (trigger sending)
-			 * setup callback as this to continue on this mode asynchronously
-			 */
-			send();
-		}
+				/*
+				 *  stop this process here (trigger sending)
+				 * setup callback as this to continue on this mode asynchronously
+				 */
+				send();
+			}
+		}		
+	}
+
+
+	@Override
+	public String getName() {
+		return name;
 	}
 
 }

@@ -4,7 +4,7 @@ import javax.net.ssl.SSLException;
 
 public class Close extends Step {
 
-	public Close(SslInbound inbound) {
+	public Close(StdSslInbound inbound) {
 		super(inbound);
 	}
 

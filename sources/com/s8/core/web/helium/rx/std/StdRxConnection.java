@@ -1,0 +1,426 @@
+package com.s8.core.web.helium.rx.std;
+
+import java.io.IOException;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.SocketChannel;
+
+import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxConnectionConfiguration;
+import com.s8.core.web.helium.rx.RxConnectionController;
+import com.s8.core.web.helium.rx.RxEndpoint;
+import com.s8.core.web.helium.rx.RxInbound;
+import com.s8.core.web.helium.rx.RxOutbound;
+import com.s8.core.web.helium.rx.RxSocketConfiguration;
+
+/**
+ * 
+ * @author pc
+ *
+ */
+public class StdRxConnection implements RxConnection {
+	
+	
+	public enum State {
+		NOT_INITIATED, WAITING_FOR_CONNECTION_COMPLETION, CONNECTED, CLOSING, CLOSED;
+	}
+	
+
+	public final RxEndpoint endpoint;
+
+
+	/**
+	 * selection key
+	 */
+	private final SelectionKey selectionKey;
+
+
+	/**
+	 * the encapsulated channel
+	 */
+	private final SocketChannel socketChannel;
+
+
+	/**
+	 * lock for needs
+	 */
+	private final Object needLock = new Object();
+
+
+	private int need = 0;
+
+
+	/**
+	 * the key interests operations cache.
+	 */
+	int observerFilter;
+
+
+	/**
+	 * the current state of connection
+	 */
+	State state;
+
+
+	// private AtomicBoolean isConnectingRequested;
+
+	/**
+	 * request closing at the next update
+	 */
+	// private AtomicBoolean isClosingRequested;
+
+	/**
+	 * Rx layer verbosity
+	 */
+	private boolean rxIsLayerVerbose;
+
+	private RxConnectionConfiguration config;
+	
+	final StandardRxInbound inbound;
+
+	final StandardRxOutbound outbound;
+
+
+	private RxConnectionController controller;
+
+	/**
+	 * 
+	 * @param id
+	 * @param socketChannel
+	 * @throws IOException 
+	 */
+	public StdRxConnection(RxEndpoint endpoint, String name, SelectionKey selectionKey, SocketChannel socketChannel, RxConnectionConfiguration config) throws IOException {
+		super();
+		
+		this.endpoint = endpoint;
+		
+		this.socketChannel = socketChannel;
+		this.selectionKey = selectionKey;
+
+		this.config = config.clone();
+		
+		addNeed(Need.RECEIVE);
+
+		boolean isVerbose = config.isVerbose;
+		
+		
+		/* create inbound and link it with its handler */
+		inbound = new StandardRxInbound(this, name, isVerbose);
+		
+		
+		/* create outbound and link it with its handler */
+		outbound = new StandardRxOutbound(this, name, isVerbose);
+	
+	}
+
+
+
+	public void bind(RxConnectionController controller) {
+		inbound.bind(controller.getRxInboundController());
+		outbound.bind(controller.getRxOutboundController());
+		this.controller = controller;
+	}
+
+	
+	public void initialize() throws IOException {
+		
+		/** Initialize controller first to allow settings override */
+		controller.initialize();
+		
+
+		rxInitialize();
+		
+		/* initialize inbound */
+		inbound.initialize();
+		
+
+		/* initialize outbound */
+		outbound.initialize();
+		
+	}
+
+	
+	
+	/**
+	 * Must be called right after connection creation
+	 * 
+	 * @throws IOException
+	 */
+	private void rxInitialize() throws IOException {
+
+		this.rxIsLayerVerbose = config.isVerbose;
+		if (rxIsLayerVerbose) {
+			System.out.println("[RxWebEnpoint] endpoint has just been created");
+		}
+
+		// configure socket
+		RxSocketConfiguration socketConfiguration = config.socketConfiguration;
+		if (socketConfiguration != null) {
+			socketConfiguration.setup(socketChannel.socket(), rxIsLayerVerbose);
+		}
+
+		if (rxIsLayerVerbose) {
+			RxSocketConfiguration.read(socketChannel.socket());
+		}
+
+		state = socketChannel.isConnected() ? State.CONNECTED : State.NOT_INITIATED;		
+	}
+
+
+	
+
+	/**
+	 * connect
+	 */
+	public void connect() {
+
+		// update status
+		state = State.WAITING_FOR_CONNECTION_COMPLETION;
+
+		// notify selector
+		endpoint.keySelectorWakeup();
+	}
+
+	/**
+	 * @throws IOException 
+	 */
+	@Override
+	public void receive() {
+
+		/* <DEBUG> 
+
+		System.out.println(">>Receive asked (previously: "+need+")");
+		if(need==Need.SHUT_DOWN) {
+			throw new RuntimeException("Cannot ask for sending once shut down has been requested");
+		}
+		</DEBUG> */
+
+		// update flag
+		addNeed(Need.RECEIVE);
+
+		// notify selector
+		endpoint.keySelectorWakeup();
+	}
+
+
+	@Override
+	public void send() {
+		/* <DEBUG> 
+		System.out.println(">>Send asked (previously: "+need+")");
+		if(need==Need.SHUT_DOWN) {
+			throw new RuntimeException("Cannot ask for sending once shut down has been requested");
+		}
+	 	</DEBUG> */
+
+		// update flag
+		addNeed(Need.SEND);
+
+		// notify selector
+		endpoint.keySelectorWakeup();
+
+	}
+
+	//public abstract void close();
+
+	public void addNeed(int code) {
+		synchronized (needLock) { need |= code; }
+	}
+
+	public void clearNeed(int code) {
+		synchronized (needLock) { need &= ~code; }
+	}
+
+	public boolean hasNeed(int code) {
+		synchronized (needLock) { return (need & code) == code; }
+	}
+
+
+	/**
+	 * The underlying socket channel
+	 * 
+	 * @return
+	 */
+	public SocketChannel getSocketChannel() {
+		return socketChannel;
+	}
+
+	public void wakeup() {
+		endpoint.keySelectorWakeup();
+	}
+
+
+
+
+	/* <connection-processing> */
+
+	/**
+	 * /!\ ENDPOINT OPERATED, for thread safety reasons
+	 * 
+	 * MUST only be called by the endpoint
+	 * Update interest set
+	 */
+	void updateInterestOps() {
+
+
+		if(socketChannel.isOpen()) {
+
+			int ops = 0;
+			switch(state) {
+
+			case WAITING_FOR_CONNECTION_COMPLETION:
+
+				/* <update-observed> */
+				ops |= SelectionKey.OP_CONNECT;
+
+				break;
+
+			case CONNECTED :
+
+				if(hasNeed(Need.RECEIVE)) { ops |= SelectionKey.OP_READ; }
+
+				if(hasNeed(Need.SEND)) { ops |= SelectionKey.OP_WRITE; }
+
+				break;
+
+			case NOT_INITIATED:
+			case CLOSING :
+			case CLOSED : 
+				// no interest ops
+				break;
+			}
+
+			// if filter has been updated
+			if (ops != observerFilter) {
+
+				// update cache
+				observerFilter = ops;
+
+				// update key
+				selectionKey.interestOps(observerFilter);
+			}
+			/* </update-observed> */
+
+		}
+		else {
+
+			/*
+			 * No reason to observe anything else now
+			 */
+			selectionKey.interestOps(0);
+
+			/*
+			 * Initiate closing sequence
+			 */
+			state = State.CLOSING;
+		}
+	}
+
+
+	/**
+	 * exploit ready set
+	 */
+	void processReadyOps() {
+		try {
+			// Duplicate security line
+			if(selectionKey.isValid()) {
+
+				switch(state) {
+
+				case NOT_INITIATED : // idle, do nothing
+					break;
+
+				case WAITING_FOR_CONNECTION_COMPLETION :
+
+
+					// filter OP_CONNECT
+					if (selectionKey.isConnectable() && socketChannel.isConnectionPending()) {
+
+						// try to finish connection
+						boolean isNowConnected = socketChannel.finishConnect();
+
+						// stop requesting connection if now connected, continue otherwise
+						if(isNowConnected) { state = State.CONNECTED; }
+					}
+					break;
+
+				case CONNECTED :
+
+					// filter OP_READ
+					if (selectionKey.isReadable()) { inbound.read(); }
+
+					// filter OP_WRITE
+					if (selectionKey.isWritable()) { outbound.write(); }
+
+					break;
+
+				case CLOSING: handleClosing();
+					break;
+
+				case CLOSED:
+					// idle, nothing to do
+					break;
+				}
+			}
+		}
+		catch (IOException exception) {
+
+			// try to re-launch, so don't stop
+			//
+			if(rxIsLayerVerbose) {
+				System.out.println("[RxConnection]: connection push has encountered an error: "+exception.getMessage());
+				System.out.println("[RxConnection]: SKIPPED and continued");	
+			}
+
+			// close connection
+			rx_initiateClosing();
+		}
+
+
+		/**
+		 * If a shut down has been initiated, then close
+		 */
+		if(hasNeed(Need.SHUT_DOWN)) { rx_initiateClosing(); }
+	}
+
+	// public abstract void RX_onClosed();
+
+
+	private void handleClosing() {
+		// close underlying channel
+		try {
+			socketChannel.close();	
+		}
+		catch (IOException exception) {
+			exception.printStackTrace();
+		}
+
+		// Requests that the registration of this key's channel with its selector be cancelled.
+		selectionKey.cancel();
+		
+		state = State.CLOSED;
+	}
+
+	
+	@Override
+	public void rx_initiateClosing() {
+		state = State.CLOSING;
+	}
+
+
+
+	@Override
+	public RxInbound getInbound() {
+		return inbound;
+	}
+	
+
+	@Override
+	public RxOutbound getOutbound() {
+		return outbound;
+	}
+
+
+	/* </connection-processing> */
+
+
+
+}

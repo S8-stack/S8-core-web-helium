@@ -1,25 +1,27 @@
-package com.s8.core.web.helium.rx.in;
+package com.s8.core.web.helium.rx;
 
 import java.io.IOException;
 
 /**
  * 
  */
-public abstract class RxInboundController {
+public interface RxInboundController {
 
 
+	
 	/**
-	 * MUST be left in READ mode.
+	 * the underlying
+	 * @return
 	 */
-	public RxInbound rxInbound;
+	public RxInbound getInbound();
 	
 	
 	
-	public RxInboundController() {
-		super();
-	}
-	
-	
+	/**
+	 * 
+	 * @return initial buffer capacity
+	 */
+	public int getInitialBufferCapacity();
 
 	
 

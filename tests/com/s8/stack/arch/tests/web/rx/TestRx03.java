@@ -7,11 +7,10 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxClient;
+import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.RxServer;
-import com.s8.core.web.helium.rx.in.RxInboundController;
-import com.s8.core.web.helium.rx.out.RxOutboundController;
+import com.s8.core.web.helium.rx.std.StdRxClient;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 
 public class TestRx03 {
 
@@ -25,7 +24,7 @@ public class TestRx03 {
 		HeWebConfiguration serverConfig = new HeWebConfiguration();
 		serverConfig.port = 1336;
 
-		RxServer server = new RxServer(serverConfig) {
+		StdRxServer server = new StdRxServer(serverConfig) {
 
 			@Override
 			public SiliconEngine getSiliconEngine() {
@@ -33,58 +32,33 @@ public class TestRx03 {
 			}
 
 			@Override
-			public RxConnectionController createRxController() {
+			public RxConnectionController createRxController(RxConnection connection) {
 
-				return new RxConnectionHandler_Impl01(
-						new RxInboundController() {
-					
-					@Override
-					public void onRemotelyClosed() throws IOException {
-						// TODO Auto-generated method stub
-						
-					}
-					
-					@Override
-					public void onReceptionFailed(IOException exception) throws IOException {
-						// TODO Auto-generated method stub
-						
-					}
-					
-					@Override
-					public void onReceived(int nBytes) {
-						byte[] bytes = rxInbound.readNetworkBuffer();
-						System.out.println("Server > "+new String(bytes));
-						rxInbound.receive(); // always reading
-					}
-				},
-						new RxOutboundController() {
-							
+				return new DebugRxConnectionController(
+						connection,
+
+						new DebugRxInboundController(connection.getInbound()) {
+
 							@Override
-							public void onRemotelyClosed() {
-								// TODO Auto-generated method stub
-								
+							public void onReceived(int nBytes) {
+								byte[] bytes = inbound.readNetworkBuffer();
+								System.out.println("Server > "+new String(bytes));
+								inbound.receive(); // always reading
 							}
-							
+						},
+						new DebugRxOutboundController(connection.getOutbound()) {
+
 							@Override
 							public void onPreSending() throws IOException {
 								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onPostSending(int nBytesWritten) throws IOException {
-								// TODO Auto-generated method stub
-								
-							}
-							
-							@Override
-							public void onFailed(IOException exception) {
-								// TODO Auto-generated method stub
-								
+
 							}
 						});
-				};
+
+			}
 		};
+
+
 		server.start();
 
 
@@ -96,12 +70,12 @@ public class TestRx03 {
 		client.start();
 		while(true) {
 			Thread.sleep(500);
-			client.fire();
+			client.fireDemoBytes();
 		}
 	}
 
 
-	private static class TestClient extends RxClient {
+	private static class TestClient extends StdRxClient {
 
 		private final SiliconEngine ng;
 
@@ -117,14 +91,14 @@ public class TestRx03 {
 			queue = new ConcurrentLinkedQueue<byte[]>();
 		}
 
-		public void fire() {
+		public void fireDemoBytes() {
 			byte[] bytes = "Hi this is the client speaking now!!!zeoinzoicnpioz".getBytes();
 			queue.add(bytes);
 			send();
 		}
 
 
-		private void pull() {
+		private void pullDemoBytes() {
 			bytes = queue.poll();
 			index = 0;
 		}
@@ -133,66 +107,39 @@ public class TestRx03 {
 		public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 		@Override
-		public RxConnectionController createRxController() {
-			return new RxConnectionHandler_Impl01(new RxInboundController() {
-				
-				@Override
-				public void onRemotelyClosed() throws IOException {
-					// TODO Auto-generated method stub
-					
-				}
-				
-				@Override
-				public void onReceptionFailed(IOException exception) throws IOException {
-					// TODO Auto-generated method stub
-					
-				}
-				
-				@Override
-				public void onReceived(int nBytes) throws IOException {
-					// TODO Auto-generated method stub
-					
-				}
+		public RxConnectionController createRxController(RxConnection connection) {
+			return new DebugRxConnectionController(
+					connection,
+					new DebugRxInboundController(connection.getInbound()) {
 
-			},
-			new RxOutboundController() {
-				
-				@Override
-				public void onRemotelyClosed() {
-					
-				}
-				
-				@Override
-				public void onPreSending() {
-					if(bytes==null) {
-						pull();
-					}
+						@Override
+						public void onReceived(int nBytes) throws IOException {
+							// TODO Auto-generated method stub
 
-					if(bytes!=null) {
-						
-						rxOutbound.writeNetworkBuffer(bytes);
-						if(index==bytes.length) {
-							pull();
 						}
-						
-						send(); // keep writing until all bytes written
-					}
-				}
-				
-				@Override
-				public void onPostSending(int nBytesWritten) throws IOException {
-					// TODO Auto-generated method stub
-					
-				}
-				
-				@Override
-				public void onFailed(IOException exception) {
-					// TODO Auto-generated method stub
-					
-				}
-			});
-			
+					},
+					new DebugRxOutboundController(connection.getOutbound()) {
+
+						@Override
+						public void onPreSending() {
+							if(bytes==null) {
+								pullDemoBytes();
+							}
+
+							if(bytes!=null) {
+
+								outbound.writeNetworkBuffer(bytes);
+								if(index==bytes.length) {
+									pullDemoBytes();
+								}
+
+								send(); // keep writing until all bytes written
+							}
+						}
+					});
+
 		}
+
 
 		@Override
 		public void stop() throws Exception {

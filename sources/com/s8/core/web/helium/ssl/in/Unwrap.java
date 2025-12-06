@@ -6,7 +6,7 @@ import javax.net.ssl.SSLException;
 class Unwrap extends Step {
 
 
-	public Unwrap(SslInbound inbound) {
+	public Unwrap(StdSslInbound inbound) {
 		super(inbound);
 	}
 

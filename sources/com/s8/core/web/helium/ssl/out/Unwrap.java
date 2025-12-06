@@ -2,7 +2,7 @@ package com.s8.core.web.helium.ssl.out;
 
 public class Unwrap extends Step {
 
-	public Unwrap(SslOutbound outbound) {
+	public Unwrap(StdSslOutbound outbound) {
 		super(outbound);
 	}
 

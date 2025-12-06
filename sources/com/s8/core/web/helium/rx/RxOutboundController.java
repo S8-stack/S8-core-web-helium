@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx.out;
+package com.s8.core.web.helium.rx;
 
 import java.io.IOException;
 
@@ -16,18 +16,14 @@ import java.io.IOException;
  * @author pc
  *
  */
-public abstract class RxOutboundController {
+public interface RxOutboundController {
 
 
-	public RxOutbound rxOutbound;
 	
-	
-	public RxOutboundController() {
-		super();
-	}
+	public RxOutbound getOutbound();
 	
 
-	
+	public int getInitialBufferCapacity();
 	
 
 	/**
@@ -86,6 +82,8 @@ public abstract class RxOutboundController {
 	 * @throws IOException 
 	 */
 	public abstract void onFailed(IOException exception);
+
+
 
 	
 

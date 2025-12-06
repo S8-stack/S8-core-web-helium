@@ -12,9 +12,11 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.in.RxInboundController;
-import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.out.SslOutbound;
+import com.s8.core.web.helium.rx.RxInbound;
+import com.s8.core.web.helium.rx.RxInboundController;
+import com.s8.core.web.helium.ssl.SslInbound;
+import com.s8.core.web.helium.ssl.out.StdSslOutbound;
+import com.s8.core.web.helium.ssl.std.StandardSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -23,7 +25,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class SslInbound extends RxInboundController {
+public class StdSslInbound implements RxInboundController, SslInbound {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -33,7 +35,9 @@ public class SslInbound extends RxInboundController {
 
 	// private RxInbound base;
 
-	final SslConnection sslConnection;
+	final StandardSslConnection sslConnection;
+	
+	final RxInbound rxInbound;
 
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
@@ -41,7 +45,7 @@ public class SslInbound extends RxInboundController {
 	 */
 	SSLEngine engine;
 
-	public SslOutbound sslOutbound;
+	public StdSslOutbound sslOutbound;
 
 	/**
 	 * Mostly left in READ mode
@@ -78,9 +82,10 @@ public class SslInbound extends RxInboundController {
 	 * @param isVerbose
 	 * @param ctrl
 	 */
-	public SslInbound(SslConnection connection, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+	public StdSslInbound(StandardSslConnection connection, RxInbound inbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super();
 		this.sslConnection = connection;
+		this.rxInbound = inbound;
 		this.engine = connection.engine;
 
 		this.networkBufferSize = networkBufferSize;
@@ -90,7 +95,13 @@ public class SslInbound extends RxInboundController {
 
 	public void bind(SslInboundController handler) {
 		this.controller = handler;
-		handler.inbound = this;
+		//handler.inbound = this;
+	}
+	
+
+	@Override
+	public int getInitialBufferCapacity() {
+		return networkBufferSize;
 	}
 	
 	
@@ -111,14 +122,11 @@ public class SslInbound extends RxInboundController {
 			/* </buffer> */
 
 		}
-		
-		/* change settings for rx layer */
-		rxInbound.initialBufferCapacity = networkBufferSize;
 	}
 
 	
 	public String getName() {
-		return rxInbound.name;
+		return rxInbound.getName();
 	}
 
 	@Override
@@ -404,6 +412,13 @@ public class SslInbound extends RxInboundController {
 	public void receive() {
 		steps.add(new Receive(this));
 	}
+
+	@Override
+	public RxInbound getInbound() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
 
 	/* </utilities> */
 }

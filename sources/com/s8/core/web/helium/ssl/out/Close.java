@@ -10,7 +10,7 @@ import javax.net.ssl.SSLEngineResult.Status;
  */
 class Close extends Step {
 
-	public Close(SslOutbound outbound) {
+	public Close(StdSslOutbound outbound) {
 		super(outbound);
 	}
 

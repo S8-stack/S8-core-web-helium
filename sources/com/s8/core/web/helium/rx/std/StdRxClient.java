@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.rx;
+package com.s8.core.web.helium.rx.std;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -10,10 +10,15 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.RxConfiguration;
+import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxConnectionConfiguration;
+import com.s8.core.web.helium.rx.RxConnectionController;
+import com.s8.core.web.helium.rx.RxEndpoint;
 
-public abstract class RxClient implements RxEndpoint {
+public abstract class StdRxClient implements RxEndpoint {
 
-	private RxConnection connection;
+	private StdRxConnection connection;
 
 	private Selector selector;
 
@@ -27,7 +32,7 @@ public abstract class RxClient implements RxEndpoint {
 
 	private AtomicBoolean isRunning;
 
-	public RxClient(HeWebConfiguration configuration) {
+	public StdRxClient(HeWebConfiguration configuration) {
 		super();
 		// setup
 		this.name = configuration.name;
@@ -58,7 +63,7 @@ public abstract class RxClient implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionController createRxController();
+	public abstract RxConnectionController createRxController(RxConnection connection);
 	
 	
 
@@ -82,8 +87,8 @@ public abstract class RxClient implements RxEndpoint {
 		SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 		/* create connection */
-		connection = new RxConnection(this, name, selectionKey, socketChannel, connectionConfig);
-		connection.bind(createRxController());
+		connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);
+		connection.bind(createRxController(connection));
 		connection.initialize();
 
 		if (!isEstablished) {
@@ -93,7 +98,7 @@ public abstract class RxClient implements RxEndpoint {
 		Thread thread = new Thread(new Runnable() {
 			@Override
 			public void run() {
-				RxClient.this.run();
+				StdRxClient.this.run();
 			}
 		});
 		thread.start();

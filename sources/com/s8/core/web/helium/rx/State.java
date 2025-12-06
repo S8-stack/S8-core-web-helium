@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.rx;
 
+import com.s8.core.web.helium.rx.std.StdRxConnection;
+
 /**
  * 
  * @author pierreconvert
@@ -8,11 +10,11 @@ package com.s8.core.web.helium.rx;
 abstract class State {
 
 
-	RxConnection connection;
+	StdRxConnection connection;
 	
 	public int ops;
 
-	public State(RxConnection connection) {
+	public State(StdRxConnection connection) {
 		super();
 		this.connection = connection;
 	}

@@ -6,9 +6,9 @@ package com.s8.core.web.helium.ssl.in;
  */
 abstract class Step {
 
-	public final SslInbound in;
+	public final StdSslInbound in;
 	
-	public Step(SslInbound inbound) {
+	public Step(StdSslInbound inbound) {
 		super();
 		this.in = inbound;
 	}

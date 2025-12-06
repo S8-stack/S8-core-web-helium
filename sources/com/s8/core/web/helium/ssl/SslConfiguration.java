@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import com.s8.base.io.xml.annotations.XML_SetElement;
 import com.s8.base.io.xml.annotations.XML_Type;
 import com.s8.base.io.xml.codebase.XML_Codebase;
+import com.s8.core.web.helium.ssl.std.StandardSslConnection;
 
 
 /**
@@ -20,7 +21,7 @@ public class SslConfiguration {
 	
 	public boolean isVerbose = false;
 
-	public int ssl_maxPacketSize = SslConnection.TARGET_PACKET_SIZE;
+	public int ssl_maxPacketSize = StandardSslConnection.TARGET_PACKET_SIZE;
 	
 	private String keystorePathname;
 

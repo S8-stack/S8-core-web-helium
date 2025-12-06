@@ -2,7 +2,7 @@ package com.s8.core.web.helium.ssl.out;
 
 public class Send extends Step {
 
-	public Send(SslOutbound outbound) {
+	public Send(StdSslOutbound outbound) {
 		super(outbound);
 	}
 

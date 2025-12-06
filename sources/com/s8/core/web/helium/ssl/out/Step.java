@@ -6,9 +6,9 @@ package com.s8.core.web.helium.ssl.out;
  */
 abstract class Step {
 
-	public final SslOutbound out;
+	public final StdSslOutbound out;
 	
-	public Step(SslOutbound outbound) {
+	public Step(StdSslOutbound outbound) {
 		super();
 		this.out = outbound;
 	}

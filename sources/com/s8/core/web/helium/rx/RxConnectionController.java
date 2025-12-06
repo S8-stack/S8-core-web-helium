@@ -1,19 +1,21 @@
 package com.s8.core.web.helium.rx;
 
-import com.s8.core.web.helium.rx.in.RxInboundController;
-import com.s8.core.web.helium.rx.out.RxOutboundController;
-
-public abstract class RxConnectionController {
+/**
+ * 
+ */
+public interface RxConnectionController {
 	
 
-	public RxConnection rxConnection;
 
 	
-	protected abstract void initialize();
+	public abstract void initialize();
 	
-	public abstract RxInboundController getRxInboundController();
+
+	public RxConnection getRxConnection();
 	
-	public abstract RxOutboundController getRxOutboundController();
+	public RxInboundController getRxInboundController();
+	
+	public RxOutboundController getRxOutboundController();
 
 	
 	

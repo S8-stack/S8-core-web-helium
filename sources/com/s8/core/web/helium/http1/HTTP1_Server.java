@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxServer;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 
 
 /**
@@ -9,7 +9,7 @@ import com.s8.core.web.helium.rx.RxServer;
  * @author pierreconvert
  *
  */
-public abstract class HTTP1_Server extends RxServer implements HTTP1_Endpoint {
+public abstract class HTTP1_Server extends StdRxServer implements HTTP1_Endpoint {
 
 	
 	private Http1Configuration configuration;

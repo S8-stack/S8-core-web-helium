@@ -2,8 +2,8 @@ package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.in.RxInboundController;
-import com.s8.core.web.helium.rx.out.RxOutboundController;
+import com.s8.core.web.helium.rx.RxInboundController;
+import com.s8.core.web.helium.rx.RxOutboundController;
 
 /**
  * 
@@ -63,12 +63,12 @@ public class Http1Connection extends RxConnectionController {
 	
 
 	@Override
-	public RxInboundController getRxInboundController() {
+	public RxInboundController createRxInboundController() {
 		return inbound;
 	}
 
 	@Override
-	public RxOutboundController getRxOutboundController() {
+	public RxOutboundController createRxOutboundController() {
 		return outbound;
 	}
 

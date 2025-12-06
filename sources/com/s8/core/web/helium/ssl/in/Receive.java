@@ -2,7 +2,7 @@ package com.s8.core.web.helium.ssl.in;
 
 public class Receive extends Step {
 
-	public Receive(SslInbound inbound) {
+	public Receive(StdSslInbound inbound) {
 		super(inbound);
 	}
 

@@ -12,9 +12,11 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.out.RxOutboundController;
-import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.in.SslInbound;
+import com.s8.core.web.helium.rx.RxOutbound;
+import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.ssl.SslOutbound;
+import com.s8.core.web.helium.ssl.in.StdSslInbound;
+import com.s8.core.web.helium.ssl.std.StandardSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -28,7 +30,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class SslOutbound extends RxOutboundController {
+public class StdSslOutbound implements RxOutboundController, SslOutbound {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -46,7 +48,9 @@ public class SslOutbound extends RxOutboundController {
 	/** lock I/O operations on the application buffer */
 	private final Object bufferLock = new Object();
 
-	final SslConnection sslConnection;
+	final StandardSslConnection sslConnection;
+	
+	final RxOutbound rxOutbound;
 
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
@@ -61,7 +65,7 @@ public class SslOutbound extends RxOutboundController {
 
 	boolean isVerbose = false;
 
-	public SslInbound sslInbound;
+	public StdSslInbound sslInbound;
 
 	private SslOutboundController controller;
 
@@ -85,10 +89,11 @@ public class SslOutbound extends RxOutboundController {
 	 * 
 	 * @param channel
 	 */
-	public SslOutbound(SslConnection connection, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+	public StdSslOutbound(StandardSslConnection connection, RxOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super();
 
 		this.sslConnection = connection;
+		this.rxOutbound = outbound;
 		this.engine = connection.engine;
 
 		this.networkBufferSize = networkBufferSize;
@@ -101,10 +106,22 @@ public class SslOutbound extends RxOutboundController {
 	
 	public void bind(SslOutboundController handler) {
 		this.controller = handler;
-		handler.sslOutbound = this;
+		//handler.sslOutbound = this;
 	}
 	
-	
+
+
+	@Override
+	public RxOutbound getOutbound() {
+		return rxOutbound;
+	}
+
+
+
+	@Override
+	public int getInitialBufferCapacity() {
+		return networkBufferSize;
+	}
 
 
 	public void initialize() {
@@ -119,9 +136,6 @@ public class SslOutbound extends RxOutboundController {
 			applicationBuffer.limit(0);
 		}
 		/* </buffer> */
-		
-		/* change settings for rx layer */
-		rxOutbound.initialBufferCapacity = networkBufferSize;
 	}
 	
 
@@ -151,7 +165,7 @@ public class SslOutbound extends RxOutboundController {
 	}
 
 	public String getName() {
-		return rxOutbound.name;
+		return rxOutbound.getName();
 	}
 
 	/**
@@ -420,6 +434,8 @@ public class SslOutbound extends RxOutboundController {
 			}
 		}
 	}
+
+
 
 	/* </utilities> */
 
