@@ -4,19 +4,17 @@ import java.io.IOException;
 
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
+import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.rx.RxInboundController;
 
-public class Http1Inbound extends RxInboundController {
+public class Http1Inbound implements RxInboundController {
 
 
-	/**
-	 * Typical required NETWORK_INPUT_STARTING_CAPACITY is 16709. Instead, we add 
-	 * security margin up to: 2^14+2^10 = 17408
-	 */
-	public final static int NETWORK_INPUT_STARTING_CAPACITY = 17408;
 
 
 	private final Http1Connection connection;
+	
+	private final RxInbound rxInbound;
 	
 	Http1ConnectionController controller;
 
@@ -28,8 +26,9 @@ public class Http1Inbound extends RxInboundController {
 
 	private HTTP1_IOReactive parsing;
 
-	public Http1Inbound(String name, Http1Connection connection, Http1Configuration configuration) {
+	public Http1Inbound(RxInbound rxInbound, String name, Http1Connection connection, Http1Configuration configuration) {
 		super();
+		this.rxInbound = rxInbound;
 		this.connection = connection;
 
 		this.request = new HTTP1_Request();
@@ -88,6 +87,15 @@ public class Http1Inbound extends RxInboundController {
 	}
 
 
-	
+	@Override
+	public RxInbound getInbound() {
+		return rxInbound;
+	}
+
+
+	@Override
+	public int getInitialBufferCapacity() {
+		return RxInbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
+	}
 
 }

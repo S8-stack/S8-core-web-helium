@@ -9,4 +9,10 @@ public interface SslConnection {
 	
 	public SslOutbound getOutbound();
 
+
+	public void resume();
+
+
+	public void ssl_close();
+
 }

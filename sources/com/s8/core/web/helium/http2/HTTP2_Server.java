@@ -2,6 +2,7 @@ package com.s8.core.web.helium.http2;
 
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.hpack.HPACK_Context;
+import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslServer;
 
 /**
@@ -44,8 +45,8 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 	}
 
 	@Override
-	public Http2Connection createSslController() { 
-		Http2Connection connection = new Http2Connection(name, 
+	public Http2Connection createSslController(SslConnection sslConnection) { 
+		Http2Connection connection = new Http2Connection(sslConnection, name, 
 				true, /* is server side */
 				hpackContext, 
 				configuration);

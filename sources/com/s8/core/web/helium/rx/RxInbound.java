@@ -10,6 +10,12 @@ import com.s8.core.web.helium.utilities.ByteBufferFunction;
  */
 public interface RxInbound {
 
+	/**
+	 * Typical required NETWORK_INPUT_STARTING_CAPACITY is 16709. Instead, we add 
+	 * security margin up to: 2^14+2^10 = 17408
+	 */
+	public final static int DEFAULT_INITIAL_BUFFER_CAPACITY = 17408;
+
 	
 	public String getName();
 	

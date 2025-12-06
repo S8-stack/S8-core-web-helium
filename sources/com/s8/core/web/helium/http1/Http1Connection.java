@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
+import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionController;
 import com.s8.core.web.helium.rx.RxInboundController;
 import com.s8.core.web.helium.rx.RxOutboundController;
@@ -10,18 +11,21 @@ import com.s8.core.web.helium.rx.RxOutboundController;
  * @author pierreconvert
  *
  */
-public class Http1Connection extends RxConnectionController {
+public class Http1Connection implements RxConnectionController {
 
-	private Http1Inbound inbound;
+	private final RxConnection rxConnection;
+	
+	private final Http1Inbound inbound;
 
-	private Http1Outbound outbound;
+	private final Http1Outbound outbound;
 
 	private Http1ConnectionController controller;
 
-	public Http1Connection(Http1Configuration configuration) {
+	public Http1Connection(RxConnection rxConnection, Http1Configuration configuration) {
 		super();
-		inbound = new Http1Inbound("server", this, configuration);
-		outbound = new Http1Outbound("server", this, configuration);
+		this.rxConnection = rxConnection;
+		inbound = new Http1Inbound(rxConnection.getInbound(), "server", this, configuration);
+		outbound = new Http1Outbound(rxConnection.getOutbound(), "server", this, configuration);
 	}
 
 	public void bind(Http1ConnectionController controller) {
@@ -33,7 +37,7 @@ public class Http1Connection extends RxConnectionController {
 	}
 
 	@Override
-	protected void initialize() {
+	public void initialize() {
 
 		controller.initialize();
 
@@ -63,12 +67,17 @@ public class Http1Connection extends RxConnectionController {
 	
 
 	@Override
-	public RxInboundController createRxInboundController() {
+	public RxConnection getRxConnection() {
+		return rxConnection;
+	}
+
+	@Override
+	public RxInboundController getRxInboundController() {
 		return inbound;
 	}
 
 	@Override
-	public RxOutboundController createRxOutboundController() {
+	public RxOutboundController getRxOutboundController() {
 		return outbound;
 	}
 

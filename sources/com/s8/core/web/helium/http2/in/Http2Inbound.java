@@ -5,11 +5,14 @@ import java.nio.ByteBuffer;
 import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
+import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundController;
 
-public class Http2Inbound extends SslInboundController {
+public class Http2Inbound implements SslInboundController {
 
 	final Http2Connection connection;
+	
+	final SslInbound sslInbound;
 	
 	/** direct cache of the other side of the connection (managed by connection) */
 	public Http2Outbound outbound;
@@ -21,9 +24,10 @@ public class Http2Inbound extends SslInboundController {
 
 
 	
-	public Http2Inbound(String name, Http2Connection connection, boolean isVerbose) {
+	public Http2Inbound(String name, Http2Connection connection, SslInbound sslInbound, boolean isVerbose) {
 		super();
 		this.connection = connection;
+		this.sslInbound = sslInbound;
 		this.HTTP2_isVerbose = isVerbose;
 	}
 	
@@ -95,6 +99,14 @@ public class Http2Inbound extends SslInboundController {
 
 	public void close() {
 		connection.close();
+	}
+
+
+
+
+	@Override
+	public SslInbound getSslInbound() {
+		return sslInbound;
 	}
 
 

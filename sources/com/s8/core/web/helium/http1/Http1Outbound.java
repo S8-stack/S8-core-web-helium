@@ -6,9 +6,10 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
+import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.rx.RxOutboundController;
 
-public class Http1Outbound extends RxOutboundController {
+public class Http1Outbound implements RxOutboundController {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -17,6 +18,8 @@ public class Http1Outbound extends RxOutboundController {
 	public final static int NETWORK_OUTPUT_STARTING_CAPACITY = 17408;
 
 	private final Http1Connection connection;
+	
+	private final RxOutbound rxOutbound;
 
 	private Queue<HTTP1_Response> queue;
 
@@ -24,8 +27,9 @@ public class Http1Outbound extends RxOutboundController {
 
 	Http1ConnectionController controller;
 
-	public Http1Outbound(String name, Http1Connection connection, Http1Configuration configuration) {
+	public Http1Outbound(RxOutbound rxOutbound, String name, Http1Connection connection, Http1Configuration configuration) {
 		super();
+		this.rxOutbound = rxOutbound;
 		this.connection = connection;
 		queue = new ConcurrentLinkedDeque<>();
 	}
@@ -98,6 +102,16 @@ public class Http1Outbound extends RxOutboundController {
 
 	public void send() {
 		rxOutbound.send();
+	}
+
+	@Override
+	public RxOutbound getOutbound() {
+		return rxOutbound;
+	}
+
+	@Override
+	public int getInitialBufferCapacity() {
+		return RxOutbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}
 
 }

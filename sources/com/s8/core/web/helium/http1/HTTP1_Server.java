@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 
 
@@ -22,8 +23,8 @@ public abstract class HTTP1_Server extends StdRxServer implements HTTP1_Endpoint
 
 	
 	@Override
-	public Http1Connection createRxController() {
-		return new Http1Connection(configuration);
+	public Http1Connection createRxController(RxConnection rxConnection) {
+		return new Http1Connection(rxConnection, configuration);
 	}
 
 }

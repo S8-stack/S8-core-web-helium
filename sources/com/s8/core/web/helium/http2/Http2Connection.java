@@ -12,6 +12,7 @@ import com.s8.core.web.helium.http2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.streams.HTTP2_StreamMapping;
+import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionController;
 import com.s8.core.web.helium.ssl.in.SslInboundController;
 import com.s8.core.web.helium.ssl.out.SslOutboundController;
@@ -22,7 +23,9 @@ import com.s8.core.web.helium.ssl.out.SslOutboundController;
  * @author pc
  *
  */
-public class Http2Connection extends SslConnectionController {
+public class Http2Connection implements SslConnectionController {
+	
+	final SslConnection sslConnection;
 	
 	private Http2ConnectionController controller;
 
@@ -58,9 +61,10 @@ public class Http2Connection extends SslConnectionController {
 	 * @param hpackContext
 	 * @param configuration
 	 */
-	public Http2Connection( String name, boolean isServerSide, HPACK_Context hpackContext, Http2Configuration config) {
+	public Http2Connection(SslConnection sslConnection, String name, boolean isServerSide, HPACK_Context hpackContext, Http2Configuration config) {
 		super();
 		
+		this.sslConnection = sslConnection;
 		this.isServerSide = isServerSide;
 		this.hpackContext = hpackContext;
 		
@@ -82,8 +86,8 @@ public class Http2Connection extends SslConnectionController {
 		streamMapping = new HTTP2_StreamMapping(this, isVerbose);
 		
 		
-		inbound = new Http2Inbound(name, this, isVerbose);
-		outbound = new Http2Outbound(name, this, isVerbose);
+		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), isVerbose);
+		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), isVerbose);
 		
 		/* cross referencing */
 		inbound.outbound = outbound;
@@ -237,8 +241,7 @@ public class Http2Connection extends SslConnectionController {
 
 	@Override
 	public void onBound() {
-		// TODO Auto-generated method stub
-		
+		/* not used */
 	}
 
 	@Override
@@ -253,6 +256,11 @@ public class Http2Connection extends SslConnectionController {
 
 	public boolean isServerSide() {
 		return isServerSide;
+	}
+
+	@Override
+	public SslConnection getSslConnection() {
+		return sslConnection;
 	}
 
 	

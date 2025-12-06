@@ -144,6 +144,7 @@ public class StandardSslConnection implements RxConnectionController, SslConnect
 	/**
 	 * 
 	 */
+	@Override
 	public void resume() {
 		rxConnection.receive();	
 		rxConnection.send();
@@ -175,6 +176,7 @@ public class StandardSslConnection implements RxConnectionController, SslConnect
 	
 	
 	
+	@Override
 	public void ssl_close() {
 		rxConnection.rx_initiateClosing();
 		isClosed = true;

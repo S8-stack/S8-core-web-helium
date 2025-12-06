@@ -7,11 +7,14 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.in.Http2Inbound;
+import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.out.SslOutboundController;
 
-public class Http2Outbound extends SslOutboundController {
+public class Http2Outbound implements SslOutboundController {
 
 	final Http2Connection connection;
+	
+	final SslOutbound sslOutbound;
 
 	/** direct cache of the othe side of the connection (managed by connection) */
 	public Http2Inbound inbound;
@@ -23,9 +26,10 @@ public class Http2Outbound extends SslOutboundController {
 	Queue<HTTP2_Frame> queue;
 
 
-	public Http2Outbound(String name, Http2Connection connection, boolean isVerbose) {
+	public Http2Outbound(String name, Http2Connection connection, SslOutbound outbound, boolean isVerbose) {
 		super();
 		this.connection = connection;
+		this.sslOutbound = outbound;
 		this.isVerbose = isVerbose;
 		/*
 		 * Lock free queue implementing Atomic control new algos
