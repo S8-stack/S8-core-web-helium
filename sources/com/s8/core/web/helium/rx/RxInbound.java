@@ -7,6 +7,8 @@ import com.s8.core.web.helium.utilities.ByteBufferFunction;
 
 /**
  * 
+ * RxInbound MUST be protected from concurrent accesses (not thread-safe)
+ * 
  */
 public interface RxInbound {
 

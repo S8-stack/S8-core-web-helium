@@ -5,6 +5,13 @@ import javax.net.ssl.SSLSession;
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 
+
+
+/**
+ * 
+ * RxOutbound MUST be protected from concurrent accesses (not thread-safe)
+ * 
+ */
 public interface RxOutbound {
 	
 
