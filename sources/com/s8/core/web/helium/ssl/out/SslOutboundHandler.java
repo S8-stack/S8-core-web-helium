@@ -2,7 +2,7 @@ package com.s8.core.web.helium.ssl.out;
 
 import java.nio.ByteBuffer;
 
-public interface SslOutboundController {
+public interface SslOutboundHandler {
 	
 	
 	

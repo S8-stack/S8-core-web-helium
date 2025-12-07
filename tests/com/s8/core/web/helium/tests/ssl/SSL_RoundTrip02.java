@@ -7,7 +7,7 @@ import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.ssl.SslClient;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionController;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.SslServer;
 
 public class SSL_RoundTrip02 {
@@ -33,7 +33,7 @@ public class SSL_RoundTrip02 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public SslConnectionController createSslController(SslConnection connection) {
+			public SslConnectionHandler createSslController(SslConnection connection) {
 				return new DebugSslConnectionController(
 						connection, 
 						new DebugSslInboundController(connection.getInbound()) {
@@ -83,7 +83,7 @@ public class SSL_RoundTrip02 {
 
 
 			@Override
-			protected SslConnectionController createSslController(SslConnection connection) {
+			protected SslConnectionHandler createSslController(SslConnection connection) {
 				return new DebugSslConnectionController(
 						connection,
 						new DebugSslInboundController(connection.getInbound()) {

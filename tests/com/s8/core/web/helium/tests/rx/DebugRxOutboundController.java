@@ -3,9 +3,9 @@ package com.s8.core.web.helium.tests.rx;
 import java.io.IOException;
 
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public abstract class DebugRxOutboundController implements RxOutboundController {
+public abstract class DebugRxOutboundController implements RxOutboundHandler {
 	
 	
 

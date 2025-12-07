@@ -1,29 +1,29 @@
 package com.s8.core.web.helium.tests.rx;
 
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.RxInboundController;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 
 
 /**
  * 
  */
-public class DebugRxConnectionController implements RxConnectionController {
+public class DebugRxConnectionController implements RxConnectionHandler {
 	
 	public final RxConnection connection;
 	
-	public final RxInboundController inboundController;
+	public final RxInboundHandler inboundController;
 	
-	public final RxOutboundController outboundController;
+	public final RxOutboundHandler outboundController;
 	
 	/**
 	 * 
 	 * @param connection
 	 */
 	public DebugRxConnectionController(RxConnection connection,
-			RxInboundController inboundController,
-			RxOutboundController outboundController) {
+			RxInboundHandler inboundController,
+			RxOutboundHandler outboundController) {
 		super();
 		this.connection = connection;
 		this.inboundController = inboundController;
@@ -43,13 +43,13 @@ public class DebugRxConnectionController implements RxConnectionController {
 
 	
 	@Override
-	public RxInboundController getRxInboundController() {
+	public RxInboundHandler getRxInboundHandler() {
 		return inboundController;
 	}
 	
 	
 	@Override
-	public RxOutboundController getRxOutboundController() {
+	public RxOutboundHandler getRxOutboundHandler() {
 		return outboundController;
 	}
 

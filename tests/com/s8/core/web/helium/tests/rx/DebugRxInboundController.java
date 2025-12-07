@@ -3,9 +3,9 @@ package com.s8.core.web.helium.tests.rx;
 import java.io.IOException;
 
 import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundController;
+import com.s8.core.web.helium.rx.RxInboundHandler;
 
-public abstract class DebugRxInboundController implements RxInboundController {
+public abstract class DebugRxInboundController implements RxInboundHandler {
 	
 	public final RxInbound inbound;
 	

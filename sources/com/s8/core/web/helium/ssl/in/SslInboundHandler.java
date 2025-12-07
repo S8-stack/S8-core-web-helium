@@ -10,7 +10,7 @@ import com.s8.core.web.helium.ssl.SslInbound;
  * @author pc
  *
  */
-public interface SslInboundController {
+public interface SslInboundHandler {
 
 
 	public SslInbound getSslInbound();

@@ -6,11 +6,11 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.RxInboundController;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionController;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.SslPhase;
@@ -24,7 +24,7 @@ import com.s8.core.web.helium.ssl.out.StdSslOutbound;
  * 
  * @author pc
  */
-public class StandardSslConnection implements RxConnectionController, SslConnection {
+public class StandardSslConnection implements RxConnectionHandler, SslConnection {
 
 
 	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
@@ -55,7 +55,7 @@ public class StandardSslConnection implements RxConnectionController, SslConnect
 	
 	final StdSslOutbound outbound;
 
-	private SslConnectionController controller;
+	private SslConnectionHandler controller;
 
 
 	/**
@@ -87,9 +87,9 @@ public class StandardSslConnection implements RxConnectionController, SslConnect
 	}
 	
 	
-	public void bind(SslConnectionController handler) {
-		inbound.bind(handler.getSslInboundController());
-		outbound.bind(handler.getSslOutboundController());
+	public void bind(SslConnectionHandler handler) {
+		inbound.bind(handler.getSslInboundHandler());
+		outbound.bind(handler.getSslOutboundHandler());
 		
 		//handler.sslConnection = this;
 		this.controller = handler;
@@ -189,13 +189,13 @@ public class StandardSslConnection implements RxConnectionController, SslConnect
 
 
 	@Override
-	public RxInboundController getRxInboundController() {
+	public RxInboundHandler getRxInboundHandler() {
 		return inbound;
 	}
 
 
 	@Override
-	public RxOutboundController getRxOutboundController() {
+	public RxOutboundHandler getRxOutboundHandler() {
 		return outbound;
 	}
 

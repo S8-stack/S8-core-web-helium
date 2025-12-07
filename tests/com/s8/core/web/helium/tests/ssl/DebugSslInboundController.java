@@ -1,13 +1,13 @@
 package com.s8.core.web.helium.tests.ssl;
 
 import com.s8.core.web.helium.ssl.SslInbound;
-import com.s8.core.web.helium.ssl.in.SslInboundController;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
 
 /**
  * 
  */
-public abstract class DebugSslInboundController implements SslInboundController {
+public abstract class DebugSslInboundController implements SslInboundHandler {
 
 	
 	public final SslInbound inbound;

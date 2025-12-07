@@ -6,9 +6,9 @@ import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.ssl.SslInbound;
-import com.s8.core.web.helium.ssl.in.SslInboundController;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
-public class Http2Inbound implements SslInboundController {
+public class Http2Inbound implements SslInboundHandler {
 
 	final Http2Connection connection;
 	

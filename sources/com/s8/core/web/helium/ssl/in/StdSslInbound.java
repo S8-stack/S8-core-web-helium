@@ -13,7 +13,7 @@ import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundController;
+import com.s8.core.web.helium.rx.RxInboundHandler;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.out.StdSslOutbound;
 import com.s8.core.web.helium.ssl.std.StandardSslConnection;
@@ -25,7 +25,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslInbound implements RxInboundController, SslInbound {
+public class StdSslInbound implements RxInboundHandler, SslInbound {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -54,7 +54,7 @@ public class StdSslInbound implements RxInboundController, SslInbound {
 
 	boolean isVerbose = false;
 
-	private SslInboundController controller;
+	private SslInboundHandler handler;
 
 	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
 
@@ -93,8 +93,8 @@ public class StdSslInbound implements RxInboundController, SslInbound {
 		this.isVerbose = isVerbose;
 	}
 
-	public void bind(SslInboundController handler) {
-		this.controller = handler;
+	public void bind(SslInboundHandler handler) {
+		this.handler = handler;
 		//handler.inbound = this;
 	}
 	
@@ -160,7 +160,7 @@ public class StdSslInbound implements RxInboundController, SslInbound {
 		 * more bytes
 		 */
 		synchronized (bufferLock) {
-			controller.onReceived(applicationBuffer);
+			handler.onReceived(applicationBuffer);
 		}
 		/*
 		 * /!\ since endPoint.onReceived read ALL data, nothing left, so clear

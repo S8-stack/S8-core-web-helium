@@ -6,7 +6,7 @@ import java.nio.channels.SocketChannel;
 
 import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
-import com.s8.core.web.helium.rx.RxConnectionController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxEndpoint;
 import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.rx.RxOutbound;
@@ -80,7 +80,7 @@ public class StdRxConnection implements RxConnection {
 	final StandardRxOutbound outbound;
 
 
-	private RxConnectionController controller;
+	private RxConnectionHandler controller;
 
 	/**
 	 * 
@@ -114,9 +114,9 @@ public class StdRxConnection implements RxConnection {
 
 
 
-	public void bind(RxConnectionController controller) {
-		inbound.bind(controller.getRxInboundController());
-		outbound.bind(controller.getRxOutboundController());
+	public void bind(RxConnectionHandler controller) {
+		inbound.bind(controller.getRxInboundHandler());
+		outbound.bind(controller.getRxOutboundHandler());
 		this.controller = controller;
 	}
 

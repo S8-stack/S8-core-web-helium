@@ -6,7 +6,7 @@ import java.nio.channels.SocketChannel;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundController;
+import com.s8.core.web.helium.rx.RxInboundHandler;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
@@ -45,7 +45,7 @@ public class StandardRxInbound implements RxInbound {
 	
 	boolean isVerbose;
 
-	private RxInboundController controller;
+	private RxInboundHandler handler;
 
 	public StandardRxInbound(StdRxConnection connection, String name, boolean isVerbose) {
 		super();
@@ -58,9 +58,9 @@ public class StandardRxInbound implements RxInbound {
 	}
 	
 	
-	public void bind(RxInboundController handler) {
+	public void bind(RxInboundHandler handler) {
 		/* link handler */
-		this.controller = handler;
+		this.handler = handler;
 		//handler.rxInbound = this;
 	}
 	
@@ -70,7 +70,7 @@ public class StandardRxInbound implements RxInbound {
 		/** bind to connection */
 		this.socketChannel = connection.getSocketChannel();
 		
-		int initialBufferCapacity = controller.getInitialBufferCapacity();
+		int initialBufferCapacity = handler.getInitialBufferCapacity();
 
 		synchronized (bufferLock) {
 			// set buffer so that first compact left it ready for writing
@@ -143,7 +143,7 @@ public class StandardRxInbound implements RxInbound {
 					
 					connection.clearNeed(Need.RECEIVE);
 					
-					controller.onRemotelyClosed();
+					handler.onRemotelyClosed();
 				}
 
 				// trigger callback function with buffer ready for reading
@@ -153,7 +153,7 @@ public class StandardRxInbound implements RxInbound {
 					connection.clearNeed(Need.RECEIVE);
 
 					/* transmit to upper layer */
-					controller.onReceived(nBytes);
+					handler.onReceived(nBytes);
 				}
 
 			}
@@ -164,7 +164,7 @@ public class StandardRxInbound implements RxInbound {
 				System.out.println("\t --> require SHUT_DOWN");
 			}
 
-			controller.onReceptionFailed(exception);
+			handler.onReceptionFailed(exception);
 
 			/* exception -> requires shut-down */
 			connection.clearNeed(Need.RECEIVE);

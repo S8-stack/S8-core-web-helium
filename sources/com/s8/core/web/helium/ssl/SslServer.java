@@ -13,7 +13,7 @@ import javax.net.ssl.SSLEngine;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.ssl.std.StandardSslConnection;
 
@@ -56,7 +56,7 @@ public abstract class SslServer extends StdRxServer implements SslEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract SslConnectionController createSslController(SslConnection connection);
+	public abstract SslConnectionHandler createSslController(SslConnection connection);
 	
 	
 	public void startSSL() throws Exception {
@@ -72,7 +72,7 @@ public abstract class SslServer extends StdRxServer implements SslEndpoint {
 	 * @throws IOException
 	 */
 	@Override
-	public RxConnectionController createRxController(RxConnection rxConnection) {
+	public RxConnectionHandler createRxController(RxConnection rxConnection) {
 		
 		boolean isVerbose = sslProperties.isVerbose;
 		

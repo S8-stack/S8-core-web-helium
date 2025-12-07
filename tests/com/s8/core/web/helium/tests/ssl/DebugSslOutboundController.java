@@ -1,9 +1,9 @@
 package com.s8.core.web.helium.tests.ssl;
 
 import com.s8.core.web.helium.ssl.SslOutbound;
-import com.s8.core.web.helium.ssl.out.SslOutboundController;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
-public abstract class DebugSslOutboundController implements SslOutboundController {
+public abstract class DebugSslOutboundController implements SslOutboundHandler {
 
 	public final SslOutbound outbound;
 

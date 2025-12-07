@@ -7,9 +7,9 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public class Http1Outbound implements RxOutboundController {
+public class Http1Outbound implements RxOutboundHandler {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add

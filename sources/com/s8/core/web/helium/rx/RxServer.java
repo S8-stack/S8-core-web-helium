@@ -18,7 +18,7 @@ public interface RxServer extends RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionController createRxController(RxConnection connection);
+	public abstract RxConnectionHandler createRxController(RxConnection connection);
 
 
 }

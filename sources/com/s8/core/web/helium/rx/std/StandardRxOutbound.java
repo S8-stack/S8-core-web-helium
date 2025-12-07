@@ -8,7 +8,7 @@ import javax.net.ssl.SSLException;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
@@ -34,7 +34,7 @@ public class StandardRxOutbound implements RxOutbound {
 
 	public final String name;
 
-	public RxOutboundController controller;
+	public RxOutboundHandler handler;
 
 	/**
 	 * socket channel
@@ -59,9 +59,9 @@ public class StandardRxOutbound implements RxOutbound {
 	}
 
 
-	public void bind(RxOutboundController handler) {
+	public void bind(RxOutboundHandler handler) {
 		/* bind to handler */
-		this.controller = handler;
+		this.handler = handler;
 		//handler.rxOutbound = this;
 	}
 
@@ -71,7 +71,7 @@ public class StandardRxOutbound implements RxOutbound {
 		/* bind to connection */
 		this.socketChannel = connection.getSocketChannel();
 
-		int initialBufferCapacity = controller.getInitialBufferCapacity();
+		int initialBufferCapacity = handler.getInitialBufferCapacity();
 
 		/* allocate buffer */
 		synchronized (bufferLock) {
@@ -114,7 +114,7 @@ public class StandardRxOutbound implements RxOutbound {
 			if (connection.hasNeed(Need.SEND)) {
 
 				// write as much as possible (I/O operation is always expensive)
-				controller.onPreSending();
+				handler.onPreSending();
 
 				int nBytesWritten = 0;
 
@@ -134,7 +134,7 @@ public class StandardRxOutbound implements RxOutbound {
 					/* buffer READ_MODE end of section */
 				}
 
-				controller.onPostSending(nBytesWritten);
+				handler.onPostSending(nBytesWritten);
 
 				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
 				if (networkBuffer.position() == 0) {
@@ -147,7 +147,7 @@ public class StandardRxOutbound implements RxOutbound {
 					// reset flag
 					connection.addNeed(Need.SHUT_DOWN);
 
-					controller.onRemotelyClosed();
+					handler.onRemotelyClosed();
 				}
 			}
 		} catch (IOException exception) {
@@ -162,7 +162,7 @@ public class StandardRxOutbound implements RxOutbound {
 
 			// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);
 
-			controller.onFailed(exception);
+			handler.onFailed(exception);
 		}
 
 	}

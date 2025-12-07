@@ -5,7 +5,7 @@ import java.io.IOException;
 /**
  * 
  */
-public interface RxInboundController {
+public interface RxInboundHandler {
 
 
 	

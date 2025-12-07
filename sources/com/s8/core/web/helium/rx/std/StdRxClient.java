@@ -13,7 +13,7 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
-import com.s8.core.web.helium.rx.RxConnectionController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxEndpoint;
 
 public abstract class StdRxClient implements RxEndpoint {
@@ -63,7 +63,7 @@ public abstract class StdRxClient implements RxEndpoint {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract RxConnectionController createRxController(RxConnection connection);
+	public abstract RxConnectionHandler createRxController(RxConnection connection);
 	
 	
 

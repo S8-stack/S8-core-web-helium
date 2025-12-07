@@ -8,7 +8,7 @@ import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 
@@ -32,7 +32,7 @@ public class TestRx04 {
 			}
 
 			@Override
-			public RxConnectionController createRxController(RxConnection connection) {
+			public RxConnectionHandler createRxController(RxConnection connection) {
 				return new DebugRxConnectionController(connection,
 						new DebugRxInboundController(connection.getInbound()) {
 
@@ -115,7 +115,7 @@ public class TestRx04 {
 		}
 
 		@Override
-		public RxConnectionController createRxController(RxConnection connection){
+		public RxConnectionHandler createRxController(RxConnection connection){
 			return new DebugRxConnectionController(connection,
 					new DebugRxInboundController(connection.getInbound()) {
 

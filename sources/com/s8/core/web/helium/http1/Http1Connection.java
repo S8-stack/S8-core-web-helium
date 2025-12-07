@@ -2,16 +2,16 @@ package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionController;
-import com.s8.core.web.helium.rx.RxInboundController;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
+import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 
 /**
  * 
  * @author pierreconvert
  *
  */
-public class Http1Connection implements RxConnectionController {
+public class Http1Connection implements RxConnectionHandler {
 
 	private final RxConnection rxConnection;
 	
@@ -72,12 +72,12 @@ public class Http1Connection implements RxConnectionController {
 	}
 
 	@Override
-	public RxInboundController getRxInboundController() {
+	public RxInboundHandler getRxInboundHandler() {
 		return inbound;
 	}
 
 	@Override
-	public RxOutboundController getRxOutboundController() {
+	public RxOutboundHandler getRxOutboundHandler() {
 		return outbound;
 	}
 

@@ -16,7 +16,7 @@ import java.io.IOException;
  * @author pc
  *
  */
-public interface RxOutboundController {
+public interface RxOutboundHandler {
 
 
 	

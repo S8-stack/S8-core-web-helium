@@ -13,9 +13,9 @@ import com.s8.core.web.helium.http2.settings.HTTP2_Settings;
 import com.s8.core.web.helium.http2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.streams.HTTP2_StreamMapping;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionController;
-import com.s8.core.web.helium.ssl.in.SslInboundController;
-import com.s8.core.web.helium.ssl.out.SslOutboundController;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 
 /**
@@ -23,7 +23,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundController;
  * @author pc
  *
  */
-public class Http2Connection implements SslConnectionController {
+public class Http2Connection implements SslConnectionHandler {
 	
 	final SslConnection sslConnection;
 	
@@ -245,12 +245,12 @@ public class Http2Connection implements SslConnectionController {
 	}
 
 	@Override
-	public SslInboundController getSslInboundController() {
+	public SslInboundHandler getSslInboundHandler() {
 		return inbound;
 	}
 
 	@Override
-	public SslOutboundController getSslOutboundController() {
+	public SslOutboundHandler getSslOutboundHandler() {
 		return outbound;
 	}
 

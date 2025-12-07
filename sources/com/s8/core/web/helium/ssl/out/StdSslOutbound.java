@@ -13,7 +13,7 @@ import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundController;
+import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.in.StdSslInbound;
 import com.s8.core.web.helium.ssl.std.StandardSslConnection;
@@ -30,7 +30,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslOutbound implements RxOutboundController, SslOutbound {
+public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -67,7 +67,7 @@ public class StdSslOutbound implements RxOutboundController, SslOutbound {
 
 	public StdSslInbound sslInbound;
 
-	private SslOutboundController controller;
+	private SslOutboundHandler handler;
 
 	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
 
@@ -104,8 +104,8 @@ public class StdSslOutbound implements RxOutboundController, SslOutbound {
 
 	
 	
-	public void bind(SslOutboundController handler) {
-		this.controller = handler;
+	public void bind(SslOutboundHandler handler) {
+		this.handler = handler;
 		//handler.sslOutbound = this;
 	}
 	
@@ -205,7 +205,7 @@ public class StdSslOutbound implements RxOutboundController, SslOutbound {
 	public void pump() {
 
 		/* peform the "pumping" operation */
-		synchronized (bufferLock) { controller.onSending(applicationBuffer); }
+		synchronized (bufferLock) { handler.onSending(applicationBuffer); }
 	}
 
 	public void writeApplicationBuffer(byte[] bytes) {
