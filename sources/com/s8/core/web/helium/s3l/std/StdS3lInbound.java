@@ -92,16 +92,15 @@ public class StdS3lInbound implements S3lInbound {
 
 	@Override
 	public void onReceived(int nBytes) throws IOException {
-		rxInbound.accessNetworkBuffer(networkBuffer -> {
-			try {
-				parse(networkBuffer);	
-			}
-			catch(Exception exception) {
-				exception.printStackTrace();
-				throw new IOException("onReceived parsing failed, due to: "+exception.getMessage());
-			}
-			return 0;
-		});
+		try {
+			parse(rxInbound.getNetworkBuffer());
+			
+			handler.onReceived();
+		}
+		catch(Exception exception) {
+			exception.printStackTrace();
+			throw new IOException("onReceived parsing failed, due to: "+exception.getMessage());
+		}
 	}
 
 
@@ -132,7 +131,7 @@ public class StdS3lInbound implements S3lInbound {
 		/* </key-id> */
 
 		/* <key> (optional) */
-		
+
 		/* passive rotate key if necessary */
 		if(hasNewKey) {
 			SecretKey newSecretKey = CypherUtilities.readKey(networkBuffer);
@@ -146,12 +145,12 @@ public class StdS3lInbound implements S3lInbound {
 			this.currentKeyIndex = keyIndex;
 			this.currentKey = secretKeys.get(keyIndex);	
 		}
-		
+
 		/* </key> */
 
 
 
-		/* <initialization vector> */
+		/* <initialization vector> (NOT optional) */
 		byte[] iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
 		networkBuffer.get(iv);
 		/* </initialization vector> */
@@ -162,8 +161,6 @@ public class StdS3lInbound implements S3lInbound {
 		resizeBufferForCypherInput(networkBufferRemaining - wrappingOverhead + 32);
 
 		cipher.doFinal(networkBuffer, s3lBuffer);
-		
-		handler.onReceived();
 	}
 
 
@@ -176,18 +173,16 @@ public class StdS3lInbound implements S3lInbound {
 
 	@Override
 	public void onRemotelyClosed() throws IOException {
-		// TODO Auto-generated method stub
-
+		s3lConnection.close();
 	}
 
+	
 	@Override
 	public void onReceptionFailed(IOException exception) throws IOException {
-		// TODO Auto-generated method stub
-
+		s3lConnection.close();
 	}
 
-
-
+	
 	/**
 	 * 
 	 * @param inputLength
@@ -216,5 +211,5 @@ public class StdS3lInbound implements S3lInbound {
 
 
 
-	
+
 }

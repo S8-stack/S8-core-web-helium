@@ -9,6 +9,8 @@ public interface S3lConnection extends RxConnectionHandler {
 	
 	
 	
+	
+	public void close();
 
 
 }
