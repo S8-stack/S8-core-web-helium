@@ -22,7 +22,7 @@ public abstract class DebugRxInboundController implements RxInboundHandler {
 	
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		return RxInbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}	
 

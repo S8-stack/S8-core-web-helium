@@ -24,7 +24,7 @@ public abstract class DebugRxOutboundController implements RxOutboundHandler {
 	}
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		return RxOutbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}
 	

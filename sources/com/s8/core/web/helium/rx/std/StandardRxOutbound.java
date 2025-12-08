@@ -9,7 +9,6 @@ import javax.net.ssl.SSLException;
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.rx.RxOutboundHandler;
-import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -29,8 +28,6 @@ import com.s8.core.web.helium.utilities.HeUtilities;
 public class StandardRxOutbound implements RxOutbound {
 
 	final StdRxConnection connection;
-
-	private final Object bufferLock = new Object();
 
 	public final String name;
 
@@ -71,35 +68,32 @@ public class StandardRxOutbound implements RxOutbound {
 		/* bind to connection */
 		this.socketChannel = connection.getSocketChannel();
 
-		int initialBufferCapacity = handler.getInitialBufferCapacity();
+		int initialBufferCapacity = handler.getRequiredInitialNetworkBufferCapacity();
 
 		/* allocate buffer */
-		synchronized (bufferLock) {
-			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
-		}
-
+		networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
 	}
 
 
 	@Override
 	public void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
 
-		synchronized (bufferLock) {
-			if (sessionProposedCapacity > networkBuffer.capacity()) {
 
-				/* allocate new buffer */
-				ByteBuffer extendedBuffer = ByteBuffer.allocate(sessionProposedCapacity);
+		if (sessionProposedCapacity > networkBuffer.capacity()) {
 
-				/* put networkBuffer in READ mode */
-				networkBuffer.flip();
+			/* allocate new buffer */
+			ByteBuffer extendedBuffer = ByteBuffer.allocate(sessionProposedCapacity);
 
-				/* copy remaining content */
-				extendedBuffer.put(networkBuffer);
+			/* put networkBuffer in READ mode */
+			networkBuffer.flip();
 
-				/* replace (networkBuffer is in WRITE mode) */
-				networkBuffer = extendedBuffer;
-			}
+			/* copy remaining content */
+			extendedBuffer.put(networkBuffer);
+
+			/* replace (networkBuffer is in WRITE mode) */
+			networkBuffer = extendedBuffer;
 		}
+
 	}
 
 	/**
@@ -118,21 +112,20 @@ public class StandardRxOutbound implements RxOutbound {
 
 				int nBytesWritten = 0;
 
-				synchronized (bufferLock) {
-					/* buffer READ_MODE start of section */
-					// flip to prepare passing on socket channel
-					networkBuffer.flip();
+				/* buffer READ_MODE start of section */
+				// flip to prepare passing on socket channel
+				networkBuffer.flip();
 
-					// write operation
-					nBytesWritten = socketChannel.write(networkBuffer);
+				// write operation
+				nBytesWritten = socketChannel.write(networkBuffer);
 
-					/*
-					 * Everything might not have been written, so compact (and switch to direct
-					 * write mode)
-					 */
-					networkBuffer.compact();
-					/* buffer READ_MODE end of section */
-				}
+				/*
+				 * Everything might not have been written, so compact (and switch to direct
+				 * write mode)
+				 */
+				networkBuffer.compact();
+				/* buffer READ_MODE end of section */
+
 
 				handler.onPostSending(nBytesWritten);
 
@@ -183,52 +176,46 @@ public class StandardRxOutbound implements RxOutbound {
 	 * @throws SSLException
 	 */
 	@Override
-	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E {
-		synchronized (bufferLock) { return func.apply(networkBuffer); }
+	public ByteBuffer getNetworkBuffer() {
+		return networkBuffer;
 	}
 
 
 	@Override
 	public void writeNetworkBuffer(byte[] bytes) {
-		synchronized (bufferLock) {
-			int n = Math.min(networkBuffer.remaining(), bytes.length);
-			networkBuffer.put(bytes, 0, n);
-		}
+		int n = Math.min(networkBuffer.remaining(), bytes.length);
+		networkBuffer.put(bytes, 0, n);
 	}
 
 	@Override
 	public HeByteBufferInfo getNetworkBufferInfo() {
-		synchronized (bufferLock) {
-			return new HeByteBufferInfo(networkBuffer);
-		}
+		return new HeByteBufferInfo(networkBuffer);
+
 	}
 
 	@Override
 	public int getNetworkBufferPosition() {
-		synchronized (bufferLock) { return networkBuffer.position(); }
+		return networkBuffer.position();
 	}
 
 	@Override
 	public String composeBufferInfo() {
-		synchronized (bufferLock) {
-			return HeUtilities.printInfo(networkBuffer);
-		}
+		return HeUtilities.printInfo(networkBuffer);
+
 	}
 
 
 	@Override
 	public void flush() {
-		synchronized (bufferLock) {
-			if(networkBuffer.position()>0) {
+		if(networkBuffer.position()>0) {
 
 
-				/*
-				 *  stop this process here (trigger sending)
-				 * setup callback as this to continue on this mode asynchronously
-				 */
-				send();
-			}
-		}		
+			/*
+			 *  stop this process here (trigger sending)
+			 * setup callback as this to continue on this mode asynchronously
+			 */
+			send();
+		}
 	}
 
 

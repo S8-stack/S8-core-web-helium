@@ -35,9 +35,9 @@ public class StdS3lConnection implements S3lConnection {
 		
 		
 		byte[] keyBytes = secretConfiguration.getInitialSecretKey().getBytes(StandardCharsets.UTF_8);
-		CypherModuleV2 initialSecret = CypherModuleV2.fromKeyBytes(keyBytes);
+		CypherUtilities initialSecret = CypherUtilities.fromKeyBytes(keyBytes);
 		
-		secrets = new CircularAutoMap<CypherModuleV2>(CypherModuleV2.class, 8);
+		secrets = new CircularAutoMap<CypherUtilities>(CypherUtilities.class, 8);
 		long keyIndex = secrets.append(initialSecret);
 		
 		inbound.setSecret(keyIndex, initialSecret);

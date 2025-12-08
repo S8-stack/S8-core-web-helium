@@ -119,7 +119,7 @@ public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
 
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		return networkBufferSize;
 	}
 
@@ -234,7 +234,7 @@ public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
 			/* Actually wrapping... */
 			applicationBuffer.flip();
 			
-			result = rxOutbound.accessNetworkBuffer(buffer -> engine.wrap(applicationBuffer, buffer));
+			result = engine.wrap(applicationBuffer, rxOutbound.getNetworkBuffer());
 
 			/*
 			 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =

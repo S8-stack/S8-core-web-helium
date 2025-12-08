@@ -21,7 +21,7 @@ public interface RxInboundHandler {
 	 * 
 	 * @return initial buffer capacity
 	 */
-	public int getInitialBufferCapacity();
+	public int getRequiredInitialNetworkBufferCapacity();
 
 	
 

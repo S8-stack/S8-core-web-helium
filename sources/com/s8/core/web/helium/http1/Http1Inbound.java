@@ -45,7 +45,7 @@ public class Http1Inbound implements RxInboundHandler {
 		boolean isReceiving = true;
 		while(isReceiving) {
 			
-			Result result = rxInbound.accessNetworkBuffer(buffer -> parsing.onBytes(buffer));
+			Result result = parsing.onBytes(rxInbound.getNetworkBuffer());
 			
 			switch(result) {
 
@@ -94,7 +94,7 @@ public class Http1Inbound implements RxInboundHandler {
 
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		return RxInbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}
 

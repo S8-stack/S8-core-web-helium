@@ -7,7 +7,6 @@ import java.nio.channels.SocketChannel;
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.utilities.ByteBufferFunction;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -25,12 +24,12 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  *
  */
 public class StandardRxInbound implements RxInbound {
-	
+
 	public final StdRxConnection connection;
 
 	public final String name;
 
-	private final Object bufferLock = new Object();
+	//private final Object bufferLock = new Object();
 
 	/**
 	 * the channel
@@ -42,7 +41,7 @@ public class StandardRxInbound implements RxInbound {
 	 */
 	private ByteBuffer networkBuffer;
 
-	
+
 	boolean isVerbose;
 
 	private RxInboundHandler handler;
@@ -56,49 +55,48 @@ public class StandardRxInbound implements RxInbound {
 		this.isVerbose = isVerbose;
 
 	}
-	
-	
+
+
 	public void bind(RxInboundHandler handler) {
 		/* link handler */
 		this.handler = handler;
 		//handler.rxInbound = this;
 	}
-	
-	
+
+
 	public void initialize() {
-		
+
 		/** bind to connection */
 		this.socketChannel = connection.getSocketChannel();
-		
-		int initialBufferCapacity = handler.getInitialBufferCapacity();
 
-		synchronized (bufferLock) {
-			// set buffer so that first compact left it ready for writing
-			networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
-			networkBuffer.position(0);
-			networkBuffer.limit(0);
-		}
-		
+		int initialBufferCapacity = handler.getRequiredInitialNetworkBufferCapacity();
+
+
+		// set buffer so that first compact left it ready for writing
+		networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
+		networkBuffer.position(0);
+		networkBuffer.limit(0);
+
 	}
 
-	
+
 	@Override
 	public void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
-		synchronized (bufferLock) {
-			/* allocate new buffer */
-			ByteBuffer extendedBuffer = ByteBuffer
-					.allocate(sessionProposedCapacity > networkBuffer.capacity() ? sessionProposedCapacity
-							: networkBuffer.capacity() * 2);
 
-			/* copy remaining content */
-			extendedBuffer.put(networkBuffer);
+		/* allocate new buffer */
+		ByteBuffer extendedBuffer = ByteBuffer
+				.allocate(sessionProposedCapacity > networkBuffer.capacity() ? sessionProposedCapacity
+						: networkBuffer.capacity() * 2);
 
-			/* replace */
-			networkBuffer = extendedBuffer;
+		/* copy remaining content */
+		extendedBuffer.put(networkBuffer);
 
-			/* network buffer is now in READ mode */
-			networkBuffer.flip();
-		}
+		/* replace */
+		networkBuffer = extendedBuffer;
+
+		/* network buffer is now in READ mode */
+		networkBuffer.flip();
+
 	}
 
 	/**
@@ -123,33 +121,32 @@ public class StandardRxInbound implements RxInbound {
 
 		try {
 			if (connection.hasNeed(Need.RECEIVE)) {
-				
-				
+
+
 				int nBytes = 0;
-				synchronized (bufferLock) {
-					/* buffer WRITE_MODE start of section */
-					// optimize inbound buffer free space
-					networkBuffer.compact();
+				/* buffer WRITE_MODE start of section */
+				// optimize inbound buffer free space
+				networkBuffer.compact();
 
-					// read
-					nBytes = socketChannel.read(networkBuffer);
+				// read
+				nBytes = socketChannel.read(networkBuffer);
 
-					// flip
-					networkBuffer.flip();
-					/* buffer WRITE_MODE end of section */
-				}
+				// flip
+				networkBuffer.flip();
+				/* buffer WRITE_MODE end of section */
+
 
 				if (nBytes == -1) {
-					
+
 					connection.clearNeed(Need.RECEIVE);
-					
+
 					handler.onRemotelyClosed();
 				}
 
 				// trigger callback function with buffer ready for reading
 				else if (nBytes > 0) {
 
-					/* clear need, wait for upper layer ot decide if we need more recieve */
+					/* clear need, wait for upper layer ot decide if we need more receive */
 					connection.clearNeed(Need.RECEIVE);
 
 					/* transmit to upper layer */
@@ -172,13 +169,13 @@ public class StandardRxInbound implements RxInbound {
 		}
 	};
 
-	
+
 
 	@Override
-	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E {
-		synchronized (bufferLock) { return func.apply(networkBuffer); }
+	public ByteBuffer getNetworkBuffer() {
+		return networkBuffer;
 	}
-	
+
 
 	/**
 	 * 
@@ -193,7 +190,7 @@ public class StandardRxInbound implements RxInbound {
 			return engine.unwrap(networkBuffer, applicationBuffer);
 		}
 	}
-	*/
+	 */
 
 	/**
 	 * read bytes from network buffer
@@ -201,46 +198,37 @@ public class StandardRxInbound implements RxInbound {
 	@Override
 	public byte[] readNetworkBuffer() {
 		byte[] bytes = null;
-		synchronized (bufferLock) {
-			int length = networkBuffer.remaining();
-			bytes = new byte[length];
-			networkBuffer.get(bytes);
-		}
+		int length = networkBuffer.remaining();
+		bytes = new byte[length];
+		networkBuffer.get(bytes);
+
 		return bytes;
 	}
 
 	@Override
 	public boolean hasRemaingNetworkBytes() {
-		synchronized (bufferLock) {
 			return networkBuffer.hasRemaining();
-		}
 	}
 
-	
+
 
 	@Override
 	public HeByteBufferInfo getNetworkBufferInfo() {
-		synchronized (bufferLock) {
 			return new HeByteBufferInfo(networkBuffer);
-		}
 	}
-	
+
 	@Override
 	public String composeBufferInfo() {
-		synchronized (bufferLock) {
 			return HeUtilities.printInfo(networkBuffer);
-		}
 	}
 
 	@Override
 	public byte[] purgeNetworkBytes() {
-		synchronized (bufferLock) {
 			int nBytes = networkBuffer.limit();
 			networkBuffer.position(0);
 			byte[] bytes = new byte[nBytes];
 			networkBuffer.get(bytes);
 			return bytes;
-		}
 	}
 
 
@@ -248,5 +236,5 @@ public class StandardRxInbound implements RxInbound {
 	public String getName() {
 		return name;
 	}
-	
+
 }

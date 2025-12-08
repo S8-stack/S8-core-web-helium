@@ -1,9 +1,10 @@
 package com.s8.core.web.helium.rx;
 
+import java.nio.ByteBuffer;
+
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.utilities.ByteBufferFunction;
 
 
 
@@ -33,7 +34,7 @@ public interface RxOutbound {
 	 * @param consumer
 	 * @return
 	 */
-	public <R, E extends Exception> R accessNetworkBuffer(ByteBufferFunction<R, E> func) throws E;
+	public ByteBuffer getNetworkBuffer();
 
 	
 	public int getNetworkBufferPosition();

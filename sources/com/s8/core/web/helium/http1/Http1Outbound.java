@@ -65,7 +65,7 @@ public class Http1Outbound implements RxOutboundHandler {
 		boolean isSending = composing != null;
 		while (isSending) {
 
-			Result result = rxOutbound.accessNetworkBuffer(buffer -> composing.onBytes(buffer));
+			Result result = composing.onBytes(rxOutbound.getNetworkBuffer());
 
 			switch (result) {
 			case OK:
@@ -110,7 +110,7 @@ public class Http1Outbound implements RxOutboundHandler {
 	}
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		return RxOutbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}
 

@@ -23,7 +23,7 @@ public interface RxOutboundHandler {
 	public RxOutbound getOutbound();
 	
 
-	public int getInitialBufferCapacity();
+	public int getRequiredInitialNetworkBufferCapacity();
 	
 
 	/**

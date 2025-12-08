@@ -20,21 +20,21 @@ public class StdS3lOutbound implements S3lOutbound {
 	
 	private final Lock secretLock;
 
-	final CircularAutoMap<CypherModuleV2> secrets;
+	final CircularAutoMap<CypherUtilities> secrets;
 	
 	private long keyIndex;
 
-	private CypherModuleV2 cypherModule;
+	private CypherUtilities cypherModule;
 	
 	
 
-	public StdS3lOutbound(S3lConnection s3lConnection, RxOutbound rxOutbound, CypherModuleV2 initialCypher) {
+	public StdS3lOutbound(S3lConnection s3lConnection, RxOutbound rxOutbound, CypherUtilities initialCypher) {
 		super();
 		this.s3lConnection = s3lConnection;
 		this.rxOutbound = rxOutbound;
 		
 		this.secretLock = new ReentrantLock();
-		secrets = new CircularAutoMap<CypherModuleV2>(CypherModuleV2.class, 8);
+		secrets = new CircularAutoMap<CypherUtilities>(CypherUtilities.class, 8);
 		
 		keyIndex = secrets.append(initialCypher);
 		cypherModule = initialCypher;
@@ -46,7 +46,7 @@ public class StdS3lOutbound implements S3lOutbound {
 	 * @param keyIndex
 	 * @param cypherModule
 	 */
-	public void setSecret(long keyIndex, CypherModuleV2 cypherModule) {
+	public void setSecret(long keyIndex, CypherUtilities cypherModule) {
 		secretLock.lock();
 		try {
 			this.keyIndex = keyIndex;
@@ -63,7 +63,7 @@ public class StdS3lOutbound implements S3lOutbound {
 	}
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		// TODO Auto-generated method stub
 		return 0;
 	}

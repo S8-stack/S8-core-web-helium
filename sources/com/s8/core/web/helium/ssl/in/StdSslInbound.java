@@ -100,7 +100,7 @@ public class StdSslInbound implements RxInboundHandler, SslInbound {
 	
 
 	@Override
-	public int getInitialBufferCapacity() {
+	public int getRequiredInitialNetworkBufferCapacity() {
 		return networkBufferSize;
 	}
 	
@@ -219,7 +219,7 @@ public class StdSslInbound implements RxInboundHandler, SslInbound {
 
 			//result = rxInbound.unwrap(engine, applicationBuffer);
 			//return engine.unwrap(networkBuffer, applicationBuffer);
-			result = rxInbound.accessNetworkBuffer(buffer -> engine.unwrap(buffer, applicationBuffer));
+			result = engine.unwrap(rxInbound.getNetworkBuffer(), applicationBuffer);
 
 			/* switch back application buffer into read mode */
 			applicationBuffer.flip();
