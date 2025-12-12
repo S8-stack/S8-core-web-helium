@@ -1,23 +1,19 @@
-package com.s8.core.web.helium.s3l.std;
+package com.s8.core.web.helium.s3l.std.out;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.security.InvalidAlgorithmParameterException;
-import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 
-import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
-import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
-import javax.crypto.ShortBufferException;
-import javax.crypto.spec.GCMParameterSpec;
 
 import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.s3l.S3lInbound;
 import com.s8.core.web.helium.s3l.S3lInboundHandler;
 import com.s8.core.web.helium.s3l.S3lProtocol;
+import com.s8.core.web.helium.s3l.std.CircularAutoMap;
+import com.s8.core.web.helium.s3l.std.StdS3lConnection;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 
 /**
@@ -33,21 +29,26 @@ public class StdS3lInbound implements S3lInbound {
 	private final S3lInboundHandler handler;
 
 
-	private final Cipher cipher;
+	final Cipher keyCipher;
+	
+	final Cipher dataCipher;
 
 
 	final CircularAutoMap<SecretKey> secretKeys;
 
-	private long currentKeyIndex;
+	long currentKeyIndex;
 
-	private SecretKey currentKey;
+	SecretKey currentKey;
 
 
 	/**
 	 * buffer is left in write mode, except when preparing it for read...
 	 */
-	private ByteBuffer s3lBuffer;
+	ByteBuffer s3lBuffer;
 
+	
+	
+	private Parsing parsing;
 
 	/**
 	 * 
@@ -63,8 +64,10 @@ public class StdS3lInbound implements S3lInbound {
 		this.rxInbound = rxInbound;
 		this.handler = handler;
 
+		
+		this.keyCipher = Cipher.getInstance(S3lProtocol.KEY_ENCRYPTION_ALGO);
 
-		this.cipher = Cipher.getInstance(S3lProtocol.ALGO);
+		this.dataCipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
 
 		secretKeys = new CircularAutoMap<SecretKey>(SecretKey.class, 8);
 
@@ -73,6 +76,9 @@ public class StdS3lInbound implements S3lInbound {
 		currentKey = initialKey;
 
 		s3lBuffer = ByteBuffer.allocateDirect(handler.getRequiredInitialS3lBufferCapacity());
+		
+		/* initial by stating with a parsing */
+		parsing = new FrameHeaderParsing();
 
 	}
 
@@ -86,16 +92,43 @@ public class StdS3lInbound implements S3lInbound {
 
 	@Override
 	public int getRequiredInitialNetworkBufferCapacity() {
-		return 2 * handler.getRequiredInitialS3lBufferCapacity();
+		return S3lProtocol.DEFAULT_NETWORK_BUFFER_CAPACITY;
 	}
 
 
 	@Override
 	public void onReceived(int nBytes) throws IOException {
 		try {
-			parse(rxInbound.getNetworkBuffer());
 			
-			handler.onReceived();
+			/* initialize */
+			
+			boolean hasReceivedPayload = false;
+			boolean isExhausted = false;
+			
+			while(!isExhausted) {
+			
+				/* actually parse here */
+				int output = parsing.parse(this, rxInbound.getNetworkBuffer());
+				
+				if((output & Parsing.HAS_RECEIVED_PAYLOAD) != 0) { 
+					hasReceivedPayload = true;
+				}
+				
+				if((output & Parsing.MOVE_TO_NEXT_ACTION) != 0) { 
+					/* frame parsing went complete, so run a new one */
+					parsing = parsing.getNextAction();
+				}
+				else {
+					isExhausted = true;
+				}
+			}
+			
+			
+			if(hasReceivedPayload) { handler.onReceived(); }
+			
+			/* always pump more bytes from network */
+			rxInbound.receive();
+			
 		}
 		catch(Exception exception) {
 			exception.printStackTrace();
@@ -103,66 +136,25 @@ public class StdS3lInbound implements S3lInbound {
 		}
 	}
 
-
-	private void parse(ByteBuffer networkBuffer) 
-			throws IOException, 
-			InvalidKeyException, 
-			NoSuchAlgorithmException, 
-			NoSuchPaddingException, 
-			InvalidAlgorithmParameterException, 
-			ShortBufferException, 
-			IllegalBlockSizeException, 
-			BadPaddingException 
-	{
-		int networkBufferRemaining = networkBuffer.remaining();
-
-
-		/* <header> */
-		if(networkBufferRemaining < 1) { throw new IOException("No space left to read header"); }
-		byte header = networkBuffer.get();
-		/* </header> */
-
-		boolean hasNewKey = (header & S3lProtocol.HAS_NEW_KEY_MASK) != 0;
-		int wrappingOverhead = S3lProtocol.BASE_OVERHEAD + (hasNewKey ? S3lProtocol.KEY_VALUE_BYTES_LENGTH : 0);
-		if(networkBufferRemaining < wrappingOverhead) { throw new IOException("No space left to read header"); }
-
-		/* <key-id> */
-		long keyIndex = CypherUtilities.readKeyIndex(networkBuffer);
-		/* </key-id> */
-
-		/* <key> (optional) */
-
-		/* passive rotate key if necessary */
-		if(hasNewKey) {
-			SecretKey newSecretKey = CypherUtilities.readKey(networkBuffer);
-
-			this.currentKeyIndex = keyIndex;
-			this.currentKey = newSecretKey;
-			secretKeys.put(keyIndex, newSecretKey);	
-
-		}
-		else if(keyIndex != currentKeyIndex) {
-			this.currentKeyIndex = keyIndex;
-			this.currentKey = secretKeys.get(keyIndex);	
-		}
-
-		/* </key> */
-
-
-
-		/* <initialization vector> (NOT optional) */
-		byte[] iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
-		networkBuffer.get(iv);
-		/* </initialization vector> */
-
-		GCMParameterSpec spec = new GCMParameterSpec(S3lProtocol.GCM_TAG_BITS_LENGTH, iv);
-		cipher.init(Cipher.DECRYPT_MODE, currentKey, spec);
-
-		resizeBufferForCypherInput(networkBufferRemaining - wrappingOverhead + 32);
-
-		cipher.doFinal(networkBuffer, s3lBuffer);
+	
+	
+	/**
+	 * 
+	 * @param index
+	 * @param key
+	 */
+	void setNewKey(long index, SecretKey key) {
+		this.currentKeyIndex = index;
+		this.currentKey = key;
+		this.secretKeys.put(index, key);	
 	}
-
+	
+	
+	void setKey(long index) {
+		
+	}
+	
+	
 
 	@Override
 	public <R, E extends Exception> R accessS3lBuffer(ByteBufferFunction<R, E> func) throws E {
@@ -187,9 +179,9 @@ public class StdS3lInbound implements S3lInbound {
 	 * 
 	 * @param inputLength
 	 */
-	private void resizeBufferForCypherInput(int inputLength) {
+	void resizeBufferForCypherInput(int inputLength) {
 
-		int minBufferSpaceRequired = cipher.getOutputSize(inputLength);
+		int minBufferSpaceRequired = dataCipher.getOutputSize(inputLength);
 
 		if(minBufferSpaceRequired > s3lBuffer.remaining()) {
 			int currentPayload = s3lBuffer.position();

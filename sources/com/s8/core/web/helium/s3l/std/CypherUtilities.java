@@ -26,7 +26,7 @@ public class CypherUtilities {
 	 * @throws NoSuchPaddingException 
 	 * @throws NoSuchAlgorithmException
 	 */
-	public final static CypherUtilities create() throws NoSuchAlgorithmException, NoSuchPaddingException {
+	public final static SecretKey createNewKey() throws NoSuchAlgorithmException, NoSuchPaddingException {
 		// Option 1 – simplest, zero dependency (JDK built-in)
 
 		byte[] key256 = new byte[32];
@@ -40,28 +40,11 @@ public class CypherUtilities {
 
 		SecretKey aesKey = new SecretKeySpec(key256, "AES");
 
-		return new CypherUtilities(aesKey);
+		return aesKey;
 	}
 
 	
 
-	public static long readKeyIndex(ByteBuffer networkBuffer) {
-		
-		byte[] keyIdBytes = new byte[S3lProtocol.KEY_VALUE_BYTES_LENGTH];
-		networkBuffer.get(keyIdBytes);
-
-		long keyIndex = 
-				(keyIdBytes[0] & 0x7fL) << 56 | 
-				(keyIdBytes[1] & 0xffL) << 48 | 
-				(keyIdBytes[2] & 0xffL) << 40 | 
-				(keyIdBytes[3] & 0xffL) << 32 | 
-				(keyIdBytes[4] & 0xffL) << 24 | 
-				(keyIdBytes[5] & 0xffL) << 16 | 
-				(keyIdBytes[6] & 0xffL) << 8 | 
-				(keyIdBytes[7] & 0xffL);
-		
-		return keyIndex;
-	}
 	
 	
 	public static SecretKey readKey(ByteBuffer networkBuffer) throws InvalidKeyException, NoSuchAlgorithmException, NoSuchPaddingException {
@@ -70,7 +53,10 @@ public class CypherUtilities {
 		return CypherUtilities.fromKeyBytes(keyValueBytes);
 	}
 	
-	
+	public final static SecretKey fromKeyBytes(byte[] keyBytes) 
+			throws InvalidKeyException, NoSuchAlgorithmException, NoSuchPaddingException {
+		return fromKeyBytes(keyBytes, 0, keyBytes.length);
+	}
 
 	/**
 	 * 
@@ -79,7 +65,7 @@ public class CypherUtilities {
 	 * @throws NoSuchAlgorithmException
 	 * @throws InvalidKeyException 
 	 */
-	public final static SecretKey fromKeyBytes(byte[] keyBytes) throws InvalidKeyException, NoSuchAlgorithmException, NoSuchPaddingException {
+	public final static SecretKey fromKeyBytes(byte[] keyBytes, int offset, int length) throws InvalidKeyException, NoSuchAlgorithmException, NoSuchPaddingException {
 		// Option 1 – simplest, zero dependency (JDK built-in)
 
 		if(keyBytes == null) {
@@ -90,7 +76,7 @@ public class CypherUtilities {
 			throw new InvalidKeyException("[CypherModule] Key must have a valid bytes length : " + S3lProtocol.KEY_VALUE_BYTES_LENGTH+ " instead of "+keyBytes.length);
 		}
 		byte[] key256 = keyBytes;
-		return new SecretKeySpec(key256, "AES");
+		return new SecretKeySpec(key256, offset, length, "AES");
 	}
 
 
@@ -103,7 +89,7 @@ public class CypherUtilities {
 	private Cipher cipher;
 
 	public CypherUtilities(SecretKey key) throws NoSuchAlgorithmException, NoSuchPaddingException {
-		cipher = Cipher.getInstance(S3lProtocol.ALGO);
+		cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
 		this.key = key;
 	}
 

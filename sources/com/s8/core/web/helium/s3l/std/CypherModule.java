@@ -32,7 +32,7 @@ public class CypherModule {
 		byte[] iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
 		new SecureRandom().nextBytes(iv);
 
-		Cipher cipher = Cipher.getInstance(S3lProtocol.ALGO);
+		Cipher cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
 		GCMParameterSpec spec = new GCMParameterSpec(S3lProtocol.GCM_TAG_BITS_LENGTH, iv);
 		cipher.init(Cipher.ENCRYPT_MODE, key, spec);
 
@@ -59,7 +59,7 @@ public class CypherModule {
 		byte[] ciphertextAndTag = new byte[encryptedWithIv.length - iv.length];
 		System.arraycopy(encryptedWithIv, iv.length, ciphertextAndTag, 0, ciphertextAndTag.length);
 
-		Cipher cipher = Cipher.getInstance(S3lProtocol.ALGO);
+		Cipher cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
 		GCMParameterSpec spec = new GCMParameterSpec(S3lProtocol.GCM_TAG_BITS_LENGTH, iv);
 		cipher.init(Cipher.DECRYPT_MODE, key, spec);
 

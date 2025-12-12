@@ -4,7 +4,7 @@ public interface S3lOutboundHandler {
 
 	
 
-	
-	public int getInitialBufferCapacity();
+
+	public int getRequiredInitialS3lBufferCapacity();
 
 }

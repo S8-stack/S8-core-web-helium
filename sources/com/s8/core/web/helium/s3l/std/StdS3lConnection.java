@@ -15,6 +15,7 @@ import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.S3lConnectionHandler;
 import com.s8.core.web.helium.s3l.S3lInboundHandler;
 import com.s8.core.web.helium.s3l.SecretConfiguration;
+import com.s8.core.web.helium.s3l.std.in.StdS3lInbound;
 
 public class StdS3lConnection implements S3lConnection {
 
