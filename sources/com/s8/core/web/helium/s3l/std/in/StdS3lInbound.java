@@ -22,6 +22,14 @@ import com.s8.core.web.helium.utilities.ByteBufferFunction;
 public class StdS3lInbound implements S3lInbound {
 
 
+	/**
+	 * Ratio of the output buffer capacity over the input capacity buffer. The bigger, the better since it prevents cloating the influx of bytes.
+	 */
+	public final static int DRAIN_RATIO = 4;
+	
+	public final static int DEFAULT_INITIAL_BUFFER_CAPACITY = S3lProtocol.DEFAULT_NETWORK_BUFFER_CAPACITY;
+	
+
 	private final StdS3lConnection s3lConnection;
 
 	private final RxInbound rxInbound;
@@ -42,7 +50,7 @@ public class StdS3lInbound implements S3lInbound {
 
 
 	/**
-	 * buffer is left in write mode, except when preparing it for read...
+	 * buffer is left in WRITE mode, except when preparing it for read...
 	 */
 	ByteBuffer s3lBuffer;
 
@@ -75,10 +83,11 @@ public class StdS3lInbound implements S3lInbound {
 		currentKeyIndex = secretKeys.append(initialKey);
 		currentKey = initialKey;
 
-		s3lBuffer = ByteBuffer.allocateDirect(handler.getRequiredInitialS3lBufferCapacity());
+		s3lBuffer = ByteBuffer.allocateDirect(Math.max(
+				handler.getRequiredInitialS3lBufferCapacity(), S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY));
 		
 		/* initial by stating with a parsing */
-		parsing = new FrameHeaderParsing();
+		parsing = new SwitchFrameParsing();
 
 	}
 
@@ -124,7 +133,17 @@ public class StdS3lInbound implements S3lInbound {
 			}
 			
 			
-			if(hasReceivedPayload) { handler.onReceived(); }
+			if(hasReceivedPayload) { 
+			
+				/* Put buffer in READ mode */
+				s3lBuffer.flip();
+				
+				handler.onReceived();
+				
+				/* Return buffer in WRITE mode */
+				s3lBuffer.compact();
+				
+			}
 			
 			/* always pump more bytes from network */
 			rxInbound.receive();
@@ -179,29 +198,23 @@ public class StdS3lInbound implements S3lInbound {
 	 * 
 	 * @param inputLength
 	 */
-	void resizeBufferForCypherInput(int inputLength) {
-
-		int minBufferSpaceRequired = dataCipher.getOutputSize(inputLength);
-
-		if(minBufferSpaceRequired > s3lBuffer.remaining()) {
-			int currentPayload = s3lBuffer.position();
-			int newCapacity = s3lBuffer.capacity();
-
+	void resizeS3lBuffer(int incomingBytecount) {
+		
+		int minBufferCapacityRequired = dataCipher.getOutputSize(DRAIN_RATIO * incomingBytecount);
+	
+		if(minBufferCapacityRequired > s3lBuffer.capacity()) {
+			
 			/* compute best new capacity */
-			while(minBufferSpaceRequired > newCapacity - currentPayload) {
-				newCapacity = newCapacity * 2;
-			}
+			int newCapacity = s3lBuffer.capacity();
+			while(minBufferCapacityRequired > newCapacity) { newCapacity = newCapacity * 2; }
 
 			/* swap the new buffer with the current one */
-			ByteBuffer newBuffer = ByteBuffer.allocate(newCapacity);
+			ByteBuffer newBuffer = ByteBuffer.allocateDirect(newCapacity);
 			s3lBuffer.flip();
 			newBuffer.put(s3lBuffer);
 			s3lBuffer = newBuffer;
-
 		}
 	}
-
-
 
 
 }

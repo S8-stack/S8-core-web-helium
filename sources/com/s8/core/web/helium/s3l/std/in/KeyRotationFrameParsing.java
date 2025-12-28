@@ -36,7 +36,6 @@ public class KeyRotationFrameParsing implements Parsing {
 
 	
 	
-	public final static int HEADER_LENGTH = 1 + 3 ;
 
 	private boolean isHeaderRead = false;
 
@@ -51,7 +50,7 @@ public class KeyRotationFrameParsing implements Parsing {
 	private int totalPayloadBytecount;
 	
 	
-	private byte[] bodyBytes;
+	private byte[] decryptedPayloadBytes;
 	
 	private int alreadyReadBytecount;
 
@@ -67,9 +66,9 @@ public class KeyRotationFrameParsing implements Parsing {
 
 		/* we already know network buffer is not containing enough bytes to read a full frame */
 		if(!isHeaderRead) {
-			if(networkBufferRemaining < HEADER_LENGTH) { return STOP_AND_RECEIVE_NETWORK_BYTES; }
+			if(networkBufferRemaining < S3lProtocol.KEY_ROTATION_HEADER_LENGTH) { return STOP | RECEIVE_NETWORK_BYTES; }
 
-			byte[] headerBytes = new byte[HEADER_LENGTH];
+			byte[] headerBytes = new byte[6];
 			networkBuffer.get(headerBytes);
 
 			props = headerBytes[0];
@@ -78,7 +77,7 @@ public class KeyRotationFrameParsing implements Parsing {
 
 
 			/* key length */
-			keyLength = S3lUtilities.readUInt31(headerBytes, 1);
+			keyLength = S3lUtilities.readUInt31(headerBytes, 2);
 			
 			
 			
@@ -105,7 +104,7 @@ public class KeyRotationFrameParsing implements Parsing {
 			}
 			
 			int size = cipher.getOutputSize(keyLength);
-			bodyBytes = new byte[size];
+			decryptedPayloadBytes = new byte[size];
 
 			isHeaderRead = true;
 		}
@@ -128,7 +127,7 @@ public class KeyRotationFrameParsing implements Parsing {
 					/* read data chunk */
 					byte[] encryptedBytes = new byte[totalPayloadBytecount - alreadyReadBytecount];
 					networkBuffer.get(encryptedBytes);
-					inbound.dataCipher.doFinal(encryptedBytes, 0, keyLength, bodyBytes, alreadyReadBytecount);
+					inbound.dataCipher.doFinal(encryptedBytes, 0, keyLength, decryptedPayloadBytes, alreadyReadBytecount);
 					
 					
 					onDecryptedBody(inbound);
@@ -153,7 +152,7 @@ public class KeyRotationFrameParsing implements Parsing {
 					/* read data chunk */
 					byte[] encryptedBytes = new byte[networkBufferRemaining];
 					networkBuffer.get(encryptedBytes);
-					int n = inbound.dataCipher.update(encryptedBytes, 0, networkBufferRemaining, bodyBytes, alreadyReadBytecount);
+					int n = inbound.dataCipher.update(encryptedBytes, 0, networkBufferRemaining, decryptedPayloadBytes, alreadyReadBytecount);
 					alreadyReadBytecount += n;
 
 				} catch (ShortBufferException e) {
@@ -173,9 +172,9 @@ public class KeyRotationFrameParsing implements Parsing {
 			throws InvalidKeyException, NoSuchAlgorithmException, NoSuchPaddingException {
 
 		/* key index retrieval */
-		keyIndex = S3lUtilities.readUInt63(bodyBytes, 0);
+		keyIndex = S3lUtilities.readUInt63(decryptedPayloadBytes, 0);
 		
-		SecretKey secretKey = CypherUtilities.fromKeyBytes(bodyBytes, 8, keyLength);
+		SecretKey secretKey = CypherUtilities.fromKeyBytes(decryptedPayloadBytes, 8, keyLength);
 		
 		inbound.setNewKey(keyIndex, secretKey);
 	}
@@ -183,7 +182,7 @@ public class KeyRotationFrameParsing implements Parsing {
 
 	@Override
 	public Parsing getNextAction() {
-		return new FrameHeaderParsing();
+		return new SwitchFrameParsing();
 	}
 	
 	

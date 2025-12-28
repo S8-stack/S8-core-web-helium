@@ -30,6 +30,10 @@ public class S3lProtocol {
 	public static final String DATA_ENCRYPTION_ALGO = "AES/GCM/NoPadding";
 	
 	
+
+	public final static int KEY_ROTATION_HEADER_LENGTH = 2 + 4 + S3lProtocol.GCM_IV_BYTES_LENGTH;
+	
+	public final static int DATA_CHUNK_HEADER_LENGTH = 2 + 4 + S3lProtocol.GCM_IV_BYTES_LENGTH;
 	
 
 	public final static int DATA_CHUNK_FRAME_TYPE_CODE = 0x27;
@@ -83,21 +87,27 @@ public class S3lProtocol {
 			DATA_CHUNK_SIZE_BYTES_LENGTH + 
 			GCM_IV_BYTES_LENGTH + 
 			GCM_TAG_BYTES_LENGTH;
+	
 
+	
+	/**
+	 * 
+	 */
+	public static final int DEFAULT_CHUNK_SIZE = 16384;
+	
 
 	/**
 	 * 
 	 * Theoretically : MIN_NETWORK_BUFFER_CAPACITY = 2* (BASE_OVERHEAD + KEY_VALUE_BYTES_LENGTH); = 138
-	 * But 1024 is the de facto min.
-	 * 
-	 * The de factor standard of the industry regarding AES-GCM usage is 16384.
-	 * 
-	 * 
-	 * hitting a capacity of 65536 might weaken AES/GCM encryption. This is definitive maximum.
-	 * 
 	 * 
 	 */
-	public static final int DEFAULT_NETWORK_BUFFER_CAPACITY = 16384;
+	public static final int DEFAULT_NETWORK_BUFFER_CAPACITY = 16777216;
+	
+
+	/**
+	 * [0x1000000]
+	 */
+	public static final int DEFAULT_APPLICATION_BUFFER_CAPACITY = 16777216;
 	
 	
 	

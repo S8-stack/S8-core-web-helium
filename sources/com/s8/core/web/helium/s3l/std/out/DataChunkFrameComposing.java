@@ -37,13 +37,13 @@ import com.s8.core.web.helium.s3l.S3lUtilities;
  * 
  * 
  */
-public class DataChunkFrameParsing implements Parsing {
+public class DataChunkFrameComposing implements Composing {
 
 
 
-	public final static int HEADER_LENGTH = 2 + 4 + S3lProtocol.GCM_IV_BYTES_LENGTH;
+	
 
-	private boolean isHeaderRead = false;
+	private boolean isHeaderWritten = false;
 	
 	
 	private byte[] prolog;
@@ -52,12 +52,10 @@ public class DataChunkFrameParsing implements Parsing {
 
 	private int payloadSize;
 	
-	private byte[] iv;
-	
 	
 	private int toBeConsumedBytecount;
 	
-	private int receivedBytecount = 0;
+	private int sentBytecount = 0;
 
 	private PayloadState payloadMode = PayloadState.UNTOUCHED;
 
@@ -78,19 +76,46 @@ public class DataChunkFrameParsing implements Parsing {
 	 * @throws BadPaddingException
 	 */
 	@Override
-	public int parse(StdS3lInbound inbound, ByteBuffer networkBuffer) throws IOException {
+	public int compose(StdS3lOutbound outbound, ByteBuffer networkBuffer) throws IOException {
+		
+		
 		int networkBufferRemaining = networkBuffer.remaining();
 		
-		
-		if(!isHeaderRead) {
+		if(!isHeaderWritten) {
+			
+			if(networkBufferRemaining < S3lProtocol.DATA_CHUNK_HEADER_LENGTH) { return STOP | SEND_NETWORK_BYTES; }
+			
+			ByteBuffer inputBuffer = outbound.s3lBuffer;
+			
+			
+			/* properties field is not currently used */
+			props = 0;
+			
 
-			if(networkBufferRemaining < HEADER_LENGTH) { return STOP_AND_RECEIVE_NETWORK_BYTES; }
+			/* compute payload size */
+			if(inputBuffer.remaining() > S3lProtocol.DEFAULT_CHUNK_SIZE) { 
+				payloadSize = S3lProtocol.DEFAULT_CHUNK_SIZE; 
+			}
+			else {
+				 /* Try just once to retrieve more bytes from application to have constant size chunks */
+				outbound.drainApplicationBytes();
+				int n = inputBuffer.remaining();
+				if(n > S3lProtocol.DEFAULT_CHUNK_SIZE) { 
+					payloadSize = S3lProtocol.DEFAULT_CHUNK_SIZE; 
+				}
+				else {
+					payloadSize = n;
+				}
+			}
 			
-			/* properties */
+			/* send prolog */
 			prolog = new byte[6];
-			networkBuffer.get(prolog);
+			prolog[0] = (byte) props;
 			
-			props = prolog[0];
+			S3lUtilities.writeUInt31(payloadSize, prolog, 2);
+			
+			networkBuffer.put(prolog);
+			
 			
 			/*
 			keyIndex = networkBuffer.getLong();
@@ -101,20 +126,26 @@ public class DataChunkFrameParsing implements Parsing {
 				inbound.currentKey = inbound.secretKeys.get(keyIndex);	
 			}
 			*/
-			payloadSize = S3lUtilities.readUInt31(prolog, 2);
 			
+			
+
+			/* set the objective */
+			toBeConsumedBytecount = payloadSize;
+			
+			/* resize output buffer if necessary to maintain proper drain */
+			//outbound.resizeS3lBuffer(toBeProducedBytecount);
 			
 			/* <initialization vector> (NOT optional) */
-			iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
-			networkBuffer.get(iv);
+			byte[] iv = outbound.generateInitializationVector();
+			networkBuffer.put(iv);
 			/* </initialization vector> */
 
-			Cipher cipher = inbound.dataCipher;
+			Cipher cipher = outbound.cipher;
 			
 			try {
 				
 				GCMParameterSpec spec = new GCMParameterSpec(S3lProtocol.GCM_TAG_BITS_LENGTH, iv);
-				cipher.init(Cipher.DECRYPT_MODE, inbound.currentKey, spec);
+				cipher.init(Cipher.ENCRYPT_MODE, outbound.currentKey, spec);
 				
 				/* authenticity checks */
 				cipher.updateAAD(prolog);
@@ -126,93 +157,82 @@ public class DataChunkFrameParsing implements Parsing {
 				throw new IOException("Failed to set initialization vector, due to : "+e.getMessage());
 			}
 			
-			isHeaderRead = true;
+			isHeaderWritten = true;
 		}
 		
 		
-
 		networkBufferRemaining = networkBuffer.remaining();
+		int applicationBufferRemaining = outbound.s3lBuffer.remaining();
 		if(payloadMode != PayloadState.COMPLETED) {
 			
-			if(payloadMode == PayloadState.UNTOUCHED) {
-				toBeConsumedBytecount = payloadSize + S3lProtocol.GCM_TAG_BYTES_LENGTH;
-				payloadMode = PayloadState.IN_PROGRESS;
-			}
+			if(payloadMode == PayloadState.UNTOUCHED) { payloadMode = PayloadState.IN_PROGRESS; }
 
-			ByteBuffer outputBuffer = inbound.s3lBuffer;
+			ByteBuffer inputBuffer = outbound.s3lBuffer;
 			
-			
-			if(toBeConsumedBytecount < networkBufferRemaining) {
-				
-				
-				
-				/* switch outputBuffer to WRITE mode */
-				outputBuffer.flip();
+			/* we can read straight all bytes waiting to be consumed */
 
-				int n = inbound.dataCipher.getOutputSize(toBeConsumedBytecount);
+			
+			if(toBeConsumedBytecount <= applicationBufferRemaining) {
 				
-				if(n > outputBuffer.remaining()) { 
-					/* not enough space */
-					return STOP_AND_RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
+				
+				int n = outbound.cipher.getOutputSize(toBeConsumedBytecount);
+				
+				if(n > networkBufferRemaining) { 	
+					/* not enough space. Since appropriate capacity sizing has already been done, only option left is to drain bytes from output buffer */
+					return STOP | SEND_NETWORK_BYTES;
 				}
 								
-				/* decipher */
+				/* cipher */
 				try {
 					
-					/* set limit for reading only the data chunck */
-					int p = networkBuffer.position();
-					int networkBufferLimit = networkBuffer.limit();
-					networkBuffer.limit(p + toBeConsumedBytecount);
+					/* set limit for reading only the data chunk */
+					int p = inputBuffer.position();
+					int applicationBufferLimit = inputBuffer.limit();
+					inputBuffer.limit(p + toBeConsumedBytecount);
 					
 					/* read data chunk */
-					receivedBytecount += inbound.dataCipher.doFinal(networkBuffer, outputBuffer);
+					int nb = outbound.cipher.doFinal(inputBuffer, networkBuffer);
+					sentBytecount += nb;
+					toBeConsumedBytecount -= nb;
 					
 					/* restore limit */
-					networkBuffer.limit(networkBufferLimit);
+					inputBuffer.limit(applicationBufferLimit);
 
 				} catch (ShortBufferException | IllegalBlockSizeException | BadPaddingException e) {
 					e.printStackTrace();
 					throw new IOException("Failed to decipher, due to : "+e.getMessage());
 				}
-				
-				/* switch outputBuffer back to READ mode */
-				outputBuffer.flip();
 
 				payloadMode = PayloadState.COMPLETED;
 			}
-			else {
+			else { // toBeConsumedBytecount > applicationBufferRemaining
 				
 
-				int n = inbound.dataCipher.getOutputSize(toBeConsumedBytecount);
+				int n = outbound.cipher.getOutputSize(applicationBufferRemaining);
 				
-				/* switch outputBuffer to WRITE mode */
-				outputBuffer.flip();
-				
-				if(n > outputBuffer.remaining()) { 
-					/* not enough space */
-					return STOP_AND_RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
+				if(n > networkBufferRemaining) { 
+					/* not enough space. Since appropriate capacity sizing has already been done, only option left is to drain bytes from output buffer */
+					return STOP | SEND_NETWORK_BYTES;
 				}
 				
 				/* decipher */
 				try {
 					
 					/* read data chunk */
-					int nb = inbound.dataCipher.update(networkBuffer, outputBuffer);
+					int nb = outbound.cipher.update(inputBuffer, networkBuffer);
 					
-					receivedBytecount += nb;
+					sentBytecount += nb;
 					toBeConsumedBytecount -= nb;
 
 				} catch (ShortBufferException e) {
 					e.printStackTrace();
 					throw new IOException("Failed to decipher, due to : "+e.getMessage());
 				}
-				
-				/* switch outputBuffer back to READ mode */
-				outputBuffer.flip();
+				payloadMode = PayloadState.IN_PROGRESS;
 			}	
 		}
 		
-		return MOVE_TO_NEXT_ACTION | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
+		return MOVE_TO_NEXT_ACTION | (sentBytecount > 0 ? SEND_NETWORK_BYTES : 0);
 
 		/* </header> */
 	}
@@ -220,8 +240,8 @@ public class DataChunkFrameParsing implements Parsing {
 
 
 	@Override
-	public Parsing getNextAction() {
-		return new FrameHeaderParsing();
+	public Composing getNextAction() {
+		return new SwitchFrameComposing();
 	}
 
 	

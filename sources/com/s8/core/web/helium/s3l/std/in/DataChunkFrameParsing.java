@@ -41,8 +41,7 @@ public class DataChunkFrameParsing implements Parsing {
 
 
 
-	public final static int HEADER_LENGTH = 2 + 4 + S3lProtocol.GCM_IV_BYTES_LENGTH;
-
+	
 	private boolean isHeaderRead = false;
 	
 	
@@ -84,7 +83,7 @@ public class DataChunkFrameParsing implements Parsing {
 		
 		if(!isHeaderRead) {
 
-			if(networkBufferRemaining < HEADER_LENGTH) { return STOP_AND_RECEIVE_NETWORK_BYTES; }
+			if(networkBufferRemaining < S3lProtocol.DATA_CHUNK_HEADER_LENGTH) { return STOP | RECEIVE_NETWORK_BYTES; }
 			
 			/* properties */
 			prolog = new byte[6];
@@ -103,6 +102,11 @@ public class DataChunkFrameParsing implements Parsing {
 			*/
 			payloadSize = S3lUtilities.readUInt31(prolog, 2);
 			
+			/* set the objective */
+			toBeConsumedBytecount = payloadSize + S3lProtocol.GCM_TAG_BYTES_LENGTH;
+			
+			/* resize output buffer if necessary to maintain proper drain */
+			inbound.resizeS3lBuffer(toBeConsumedBytecount);
 			
 			/* <initialization vector> (NOT optional) */
 			iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
@@ -134,38 +138,33 @@ public class DataChunkFrameParsing implements Parsing {
 		networkBufferRemaining = networkBuffer.remaining();
 		if(payloadMode != PayloadState.COMPLETED) {
 			
-			if(payloadMode == PayloadState.UNTOUCHED) {
-				toBeConsumedBytecount = payloadSize + S3lProtocol.GCM_TAG_BYTES_LENGTH;
-				payloadMode = PayloadState.IN_PROGRESS;
-			}
+			if(payloadMode == PayloadState.UNTOUCHED) { payloadMode = PayloadState.IN_PROGRESS; }
 
 			ByteBuffer outputBuffer = inbound.s3lBuffer;
 			
-			
-			if(toBeConsumedBytecount < networkBufferRemaining) {
+			/* we can read straight all bytes waiting to be consumed */
+			if(toBeConsumedBytecount <= networkBufferRemaining) {
 				
 				
-				
-				/* switch outputBuffer to WRITE mode */
-				outputBuffer.flip();
-
 				int n = inbound.dataCipher.getOutputSize(toBeConsumedBytecount);
 				
-				if(n > outputBuffer.remaining()) { 
-					/* not enough space */
-					return STOP_AND_RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
+				if(n > outputBuffer.remaining()) { 	
+					/* not enough space. Since appropriate capacity sizing has already been done, only option left is to drain bytes from output buffer */
+					return STOP | RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
 				}
 								
 				/* decipher */
 				try {
 					
-					/* set limit for reading only the data chunck */
+					/* set limit for reading only the data chunk */
 					int p = networkBuffer.position();
 					int networkBufferLimit = networkBuffer.limit();
 					networkBuffer.limit(p + toBeConsumedBytecount);
 					
 					/* read data chunk */
-					receivedBytecount += inbound.dataCipher.doFinal(networkBuffer, outputBuffer);
+					int nb = inbound.dataCipher.doFinal(networkBuffer, outputBuffer);
+					receivedBytecount += nb;
+					toBeConsumedBytecount -= nb;
 					
 					/* restore limit */
 					networkBuffer.limit(networkBufferLimit);
@@ -174,23 +173,18 @@ public class DataChunkFrameParsing implements Parsing {
 					e.printStackTrace();
 					throw new IOException("Failed to decipher, due to : "+e.getMessage());
 				}
-				
-				/* switch outputBuffer back to READ mode */
-				outputBuffer.flip();
 
 				payloadMode = PayloadState.COMPLETED;
 			}
-			else {
+			else { // toBeConsumedBytecount > networkBufferRemaining
 				
 
 				int n = inbound.dataCipher.getOutputSize(toBeConsumedBytecount);
 				
-				/* switch outputBuffer to WRITE mode */
-				outputBuffer.flip();
-				
 				if(n > outputBuffer.remaining()) { 
+						
 					/* not enough space */
-					return STOP_AND_RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
+					return STOP | RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
 				}
 				
 				/* decipher */
@@ -206,9 +200,7 @@ public class DataChunkFrameParsing implements Parsing {
 					e.printStackTrace();
 					throw new IOException("Failed to decipher, due to : "+e.getMessage());
 				}
-				
-				/* switch outputBuffer back to READ mode */
-				outputBuffer.flip();
+				payloadMode = PayloadState.IN_PROGRESS;
 			}	
 		}
 		
@@ -221,7 +213,7 @@ public class DataChunkFrameParsing implements Parsing {
 
 	@Override
 	public Parsing getNextAction() {
-		return new FrameHeaderParsing();
+		return new SwitchFrameParsing();
 	}
 
 	
