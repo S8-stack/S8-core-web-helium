@@ -8,6 +8,7 @@ import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.s3l.S3lInbound;
 import com.s8.core.web.helium.s3l.S3lInboundHandler;
@@ -34,12 +35,11 @@ public class StdS3lInbound implements S3lInbound {
 
 	private final RxInbound rxInbound;
 
-	private final S3lInboundHandler handler;
+	private S3lInboundHandler handler;
 
 
-	final Cipher keyCipher;
 	
-	final Cipher dataCipher;
+	final Cipher cipher;
 
 
 	final CircularAutoMap<SecretKey> secretKeys;
@@ -63,23 +63,32 @@ public class StdS3lInbound implements S3lInbound {
 	 * @param s3lConnection
 	 * @param rxInbound
 	 * @param initialKey
+	 * @throws HeException 
 	 * @throws NoSuchAlgorithmException
 	 * @throws NoSuchPaddingException
 	 */
-	public StdS3lInbound(StdS3lConnection s3lConnection, RxInbound rxInbound, S3lInboundHandler handler, SecretKey initialKey) throws NoSuchAlgorithmException, NoSuchPaddingException {
+	public StdS3lInbound(StdS3lConnection s3lConnection, RxInbound rxInbound) throws HeException {
 		super();
 		this.s3lConnection = s3lConnection;
 		this.rxInbound = rxInbound;
-		this.handler = handler;
-
 		
-		this.keyCipher = Cipher.getInstance(S3lProtocol.KEY_ENCRYPTION_ALGO);
-
-		this.dataCipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
+		try {
+			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
+		} catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
+			e.printStackTrace();
+			throw new HeException("Failed to initialize S3L inbound due to: "+e.getMessage());
+		}
 
 		secretKeys = new CircularAutoMap<SecretKey>(SecretKey.class, 8);
-
-
+	}
+	
+	
+	public void setHandler(S3lInboundHandler handler) {
+		this.handler = handler;
+	}
+	
+	
+	public void initialize(SecretKey initialKey) {
 		currentKeyIndex = secretKeys.append(initialKey);
 		currentKey = initialKey;
 
@@ -88,7 +97,6 @@ public class StdS3lInbound implements S3lInbound {
 		
 		/* initial by stating with a parsing */
 		parsing = new SwitchFrameParsing();
-
 	}
 
 
@@ -138,7 +146,7 @@ public class StdS3lInbound implements S3lInbound {
 				/* Put buffer in READ mode */
 				s3lBuffer.flip();
 				
-				handler.onReceived();
+				handler.onReceived(s3lBuffer);
 				
 				/* Return buffer in WRITE mode */
 				s3lBuffer.compact();
@@ -169,8 +177,20 @@ public class StdS3lInbound implements S3lInbound {
 	}
 	
 	
-	void setKey(long index) {
+	public void setInitialKey(SecretKey key) {
+		secretKeys.put(0L, key);
 		
+		this.currentKeyIndex = 0L;
+		this.currentKey = key;
+	}
+	
+	public void setKey(long index, SecretKey key) {
+		secretKeys.put(index, key);
+	}
+	
+	public void setCurrentKey(long index) {
+		this.currentKeyIndex = index;
+		this.currentKey = secretKeys.get(index);
 	}
 	
 	
@@ -200,7 +220,7 @@ public class StdS3lInbound implements S3lInbound {
 	 */
 	void resizeS3lBuffer(int incomingBytecount) {
 		
-		int minBufferCapacityRequired = dataCipher.getOutputSize(DRAIN_RATIO * incomingBytecount);
+		int minBufferCapacityRequired = cipher.getOutputSize(DRAIN_RATIO * incomingBytecount);
 	
 		if(minBufferCapacityRequired > s3lBuffer.capacity()) {
 			

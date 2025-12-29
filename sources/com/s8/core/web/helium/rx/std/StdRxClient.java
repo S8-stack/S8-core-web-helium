@@ -9,6 +9,7 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
@@ -61,9 +62,10 @@ public abstract class StdRxClient implements RxEndpoint {
 	 * 
 	 * @param args
 	 * @return
+	 * @throws HeException 
 	 * @throws IOException
 	 */
-	public abstract RxConnectionHandler createRxController(RxConnection connection);
+	public abstract RxConnectionHandler createRxController(RxConnection connection) throws HeException;
 	
 	
 
@@ -73,7 +75,7 @@ public abstract class StdRxClient implements RxEndpoint {
 		startRxLayer();
 	}
 
-	public void startRxLayer() throws IOException {
+	public void startRxLayer() throws IOException, HeException {
 
 		isRunning = new AtomicBoolean(false);
 

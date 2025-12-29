@@ -18,7 +18,7 @@ public class SSL_RoundTrip02 {
 
 		SiliconConfiguration appConfiguration = new SiliconConfiguration();
 
-		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/ssl/server_config.xml");
+		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/s3l/server_config.xml");
 
 		//serverConfig.isRxVerbose = true;
 
@@ -69,7 +69,7 @@ public class SSL_RoundTrip02 {
 		};
 
 
-		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/ssl/client_config.xml");
+		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/s3l/client_config.xml");
 
 
 		SslClient client = new SslClient(clientConfig) {

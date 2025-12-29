@@ -22,6 +22,12 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.ssl.out;
 	exports com.s8.core.web.helium.ssl.std;
 	
+
+	exports com.s8.core.web.helium.s3l;
+	exports com.s8.core.web.helium.s3l.std;
+	exports com.s8.core.web.helium.s3l.std.in;
+	exports com.s8.core.web.helium.s3l.std.out;
+	
 	exports com.s8.core.web.helium.http1;
 	exports com.s8.core.web.helium.http1.headers;
 	exports com.s8.core.web.helium.http1.lines;

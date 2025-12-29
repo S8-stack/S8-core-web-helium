@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HeWebConfiguration xmlns="http://s8.com"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://s8.com schema.xsd">
+	<name>Client</name>
+	<host>localhost</host>
+	<port>1336</port>
+	<rx>
+		<isServer>false</isServer>
+	</rx>
+	<s3l>
+		<is-verbose>true</is-verbose>
+		<timeout>3600</timeout>
+		<initial-key>rDfe4_!xef_retjkqhl?azuiu8794759</initial-key>
+		<name>S3L-props</name>
+	</s3l>
+</HeWebConfiguration>

@@ -86,7 +86,7 @@ public class KeyRotationFrameParsing implements Parsing {
 			networkBuffer.get(iv);
 			/* </initialization vector> */
 
-			Cipher cipher = inbound.dataCipher;
+			Cipher cipher = inbound.cipher;
 			
 			try {
 				
@@ -127,7 +127,7 @@ public class KeyRotationFrameParsing implements Parsing {
 					/* read data chunk */
 					byte[] encryptedBytes = new byte[totalPayloadBytecount - alreadyReadBytecount];
 					networkBuffer.get(encryptedBytes);
-					inbound.dataCipher.doFinal(encryptedBytes, 0, keyLength, decryptedPayloadBytes, alreadyReadBytecount);
+					inbound.cipher.doFinal(encryptedBytes, 0, keyLength, decryptedPayloadBytes, alreadyReadBytecount);
 					
 					
 					onDecryptedBody(inbound);
@@ -152,7 +152,7 @@ public class KeyRotationFrameParsing implements Parsing {
 					/* read data chunk */
 					byte[] encryptedBytes = new byte[networkBufferRemaining];
 					networkBuffer.get(encryptedBytes);
-					int n = inbound.dataCipher.update(encryptedBytes, 0, networkBufferRemaining, decryptedPayloadBytes, alreadyReadBytecount);
+					int n = inbound.cipher.update(encryptedBytes, 0, networkBufferRemaining, decryptedPayloadBytes, alreadyReadBytecount);
 					alreadyReadBytecount += n;
 
 				} catch (ShortBufferException e) {

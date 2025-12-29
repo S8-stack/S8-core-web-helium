@@ -87,8 +87,10 @@ public class KeyRotationFrameComposing implements Composing {
 
 			
 			/* <initialization vector> (NOT optional) */
-			byte[] iv = outbound.generateInitializationVector();
-			networkBuffer.get(iv);
+			byte[] iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
+			outbound.randomNumberGenerator.nextBytes(iv);
+
+			networkBuffer.put(iv);
 			/* </initialization vector> */
 
 			Cipher cipher = outbound.cipher;

@@ -136,7 +136,9 @@ public class DataChunkFrameComposing implements Composing {
 			//outbound.resizeS3lBuffer(toBeProducedBytecount);
 			
 			/* <initialization vector> (NOT optional) */
-			byte[] iv = outbound.generateInitializationVector();
+			byte[] iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
+			outbound.randomNumberGenerator.nextBytes(iv);
+
 			networkBuffer.put(iv);
 			/* </initialization vector> */
 

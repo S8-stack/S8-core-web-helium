@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
@@ -103,10 +104,11 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 	 * @param selector
 	 * @param channel
 	 * @return
+	 * @throws HeException 
 	 * @throws IOException
 	 */
 	@Override
-	public abstract RxConnectionHandler createRxController(RxConnection connection);
+	public abstract RxConnectionHandler createRxController(RxConnection connection) throws HeException;
 
 
 
@@ -273,7 +275,13 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 	
 	private StdRxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
 		StdRxConnection connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);		
-		connection.bind(createRxController(connection));
+		try {
+			connection.bind(createRxController(connection));
+		} 
+		catch (HeException e) {
+			e.printStackTrace();
+			throw new IOException("Failed to create connection: "+e.getMessage());
+		}
 		connection.initialize();
 		return connection;
 	}

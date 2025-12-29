@@ -4,19 +4,25 @@
  targetNamespace="http://s8.com"
  xmlns:tns="http://s8.com"
  elementFormDefault="qualified">
+	<xs:element name="HTTP1_WebConfiguration" type="tns:com.s8.core.web.helium.http1.Http1Configuration"/>
 	<xs:element name="HeWebConfiguration" type="tns:com.s8.core.web.helium.HeWebConfiguration"/>
+	<xs:element name="S3lProperties" type="tns:com.s8.core.web.helium.s3l.S3lConfiguration"/>
 	<xs:element name="SslProperties" type="tns:com.s8.core.web.helium.ssl.SslConfiguration"/>
+	<xs:element name="HTTP2_WebConfiguration" type="tns:com.s8.core.web.helium.http2.Http2Configuration"/>
+
+	<xs:complexType name="com.s8.core.web.helium.http1.Http1Configuration">
+	</xs:complexType>
 
 	<xs:complexType name="com.s8.core.web.helium.rx.RxConfiguration">
 		<xs:sequence>
 		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="is-verbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="pool-capacity" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="isServer" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="backlog" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="socket_RxSocketConfiguration" type="tns:com.s8.core.web.helium.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="isVerbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="network-buffer-initial-capacity" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="RxSocketConfiguration" type="tns:com.s8.core.web.helium.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="network-buffer-initial-capacity" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="socket" type="tns:com.s8.core.web.helium.rx.RxSocketConfiguration" minOccurs="0" maxOccurs="unbounded" />
 		</xs:choice>
 		</xs:sequence>
@@ -40,15 +46,35 @@
 	<xs:complexType name="com.s8.core.web.helium.HeWebConfiguration">
 		<xs:sequence>
 		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="http1_HTTP1_WebConfiguration" type="tns:com.s8.core.web.helium.http1.Http1Configuration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="HTTP1_WebConfiguration" type="tns:com.s8.core.web.helium.http1.Http1Configuration" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="RxProperties" type="tns:com.s8.core.web.helium.rx.RxConfiguration" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="port" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="rx" type="tns:com.s8.core.web.helium.rx.RxConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="S3lProperties" type="tns:com.s8.core.web.helium.s3l.S3lConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="ssl" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="s3l" type="tns:com.s8.core.web.helium.s3l.S3lConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="http2_HTTP2_WebConfiguration" type="tns:com.s8.core.web.helium.http2.Http2Configuration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="port" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="rx_RxProperties" type="tns:com.s8.core.web.helium.rx.RxConfiguration" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="host" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="http1" type="tns:com.s8.core.web.helium.http1.Http1Configuration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="s3l_S3lProperties" type="tns:com.s8.core.web.helium.s3l.S3lConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="http2" type="tns:com.s8.core.web.helium.http2.Http2Configuration" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="ssl_SslProperties" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="SslProperties" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="ssl" type="tns:com.s8.core.web.helium.ssl.SslConfiguration" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="HTTP2_WebConfiguration" type="tns:com.s8.core.web.helium.http2.Http2Configuration" minOccurs="0" maxOccurs="unbounded" />
+		</xs:choice>
+		</xs:sequence>
+	</xs:complexType>
+
+	<xs:complexType name="com.s8.core.web.helium.s3l.S3lConfiguration">
+		<xs:sequence>
+		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="is-verbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="initial-key" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="name" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="timeout" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 		</xs:choice>
 		</xs:sequence>
 	</xs:complexType>
@@ -60,8 +86,18 @@
 			<xs:element name="keep-alive" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="traffic-class" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="send-buffer-size" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
-			<xs:element name="TCP_NODELAY" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 			<xs:element name="OOBINLINE" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="TCP_NODELAY" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+		</xs:choice>
+		</xs:sequence>
+	</xs:complexType>
+
+	<xs:complexType name="com.s8.core.web.helium.http2.Http2Configuration">
+		<xs:sequence>
+		<xs:choice maxOccurs="unbounded" minOccurs="1">
+			<xs:element name="is-verbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="HPACK-isVerbose" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
+			<xs:element name="HPACK-isHuffmanEncoding" type="xs:string" minOccurs="0" maxOccurs="unbounded" />
 		</xs:choice>
 		</xs:sequence>
 	</xs:complexType>

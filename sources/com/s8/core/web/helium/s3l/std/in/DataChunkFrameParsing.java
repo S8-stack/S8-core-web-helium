@@ -105,15 +105,13 @@ public class DataChunkFrameParsing implements Parsing {
 			/* set the objective */
 			toBeConsumedBytecount = payloadSize + S3lProtocol.GCM_TAG_BYTES_LENGTH;
 			
-			/* resize output buffer if necessary to maintain proper drain */
-			inbound.resizeS3lBuffer(toBeConsumedBytecount);
 			
 			/* <initialization vector> (NOT optional) */
 			iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
 			networkBuffer.get(iv);
 			/* </initialization vector> */
 
-			Cipher cipher = inbound.dataCipher;
+			Cipher cipher = inbound.cipher;
 			
 			try {
 				
@@ -129,6 +127,10 @@ public class DataChunkFrameParsing implements Parsing {
 				e.printStackTrace();
 				throw new IOException("Failed to set initialization vector, due to : "+e.getMessage());
 			}
+			
+
+			/* once cipher is initialized, resize output buffer if necessary to maintain proper drain */
+			inbound.resizeS3lBuffer(toBeConsumedBytecount);
 			
 			isHeaderRead = true;
 		}
@@ -146,7 +148,7 @@ public class DataChunkFrameParsing implements Parsing {
 			if(toBeConsumedBytecount <= networkBufferRemaining) {
 				
 				
-				int n = inbound.dataCipher.getOutputSize(toBeConsumedBytecount);
+				int n = inbound.cipher.getOutputSize(toBeConsumedBytecount);
 				
 				if(n > outputBuffer.remaining()) { 	
 					/* not enough space. Since appropriate capacity sizing has already been done, only option left is to drain bytes from output buffer */
@@ -162,7 +164,7 @@ public class DataChunkFrameParsing implements Parsing {
 					networkBuffer.limit(p + toBeConsumedBytecount);
 					
 					/* read data chunk */
-					int nb = inbound.dataCipher.doFinal(networkBuffer, outputBuffer);
+					int nb = inbound.cipher.doFinal(networkBuffer, outputBuffer);
 					receivedBytecount += nb;
 					toBeConsumedBytecount -= nb;
 					
@@ -179,7 +181,7 @@ public class DataChunkFrameParsing implements Parsing {
 			else { // toBeConsumedBytecount > networkBufferRemaining
 				
 
-				int n = inbound.dataCipher.getOutputSize(toBeConsumedBytecount);
+				int n = inbound.cipher.getOutputSize(toBeConsumedBytecount);
 				
 				if(n > outputBuffer.remaining()) { 
 						
@@ -191,7 +193,7 @@ public class DataChunkFrameParsing implements Parsing {
 				try {
 					
 					/* read data chunk */
-					int nb = inbound.dataCipher.update(networkBuffer, outputBuffer);
+					int nb = inbound.cipher.update(networkBuffer, outputBuffer);
 					
 					receivedBytecount += nb;
 					toBeConsumedBytecount -= nb;

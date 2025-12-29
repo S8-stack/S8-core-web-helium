@@ -2,16 +2,14 @@ package com.s8.core.web.helium.s3l.std.out;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.security.InvalidAlgorithmParameterException;
-import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 
 import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
 
+import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.s3l.S3lKey;
 import com.s8.core.web.helium.s3l.S3lOutbound;
@@ -45,12 +43,11 @@ public class StdS3lOutbound implements S3lOutbound {
 
 	private final RxOutbound rxOutbound;
 
-	private final S3lOutboundHandler handler;
+	private S3lOutboundHandler handler;
 
-
-	final Cipher keyCipher;
 
 	final Cipher cipher;
+	final SecureRandom randomNumberGenerator;
 
 
 	final CircularAutoMap<SecretKey> secretKeys;
@@ -81,34 +78,45 @@ public class StdS3lOutbound implements S3lOutbound {
 	 * @throws NoSuchAlgorithmException
 	 * @throws NoSuchPaddingException
 	 */
-	public StdS3lOutbound(StdS3lConnection s3lConnection, RxOutbound rxOutbound, S3lOutboundHandler handler, SecretKey initialKey) 
-			throws NoSuchAlgorithmException, NoSuchPaddingException {
+	public StdS3lOutbound(StdS3lConnection s3lConnection, RxOutbound rxOutbound) throws HeException {
 		super();
 		this.s3lConnection = s3lConnection;
 		this.rxOutbound = rxOutbound;
-		this.handler = handler;
 
 
-		this.keyCipher = Cipher.getInstance(S3lProtocol.KEY_ENCRYPTION_ALGO);
-
-		this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
+		try {
+			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
+		} catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
+			e.printStackTrace();
+			throw new HeException("Failed to initialize S3L outbound due to: "+e.getMessage());
+		}
 
 		secretKeys = new CircularAutoMap<SecretKey>(SecretKey.class, 8);
+		
+		randomNumberGenerator = new SecureRandom();
+	}
 
+	
+	public void setHandler(S3lOutboundHandler handler) {
+		this.handler = handler;
+	}
+	
+	
+	public void initialize(SecretKey initialKey) {
 
 		currentKeyIndex = secretKeys.append(initialKey);
 		currentKey = initialKey;
 
 		s3lBuffer = ByteBuffer.allocateDirect(Math.max(
 				handler.getRequiredInitialS3lBufferCapacity(), S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY));
+		
+		s3lBuffer.flip();
 
 		/* initial by stating with a parsing */
 		composingTask = new SwitchFrameComposing();
 
 		sameKeyBytecount = 0;
-
 	}
-
 
 
 	@Override
@@ -127,8 +135,12 @@ public class StdS3lOutbound implements S3lOutbound {
 	public void onPreSending() throws IOException {
 		try {
 
+			/* Prepare buffer for writing */
+			drainApplicationBytes();
+			
 			/* initialize */
 			boolean isDrainingRequired = false;
+			//boolean isSendingRequired = false;
 
 			while(!isDrainingRequired) {
 
@@ -136,7 +148,7 @@ public class StdS3lOutbound implements S3lOutbound {
 				int output = composingTask.compose(this, rxOutbound.getNetworkBuffer());
 
 				if((output & Composing.SEND_NETWORK_BYTES) != 0) { 
-					isDrainingRequired = true;
+					//isSendingRequired = true; -> always on
 				}
 
 				if((output & Composing.MOVE_TO_NEXT_ACTION) != 0) { 
@@ -148,13 +160,13 @@ public class StdS3lOutbound implements S3lOutbound {
 				}
 			}
 
-
-			/* Prepare buffer for writing */
-			drainApplicationBytes();
-
+			
+			if(isDrainingRequired) {
+				/* Prepare buffer for writing */
+				drainApplicationBytes();
+			}
 
 			rxOutbound.send();	
-
 
 		}
 		catch(Exception exception) {
@@ -245,21 +257,6 @@ public class StdS3lOutbound implements S3lOutbound {
 	}
 
 
-
-	byte[] generateInitializationVector() throws IOException {
-		byte[] iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
-		new SecureRandom().nextBytes(iv);
-
-		GCMParameterSpec spec = new GCMParameterSpec(S3lProtocol.GCM_TAG_BITS_LENGTH, iv);
-		try {
-			cipher.init(Cipher.ENCRYPT_MODE, currentKey, spec);
-		} catch (InvalidKeyException | InvalidAlgorithmParameterException e) {
-			e.printStackTrace();
-			throw new IOException("StdS3LOutput failed to generate initilization vector due to : " + e.getMessage());
-		}
-
-		return iv;
-	}
 
 
 

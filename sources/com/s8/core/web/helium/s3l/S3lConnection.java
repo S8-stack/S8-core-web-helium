@@ -12,5 +12,17 @@ public interface S3lConnection extends RxConnectionHandler {
 	
 	public void close();
 
+	
+	@Override
+	public default S3lInbound getRxInboundHandler() { return getS3lInbound(); }	
 
+	public S3lInbound getS3lInbound();
+	
+
+
+	@Override
+	public default S3lOutbound getRxOutboundHandler() { return getS3lOutbound(); }
+
+	public S3lOutbound getS3lOutbound();
+	
 }

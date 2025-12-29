@@ -9,6 +9,7 @@ import com.s8.base.io.xml.codebase.XML_Codebase;
 import com.s8.core.web.helium.http1.Http1Configuration;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.rx.RxConfiguration;
+import com.s8.core.web.helium.s3l.S3lConfiguration;
 import com.s8.core.web.helium.ssl.SslConfiguration;
 
 @XML_Type(name="HeWebConfiguration", root = true)
@@ -44,6 +45,8 @@ public class HeWebConfiguration {
 	public RxConfiguration rxLayer = new RxConfiguration();
 	
 	public SslConfiguration sslLayer = new SslConfiguration();
+
+	public S3lConfiguration s3lLayer = new S3lConfiguration();
 	
 	public Http1Configuration http1Layer = new Http1Configuration();
 	
@@ -56,8 +59,6 @@ public class HeWebConfiguration {
 	
 
 
-	
-	
 
 	@XML_SetElement(name="rx")
 	public void setRxLayer(RxConfiguration properties) {
@@ -67,6 +68,11 @@ public class HeWebConfiguration {
 	@XML_SetElement(name="ssl")
 	public void setSslLayer(SslConfiguration properties) {
 		this.sslLayer = properties;
+	}
+	
+	@XML_SetElement(name="s3l")
+	public void setS3lLayer(S3lConfiguration properties) {
+		this.s3lLayer = properties;
 	}
 	
 	@XML_SetElement(name="http1")
@@ -144,6 +150,8 @@ public class HeWebConfiguration {
 	public static HeWebConfiguration createDefault() {
 		return new HeWebConfiguration();
 	}
+
+
 
 
 	
