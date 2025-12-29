@@ -145,6 +145,10 @@ public abstract class StdRxClient implements RxEndpoint {
 	public void send() {
 		connection.send();
 	}
+	
+	public void receive() {
+		connection.receive();
+	}
 
 	public void connect() {
 		connection.connect();

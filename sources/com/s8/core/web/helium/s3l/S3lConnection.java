@@ -24,5 +24,17 @@ public interface S3lConnection extends RxConnectionHandler {
 	public default S3lOutbound getRxOutboundHandler() { return getS3lOutbound(); }
 
 	public S3lOutbound getS3lOutbound();
+
+
+	/**
+	 * send
+	 */
+	public void send();
+	
+	
+	/**
+	 * receive
+	 */
+	public void receive();
 	
 }

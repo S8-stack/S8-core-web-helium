@@ -178,15 +178,22 @@ public class StdS3lOutbound implements S3lOutbound {
 
 	/**
 	 * Received bytes from the application side
+	 * @return the number of bytes added to the buffer
 	 */
-	void drainApplicationBytes(){
+	int drainApplicationBytes(){
 		/* Prepare buffer for writing */
 		s3lBuffer.compact();
 
+		int p = s3lBuffer.position();
+		
 		handler.onSending(s3lBuffer);
 
+		int nb = s3lBuffer.position() - p;
+		
 		/* Prepare buffer for reading */
 		s3lBuffer.flip();
+		
+		return nb;
 	}
 
 

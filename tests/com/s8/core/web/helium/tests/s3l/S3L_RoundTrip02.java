@@ -45,7 +45,9 @@ public class S3L_RoundTrip02 {
 								byte[] bytes = new byte[n];
 								buffer.get(bytes);
 
-								System.out.println("[SSL_outbound (test)] "+new String(bytes));// TODO Auto-generated method stub
+								System.out.println("[server-side S3lInbound (test)] received:\n"+new String(bytes));// TODO Auto-generated method stub
+								
+								connection.send();
 							}
 
 
@@ -58,7 +60,7 @@ public class S3L_RoundTrip02 {
 							@Override
 							public void onSending(ByteBuffer buffer) {
 								if(count<4) {
-									byte[] bytes = "Hi! this is server side!!".getBytes();
+									byte[] bytes = "Hi! this is server side!!\n".getBytes();
 									int n = Math.min(buffer.remaining(), bytes.length);
 									buffer.put(bytes, 0, n);
 
@@ -95,7 +97,7 @@ public class S3L_RoundTrip02 {
 								int n = buffer.limit();
 								byte[] bytes = new byte[n];
 								buffer.get(bytes);
-								System.out.println("[SSL_Inbound (test)] "+new String(bytes));
+								System.out.println("[client-side S3lInbound (test)] received:\n"+new String(bytes));
 							}
 						},
 						new DebugS3lOutboundHandler(connection.getS3lOutbound()) {
@@ -104,11 +106,11 @@ public class S3L_RoundTrip02 {
 							@Override
 							public void onSending(ByteBuffer buffer) {
 								if(count < 4) {
-									byte[] bytes = "Hi this is client!!".getBytes();
+									byte[] bytes = "Hi this is client!!\n".getBytes();
 									int n = Math.min(buffer.remaining(), bytes.length);
 									buffer.put(bytes, 0, n);
 								}
-								count++;		
+								count++;
 							}
 
 						});
@@ -121,7 +123,6 @@ public class S3L_RoundTrip02 {
 
 		client.start();
 		client.send();
-
 	}
 
 }

@@ -119,7 +119,6 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 		//app.startProcessingUnits(); --> MUST now be external
 
 		startRxLayer();
-
 	}
 
 	/**

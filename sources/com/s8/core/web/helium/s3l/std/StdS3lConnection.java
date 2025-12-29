@@ -87,6 +87,18 @@ public class StdS3lConnection implements S3lConnection {
 	}
 
 
+	@Override
+	public void send() {
+		rxConnection.send();
+	}
+
+
+	@Override
+	public void receive() {
+		rxConnection.receive();
+	}
+
+
 
 
 }
