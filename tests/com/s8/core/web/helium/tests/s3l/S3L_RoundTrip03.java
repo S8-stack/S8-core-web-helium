@@ -1,0 +1,144 @@
+package com.s8.core.web.helium.tests.s3l;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+import com.s8.core.arch.silicon.SiliconConfiguration;
+import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.s3l.S3lConnection;
+import com.s8.core.web.helium.s3l.S3lConnectionHandler;
+import com.s8.core.web.helium.s3l.std.StdS3lClient;
+import com.s8.core.web.helium.s3l.std.StdS3lServer;
+
+public class S3L_RoundTrip03 {
+
+
+	private final static byte[] REQUEST_HEADER = "This is a PING request: ping=".getBytes(StandardCharsets.US_ASCII);
+
+	private final static int REQUEST_HEADER_LENGTH = REQUEST_HEADER.length;
+
+
+	public static void main(String[] args) throws Exception {
+
+		System.out.println("Starting...");
+
+		SiliconConfiguration appConfiguration = new SiliconConfiguration();
+
+		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/s3l/server_config.xml");
+
+		//serverConfig.isRxVerbose = true;
+
+		//SSLContext context = SSL_Module.createContext(serverConfig);
+		SiliconEngine ng = new SiliconEngine(appConfiguration);
+		ng.start();
+
+
+		StdS3lServer server = new StdS3lServer(serverConfig) {
+
+			private final ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<Integer>();
+
+
+			public @Override SiliconEngine getSiliconEngine() { return ng; }
+
+			@Override
+			public S3lConnectionHandler createS3lHandler(S3lConnection connection) {
+				return new DebugS3lConnectionHandler(
+						connection, 
+						new DebugS3lInboundHandler(connection.getS3lInbound()) {
+
+
+							@Override
+							public void onReceived(ByteBuffer buffer) {
+								while(buffer.remaining() >= REQUEST_HEADER_LENGTH + 4) {
+									byte[] bytes = new byte[REQUEST_HEADER_LENGTH];
+									buffer.get(bytes);
+									int pingNumber = buffer.getInt();
+									System.out.println("[server-side S3lInbound (test)] received: "+new String(bytes)+" "+pingNumber);
+									queue.add(pingNumber);
+									connection.send();	
+								}
+							}
+
+
+						},
+						new DebugS3lOutboundHandler(connection.getS3lOutbound()) {
+
+							@Override
+							public void onSending(ByteBuffer buffer) {
+								while(!queue.isEmpty()) {
+									int pingNumber = queue.poll();
+									buffer.put(REQUEST_HEADER);
+									buffer.putInt(pingNumber);
+								}
+							}
+						});
+			}
+		};
+
+
+		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/s3l/client_config.xml");
+
+
+		StdS3lClient client = new StdS3lClient(clientConfig) {
+
+			private volatile int pingNumber = 0;
+
+			private int maxPingNumber = 27800;
+			
+			private final ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<Integer>();
+			
+			@Override
+			public void stop() throws Exception {
+			}
+
+			public @Override SiliconEngine getSiliconEngine() { return ng; }
+
+
+			@Override
+			public S3lConnectionHandler createS3lHandler(S3lConnection connection) {
+				return new DebugS3lConnectionHandler(
+						connection,
+						new DebugS3lInboundHandler(connection.getS3lInbound()) {
+
+
+							@Override
+							public void onReceived(ByteBuffer buffer) {
+								while(buffer.remaining() >= REQUEST_HEADER_LENGTH + 4) {
+									byte[] bytes = new byte[REQUEST_HEADER_LENGTH];
+									buffer.get(bytes);
+									int value = buffer.getInt();
+									if(value != queue.poll()) { System.err.print("Ping number mismatch"); }
+									System.out.println("[client-side S3lInbound (test)] received: "+new String(bytes)+" "+value);	
+								}
+								send();
+								
+							}
+						},
+						new DebugS3lOutboundHandler(connection.getS3lOutbound()) {
+
+							@Override
+							public void onSending(ByteBuffer buffer) {
+								while(pingNumber < maxPingNumber) {
+									buffer.put(REQUEST_HEADER);
+									buffer.putInt(pingNumber);
+									queue.add(pingNumber);
+									System.out.println("[client-side S3lOutbound (test)] sending: "+new String(REQUEST_HEADER)+" "+pingNumber);
+									pingNumber++;	
+								}
+							}
+
+						});
+			}
+		};
+
+		// lauching sequence
+
+		server.start();
+
+		client.start();
+		client.send();
+	}
+
+}

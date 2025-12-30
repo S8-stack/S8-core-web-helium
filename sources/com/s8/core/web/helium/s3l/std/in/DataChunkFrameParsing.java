@@ -41,26 +41,26 @@ public class DataChunkFrameParsing implements Parsing {
 
 
 
-	
+
 	private boolean isHeaderRead = false;
-	
-	
+
+
 	private byte[] prolog;
-	
+
 	private int props;
 
 	private int payloadSize;
-	
+
 	private byte[] iv;
-	
-	
+
+
 	private int toBeConsumedBytecount;
-	
+
 	private int receivedBytecount = 0;
 
 	private PayloadState payloadMode = PayloadState.UNTOUCHED;
 
-	
+
 
 
 	/**
@@ -79,95 +79,97 @@ public class DataChunkFrameParsing implements Parsing {
 	@Override
 	public int parse(StdS3lInbound inbound, ByteBuffer networkBuffer) throws IOException {
 		int networkBufferRemaining = networkBuffer.remaining();
-		
-		
+
+
 		if(!isHeaderRead) {
 
 			if(networkBufferRemaining < S3lProtocol.DATA_CHUNK_HEADER_LENGTH) { return STOP | RECEIVE_NETWORK_BYTES; }
-			
+
 			/* properties */
 			prolog = new byte[6];
 			networkBuffer.get(prolog);
-			
+
 			props = prolog[0];
-			
+
 			/*
 			keyIndex = networkBuffer.getLong();
-			
-			
+
+
 			if(keyIndex != inbound.currentKeyIndex) {
 				inbound.currentKeyIndex = keyIndex;
 				inbound.currentKey = inbound.secretKeys.get(keyIndex);	
 			}
-			*/
+			 */
 			payloadSize = S3lUtilities.readUInt31(prolog, 2);
-			
+
 			/* set the objective */
 			toBeConsumedBytecount = payloadSize + S3lProtocol.GCM_TAG_BYTES_LENGTH;
-			
-			
+
+
 			/* <initialization vector> (NOT optional) */
 			iv = new byte[S3lProtocol.GCM_IV_BYTES_LENGTH];
 			networkBuffer.get(iv);
 			/* </initialization vector> */
 
 			Cipher cipher = inbound.cipher;
-			
+
 			try {
-				
+
 				GCMParameterSpec spec = new GCMParameterSpec(S3lProtocol.GCM_TAG_BITS_LENGTH, iv);
 				cipher.init(Cipher.DECRYPT_MODE, inbound.currentKey, spec);
-				
+
 				/* authenticity checks */
 				cipher.updateAAD(prolog);
 				cipher.updateAAD(iv);
-				
+
 			}
 			catch (InvalidKeyException | InvalidAlgorithmParameterException e) {
 				e.printStackTrace();
 				throw new IOException("Failed to set initialization vector, due to : "+e.getMessage());
 			}
-			
+
 
 			/* once cipher is initialized, resize output buffer if necessary to maintain proper drain */
 			inbound.resizeS3lBuffer(toBeConsumedBytecount);
-			
+
 			isHeaderRead = true;
 		}
-		
-		
+
+
 
 		networkBufferRemaining = networkBuffer.remaining();
 		if(payloadMode != PayloadState.COMPLETED) {
-			
+
 			if(payloadMode == PayloadState.UNTOUCHED) { payloadMode = PayloadState.IN_PROGRESS; }
 
 			ByteBuffer outputBuffer = inbound.s3lBuffer;
-			
+
 			/* we can read straight all bytes waiting to be consumed */
 			if(toBeConsumedBytecount <= networkBufferRemaining) {
-				
-				
+
+
 				int n = inbound.cipher.getOutputSize(toBeConsumedBytecount);
-				
+
 				if(n > outputBuffer.remaining()) { 	
 					/* not enough space. Since appropriate capacity sizing has already been done, only option left is to drain bytes from output buffer */
 					return STOP | RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
 				}
-								
+
 				/* decipher */
 				try {
-					
+
 					/* set limit for reading only the data chunk */
 					int p = networkBuffer.position();
 					int networkBufferLimit = networkBuffer.limit();
 					networkBuffer.limit(p + toBeConsumedBytecount);
-					
+
 					/* read data chunk */
-					int nb = inbound.cipher.doFinal(networkBuffer, outputBuffer);
+					inbound.cipher.doFinal(networkBuffer, outputBuffer);
+					int postOpPosition = networkBuffer.position();
+					int nb = postOpPosition - p;
 					receivedBytecount += nb;
 					toBeConsumedBytecount -= nb;
-					
+
 					/* restore limit */
 					networkBuffer.limit(networkBufferLimit);
 
@@ -179,21 +181,26 @@ public class DataChunkFrameParsing implements Parsing {
 				payloadMode = PayloadState.COMPLETED;
 			}
 			else { // toBeConsumedBytecount > networkBufferRemaining
-				
+
 
 				int n = inbound.cipher.getOutputSize(toBeConsumedBytecount);
-				
+
 				if(n > outputBuffer.remaining()) { 
-						
+
 					/* not enough space */
 					return STOP | RECEIVE_NETWORK_BYTES | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
 				}
-				
+
 				/* decipher */
 				try {
-					
+
 					/* read data chunk */
-					int nb = inbound.cipher.update(networkBuffer, outputBuffer);
+					int p = networkBuffer.position();
+					
+					inbound.cipher.update(networkBuffer, outputBuffer);
+					
+					int postOpPosition = networkBuffer.position();
+					int nb = postOpPosition - p;
 					
 					receivedBytecount += nb;
 					toBeConsumedBytecount -= nb;
@@ -205,8 +212,9 @@ public class DataChunkFrameParsing implements Parsing {
 				payloadMode = PayloadState.IN_PROGRESS;
 			}	
 		}
-		
-		return MOVE_TO_NEXT_ACTION | (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
+
+		return (payloadMode == PayloadState.COMPLETED ? MOVE_TO_NEXT_ACTION : (STOP | RECEIVE_NETWORK_BYTES)) 
+				| (receivedBytecount > 0 ? HAS_RECEIVED_PAYLOAD : 0);
 
 		/* </header> */
 	}
@@ -218,7 +226,7 @@ public class DataChunkFrameParsing implements Parsing {
 		return new SwitchFrameParsing();
 	}
 
-	
+
 	public int getProps() {
 		return props;
 	}

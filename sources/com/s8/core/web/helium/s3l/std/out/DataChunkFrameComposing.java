@@ -193,12 +193,18 @@ public class DataChunkFrameComposing implements Composing {
 					inputBuffer.limit(p + toBeConsumedBytecount);
 					
 					/* read data chunk */
-					int nb = outbound.cipher.doFinal(inputBuffer, networkBuffer);
+					outbound.cipher.doFinal(inputBuffer, networkBuffer);
+				
+					/* restore limit */
+					inputBuffer.limit(applicationBufferLimit);
+					
+					/* compute the number of bytes consumed from the networkBuffer */
+					int postOpPosition = networkBuffer.position();
+					int nb = postOpPosition - p;
+					
 					sentBytecount += nb;
 					toBeConsumedBytecount -= nb;
 					
-					/* restore limit */
-					inputBuffer.limit(applicationBufferLimit);
 
 				} catch (ShortBufferException | IllegalBlockSizeException | BadPaddingException e) {
 					e.printStackTrace();
@@ -219,9 +225,12 @@ public class DataChunkFrameComposing implements Composing {
 				
 				/* decipher */
 				try {
-					
+					int p = networkBuffer.position();
 					/* read data chunk */
-					int nb = outbound.cipher.update(inputBuffer, networkBuffer);
+					outbound.cipher.update(inputBuffer, networkBuffer);
+					
+					int postOpPosition = networkBuffer.position();
+					int nb = postOpPosition - p;
 					
 					sentBytecount += nb;
 					toBeConsumedBytecount -= nb;
@@ -234,7 +243,7 @@ public class DataChunkFrameComposing implements Composing {
 			}	
 		}
 		
-		return MOVE_TO_NEXT_ACTION | (sentBytecount > 0 ? SEND_NETWORK_BYTES : 0);
+		return (payloadMode == PayloadState.COMPLETED ? MOVE_TO_NEXT_ACTION : (STOP | WAIT_APPLICATION_BYTES)) | (sentBytecount > 0 ? SEND_NETWORK_BYTES : 0);
 
 		/* </header> */
 	}

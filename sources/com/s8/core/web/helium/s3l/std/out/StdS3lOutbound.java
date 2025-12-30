@@ -155,6 +155,9 @@ public class StdS3lOutbound implements S3lOutbound {
 					/* frame parsing went complete, so run a new one */
 					composingTask = composingTask.getNextAction();
 				}
+				else if((output & Composing.WAIT_APPLICATION_BYTES) != 0) {
+					isDrainingRequired = true;
+				}
 				else {
 					isDrainingRequired = true;
 				}

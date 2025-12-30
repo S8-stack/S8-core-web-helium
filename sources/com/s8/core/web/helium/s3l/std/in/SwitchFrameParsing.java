@@ -48,7 +48,8 @@ public class SwitchFrameParsing implements Parsing {
 			switch(typeCode) {
 			case S3lProtocol.DATA_CHUNK_FRAME_TYPE_CODE : next = new DataChunkFrameParsing(); break;
 			case S3lProtocol.KEY_ROTATION_FRAME_TYPE_CODE : next = new KeyRotationFrameParsing(); break;
-			default : throw new IOException("Invalid frame type code");
+			default : 
+				throw new IOException("Invalid frame type code: "+typeCode);
 			}
 			
 			isParsed = true;
