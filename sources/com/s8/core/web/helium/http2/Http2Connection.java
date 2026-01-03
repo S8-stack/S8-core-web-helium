@@ -48,6 +48,12 @@ public class Http2Connection implements SslConnectionHandler {
 	private HPACK_Decoder decoder;
 
 	private HPACK_Encoder encoder;
+	
+	
+	/**
+	 * the window size
+	 */
+	public long windowSize = 0;
 
 	private boolean isServerSide;
 	

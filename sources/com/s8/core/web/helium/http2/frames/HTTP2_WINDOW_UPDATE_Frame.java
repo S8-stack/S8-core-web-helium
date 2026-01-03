@@ -2,6 +2,7 @@ package com.s8.core.web.helium.http2.frames;
 
 import com.s8.core.web.helium.http2.Http2Connection;
 import com.s8.core.web.helium.http2.bytes.BytesBlock;
+import com.s8.core.web.helium.http2.HTTP2;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 
 /**
@@ -70,9 +71,7 @@ public class HTTP2_WINDOW_UPDATE_Frame extends HTTP2_Frame {
 		 * A WINDOW_UPDATE frame with a length other than 4 octets MUST be 
 		 * treated as a connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
 		 */
-		if(header.length!=PAYLOAD_LENGTH) {
-			return HTTP2_Error.FRAME_SIZE_ERROR;
-		}
+		if(header.length != PAYLOAD_LENGTH) { return HTTP2_Error.FRAME_SIZE_ERROR; }
 
 		
 
@@ -100,7 +99,7 @@ public class HTTP2_WINDOW_UPDATE_Frame extends HTTP2_Frame {
 		 * The legal range for the increment to the flow-control window is 1 to
 		 * 2^31-1 (2,147,483,647) octets.
 		 */
-		if(windowSizeIncrement>2147483647) {
+		if(windowSizeIncrement < 1 || windowSizeIncrement > HTTP2.MAX_WINDOW_SIZE_INCREMENT) {
 			return HTTP2_Error.FLOW_CONTROL_ERROR;
 		}
 
