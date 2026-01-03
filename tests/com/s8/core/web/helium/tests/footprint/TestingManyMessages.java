@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.tests.footprint;
 
-import com.s8.core.web.helium.http2.messages.HTTP2_Message;
+import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
 
 public class TestingManyMessages {
 

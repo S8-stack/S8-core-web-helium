@@ -35,15 +35,16 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http1.pre;
 	
 	exports com.s8.core.web.helium.http2;
-	exports com.s8.core.web.helium.http2.in;
-	exports com.s8.core.web.helium.http2.out;
-	exports com.s8.core.web.helium.http2.frames;
-	exports com.s8.core.web.helium.http2.headers;
-	exports com.s8.core.web.helium.http2.hpack;
-	exports com.s8.core.web.helium.http2.messages;
-	exports com.s8.core.web.helium.http2.settings;
-	exports com.s8.core.web.helium.http2.streams;
-	exports com.s8.core.web.helium.http2.bytes;
+	exports com.s8.core.web.helium.http2.v1;
+	exports com.s8.core.web.helium.http2.v1.in;
+	exports com.s8.core.web.helium.http2.v1.out;
+	exports com.s8.core.web.helium.http2.v1.frames;
+	exports com.s8.core.web.helium.http2.v1.headers;
+	exports com.s8.core.web.helium.http2.v1.hpack;
+	exports com.s8.core.web.helium.http2.v1.messages;
+	exports com.s8.core.web.helium.http2.v1.settings;
+	exports com.s8.core.web.helium.http2.v1.streams;
+	exports com.s8.core.web.helium.http2.v1.bytes;
 	
 	
 
