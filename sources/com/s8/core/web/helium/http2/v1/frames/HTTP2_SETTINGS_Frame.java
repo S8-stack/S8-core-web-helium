@@ -4,7 +4,8 @@ import com.s8.core.web.helium.http2.HTTP2_FrameType;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v1.Http2Connection;
 import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
+
 
 /**
  * <h1>SETTINGS</h1>
@@ -67,13 +68,13 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 
 	public int payloadLength;
 
-	public HTTP2_Settings.Entry[] entries ;
+	public Http2SettingsV1.Entry[] entries ;
 	
 	public HTTP2_SETTINGS_Frame() {
 		super();
 	}
 	
-	public HTTP2_SETTINGS_Frame(HTTP2_Settings.Entry[] entries) {
+	public HTTP2_SETTINGS_Frame(Http2SettingsV1.Entry[] entries) {
 		super();
 		this.entries = entries;
 		this.isAcknoledging = false;
@@ -168,10 +169,10 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 			 */
 			
 			int nbSettings = payloadLength/PARAMETER_LENGTH;
-			entries = new HTTP2_Settings.Entry[nbSettings];
+			entries = new Http2SettingsV1.Entry[nbSettings];
 			int offset=0;
 			for(int index=0; index<nbSettings; index++) {
-				HTTP2_Settings.Entry entry = new HTTP2_Settings.Entry();
+				Http2SettingsV1.Entry entry = new Http2SettingsV1.Entry();
 				entry.parse(payload, offset);
 				entries[index] = entry;
 				offset+=PARAMETER_LENGTH;
@@ -227,8 +228,8 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 	public HTTP2_Error onReceived(Http2Connection endpoint) {
 		HTTP2_Error error;
 		if(!isAcknoledging) {
-			HTTP2_Settings settings = endpoint.getSettings();
-			for(HTTP2_Settings.Entry setting : entries) {
+			Http2SettingsV1 settings = endpoint.getSettings();
+			for(Http2SettingsV1.Entry setting : entries) {
 				error = settings.set(setting, endpoint.HTTP2_isVerbose());
 				if(error!=HTTP2_Error.NO_ERROR) {
 					return error;

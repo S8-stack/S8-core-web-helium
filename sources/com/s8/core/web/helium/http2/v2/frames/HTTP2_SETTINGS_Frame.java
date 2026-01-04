@@ -1,10 +1,8 @@
 package com.s8.core.web.helium.http2.v2.frames;
 
 import com.s8.core.web.helium.http2.HTTP2_FrameType;
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.Http2Connection;
-import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v2.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 
 /**
  * <h1>SETTINGS</h1>
@@ -63,17 +61,17 @@ public class HTTP2_SETTINGS_Frame extends HTTP2_Frame {
 
 	public final static int PARAMETER_LENGTH = 6;
 
-	private boolean isAcknoledging;
+	public boolean isAcknoledging;
 
 	public int payloadLength;
 
-	public HTTP2_Settings.Entry[] entries ;
+	public Http2SettingsV2.Entry[] entries ;
 	
 	public HTTP2_SETTINGS_Frame() {
 		super();
 	}
 	
-	public HTTP2_SETTINGS_Frame(HTTP2_Settings.Entry[] entries) {
+	public HTTP2_SETTINGS_Frame(Http2SettingsV2.Entry[] entries) {
 		super();
 		this.entries = entries;
 		this.isAcknoledging = false;

@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 /**
  * 
@@ -26,7 +26,7 @@ public class HPACK_Decoder extends HPACK_DecodingSpace {
 
 	public interface Callback {
 		
-		public void onDecoded(HTTP2_Header header);
+		public void onDecoded(Http2Header header);
 	}
 
 	
@@ -90,7 +90,7 @@ public class HPACK_Decoder extends HPACK_DecodingSpace {
 	 */
 	private void decodeIndexedHeader(byte b, HPACK_Data data, Callback callback) {
 		int index = data.getInteger(b, 7, 28);
-		HTTP2_Header header = getHeader(index);
+		Http2Header header = getHeader(index);
 		callback.onDecoded(header);
 	}
 
@@ -107,29 +107,34 @@ public class HPACK_Decoder extends HPACK_DecodingSpace {
 	 * </p>
 	 */
 
-	private HTTP2_Header decodeLiteralHeader(byte b, int prefixLength, HPACK_Data data){
+	private Http2Header decodeLiteralHeader(byte b, int prefixLength, HPACK_Data data){
 
 		int index = data.getInteger(b, prefixLength, 28);
 
 		// build header from index/name
-		HTTP2_Header header = null;
+		Http2Header header = null;
 
 		/* Figure 7: Literal Header Field with Incremental Indexing -- New Name */
 		if(index==0) {
 
 			// reading name literal
 			String name = data.getString();
-			header = context.getPrototype(name).create();	
+			
+			// get header value
+			String value = data.getString();
+			
+			header = new Http2Header(name, value);
 			
 		}
 		/* Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name */
 		else {
-			HTTP2_Header referencedHeader = getHeader(index);
-			header = referencedHeader.getPrototype().create();
+			Http2Header referencedHeader = getHeader(index);
+			
+			// get header value
+			String value = data.getString();
+						
+			header = referencedHeader.createFromTemplate(value);
 		}
-
-		// set header value
-		header.setValue(data.getString());
 
 		return header;
 	}
@@ -186,7 +191,7 @@ public class HPACK_Decoder extends HPACK_DecodingSpace {
 	 */
 	private void decodeIncrementalIndexingLiteralHeader(byte b, HPACK_Data data, Callback callback) {
 
-		HTTP2_Header header = decodeLiteralHeader(b, 6, data);
+		Http2Header header = decodeLiteralHeader(b, 6, data);
 		
 		if(header!=null) {
 			// store in the space
@@ -249,7 +254,7 @@ public class HPACK_Decoder extends HPACK_DecodingSpace {
 	 */
 	private void decodeWithoutIndexingLiteralHeader(byte b, HPACK_Data data, Callback callback) {
 
-		HTTP2_Header header = decodeLiteralHeader(b, 4, data);
+		Http2Header header = decodeLiteralHeader(b, 4, data);
 
 		// no store in the context
 
@@ -271,7 +276,7 @@ public class HPACK_Decoder extends HPACK_DecodingSpace {
 	 */
 	private void decodeNeverIndexedLiteralHeader(byte b, HPACK_Data data, Callback callback) {
 
-		HTTP2_Header header = decodeLiteralHeader(b, 4, data);
+		Http2Header header = decodeLiteralHeader(b, 4, data);
 
 		// no store in the context
 

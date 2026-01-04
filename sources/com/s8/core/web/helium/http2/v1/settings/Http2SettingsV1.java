@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2;
+package com.s8.core.web.helium.http2.v1.settings;
 
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
@@ -14,7 +14,7 @@ import com.s8.core.web.helium.http2.v1.frames.HTTP2_SETTINGS_Frame;
  * @author pc
  *
  */
-public class Http2Settings {
+public class Http2SettingsV1 {
 
 	public static class Entry {
 		
@@ -250,7 +250,7 @@ public class Http2Settings {
 		 * INITIAL_WINDOW_SIZE is now set to 65535
 		 * MAX_CONCURRENT_STREAMS is now set to 100
 		 */
-		Http2Settings.Entry[] entries = new Http2Settings.Entry[] {
+		Http2SettingsV1.Entry[] entries = new Http2SettingsV1.Entry[] {
 				new Entry(0x4, initialWindowSize),
 				new Entry(0x3, maxConcurrentStreams)
 		};

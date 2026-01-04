@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.http2.v2.message;
 
+import java.util.Locale;
 
 /**
  * 
@@ -8,9 +9,13 @@ public class Http2HeaderField {
 
 	public final int code;
 
-	public String preferredName;
-
-	public final String[] names;
+	
+	/**
+	 * Normalized name
+	 */
+	public final String name;
+	
+	public final String displayName;
 
 	public final boolean isPseudo;
 
@@ -19,11 +24,11 @@ public class Http2HeaderField {
 	public final HTTP2_HeaderRefresh behavior;
 
 
-	public Http2HeaderField(int code, String[] names, boolean isPseudo, HTTP2_HeaderTarget target, HTTP2_HeaderRefresh behavior) {
+	public Http2HeaderField(int code, String name, boolean isPseudo, HTTP2_HeaderTarget target, HTTP2_HeaderRefresh behavior) {
 		super();
 		this.code = code;
-		this.preferredName = names[0];
-		this.names = names;
+		this.name = name.toLowerCase(Locale.ROOT);
+		this.displayName = name;
 		this.isPseudo = isPseudo;
 		this.target = target;
 		this.behavior = behavior;

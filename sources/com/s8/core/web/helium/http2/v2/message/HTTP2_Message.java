@@ -7,9 +7,9 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v1.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 /**
  * 
  * @author pc
@@ -25,6 +25,9 @@ public class HTTP2_Message {
 
 	
 	private long contentLength = -1;
+	
+
+	private String contentType;
 	
 
 	public HTTP2_Method getMethod() {
@@ -79,10 +82,12 @@ public class HTTP2_Message {
 	 * @param header
 	 */
 	public void setHeader(Http2Header header) {
-		headers.add(header);
-		if(header.field == Http2HeaderPresets.Method) { this.method = HTTP2_Method.get(header.value); 
-		if(header.field == Http2HeaderPresets.ContentLength) { this.contentLength = Long.parseLong(header.value); }
+		
+		if(header.field == Http2HeaderPresets.Method) { this.method = HTTP2_Method.get(header.value); }
+		if(header.field == Http2HeaderPresets.ContentLength) { this.contentLength = Long.parseLong(header.value); } 
+		if(header.field == Http2HeaderPresets.ContentType) { this.contentType = header.value; } 
 
+		headers.add(header);
 	}
 
 

@@ -1,6 +1,8 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.message.Http2HeaderField;
 
 public class HPACK_Encoder extends HPACK_EncodingSpace {
 	
@@ -18,8 +20,8 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 		this.isHuffmanEncoding = isHuffmanEncoding;
 	}
 
-	public void encode(HPACK_Data data, HTTP2_Header... headers) {
-		for(HTTP2_Header header : headers) {
+	public void encode(HPACK_Data data, Http2Header... headers) {
+		for(Http2Header header : headers) {
 			encode(data, header);
 		}
 	}
@@ -29,13 +31,13 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 	 * @param header
 	 * @return is writing successful
 	 */
-	public boolean encode(HPACK_Data data, HTTP2_Header header) {
+	public boolean encode(HPACK_Data data, Http2Header header) {
 
 		if(isVerbose) {
 			System.out.println("[HPACK] EncodingTable: start to encode "+header+" ...");
 		}
 		
-		HTTP2_Header.Prototype type = header.getPrototype();
+		Http2HeaderField type = header.getField();
 		
 
 		/* most favorable: direct index */
@@ -69,9 +71,9 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 	}
 
 
-	private boolean forkLiteralEncoding(HTTP2_Header header, HPACK_Data data) {
+	private boolean forkLiteralEncoding(Http2Header header, HPACK_Data data) {
 
-		switch(header.getPrototype().behavior) {
+		switch(header.getField().behavior) {
 		case STATIC_OVER_CONNECTION:
 		case FEW_STATES:
 			if(isVerbose) {
@@ -103,15 +105,15 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 	 * @param header
 	 * @param data
 	 */
-	private void encodeLiteralHeader(byte b, int prefixLength, HTTP2_Header header, HPACK_Data data) {
+	private void encodeLiteralHeader(byte b, int prefixLength, Http2Header header, HPACK_Data data) {
 
 	
 		int index = findName(header);
 
 		/* <name> */
-		if(index>=0) {
+		if(index >= 0) {
 			if(isVerbose) {
-				System.out.print("[HPACK_Encoding] indexed name with index="+index+"\n");
+				System.out.print("[HPACK_Encoding] indexed name with index=" + index + "\n");
 			}
 			/* intermediate : only sharing header's name index */
 			data.putInteger(b, prefixLength, index);

@@ -3,7 +3,7 @@ package com.s8.core.web.helium.http2.v1.frames;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v1.Http2Connection;
 import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.HTTP2;
+import com.s8.core.web.helium.http2.HTTP2_Protocol;
 import com.s8.core.web.helium.http2.HTTP2_FrameType;
 
 /**
@@ -100,7 +100,7 @@ public class HTTP2_WINDOW_UPDATE_Frame extends HTTP2_Frame {
 		 * The legal range for the increment to the flow-control window is 1 to
 		 * 2^31-1 (2,147,483,647) octets.
 		 */
-		if(windowSizeIncrement < 1 || windowSizeIncrement > HTTP2.MAX_WINDOW_SIZE_INCREMENT) {
+		if(windowSizeIncrement < 1 || windowSizeIncrement > HTTP2_Protocol.MAX_WINDOW_SIZE_INCREMENT) {
 			return HTTP2_Error.FLOW_CONTROL_ERROR;
 		}
 

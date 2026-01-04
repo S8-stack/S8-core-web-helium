@@ -5,7 +5,7 @@ import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 /**
  * 
  */
-abstract class ReceiveFramePayload extends Receive {
+abstract class ReceiveFramePayload extends ReceiveFunction {
 
 
 
@@ -76,7 +76,7 @@ abstract class ReceiveFramePayload extends Receive {
 	
 
 	@Override
-	public Receive getNext() {
+	public ReceiveFunction getNextFunction() {
 		return new ReceiveFrameHeader(inbound);
 	}
 }

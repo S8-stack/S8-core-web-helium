@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 /**
  * <p>
@@ -21,17 +21,11 @@ import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
 public class HPACK_DecodingSpace {
 
 
-	private HPACK_StaticTable staticTable;
-
 	private HPACK_DynamicTable dynamicTable;
 
 	public HPACK_DecodingSpace(HPACK_Context context, int dynamicTableMaxSize) {
 		super();
 		
-		staticTable = new HPACK_StaticTable(context.mapping) {
-			public @Override void onEntryInserted(HPACK_HeaderEntry entry) {
-			}
-		};
 		
 		dynamicTable = new HPACK_DynamicTable(dynamicTableMaxSize) {
 			public @Override void onClearEntries() { /* do nothing */ }
@@ -41,16 +35,16 @@ public class HPACK_DecodingSpace {
 		
 	}
 
-	public void addHeader(HTTP2_Header header) {
+	public void addHeader(Http2Header header) {
 		dynamicTable.add(header);
 	}
 
-	public HTTP2_Header getHeader(int index) {
-		if(index<HPACK_StaticTable.OFFSET) {
-			return staticTable.get(index);
+	public Http2Header getHeader(int index) {
+		if(index < HPACK_StaticTable.OFFSET) {
+			return HPACK_StaticTable.TABLE.get(index);
 		}
 		else {
-			return dynamicTable.get(index-HPACK_StaticTable.OFFSET);
+			return dynamicTable.get(index - HPACK_StaticTable.OFFSET);
 		}
 	}
 

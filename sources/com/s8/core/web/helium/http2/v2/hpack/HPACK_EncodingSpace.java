@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 /**
  * <p>
@@ -76,7 +77,6 @@ public class HPACK_EncodingSpace {
 	public final static int NB_MAP_BUCKETS = 256;
 	
 
-	private HPACK_StaticTable staticTable;
 
 	private HPACK_DynamicTable dynamicTable;
 
@@ -87,11 +87,6 @@ public class HPACK_EncodingSpace {
 		
 		clear();
 		
-		staticTable = new HPACK_StaticTable(context.mapping) {
-			public @Override void onEntryInserted(HPACK_HeaderEntry entry) {
-				append(entry);
-			}
-		};
 		
 		dynamicTable = new HPACK_DynamicTable(dynamicTableMaxSize) {
 			public @Override void onClearEntries() {
@@ -110,7 +105,7 @@ public class HPACK_EncodingSpace {
 	}
 
 	
-	public void addHeader(HTTP2_Header header) {
+	public void addHeader(Http2Header header) {
 		dynamicTable.add(header);
 	}
 
@@ -121,12 +116,12 @@ public class HPACK_EncodingSpace {
 	 * @param index
 	 * @return
 	 */
-	public HTTP2_Header getHeader(int index) {
-		if(index<HPACK_StaticTable.OFFSET) {
-			return staticTable.get(index);
+	public Http2Header getHeader(int index) {
+		if(index < HPACK_StaticTable.OFFSET) {
+			return HPACK_StaticTable.TABLE.get(index);
 		}
 		else {
-			return dynamicTable.get(index-HPACK_StaticTable.OFFSET);
+			return dynamicTable.get(index - HPACK_StaticTable.OFFSET);
 		}
 	}
 
@@ -147,12 +142,12 @@ public class HPACK_EncodingSpace {
 	}
 	
 	
-	public int findMatching(HTTP2_Header header) {
+	public int findMatching(Http2Header header) {
 		Bucket bucket = buckets[header.getCode()];
 		return bucket.getMatchingIndex(header.getValue());
 	}
 	
-	public int findName(HTTP2_Header header) {
+	public int findName(Http2Header header) {
 		Bucket bucket = buckets[header.getCode()];
 		return bucket.getFirstIndex();
 	}

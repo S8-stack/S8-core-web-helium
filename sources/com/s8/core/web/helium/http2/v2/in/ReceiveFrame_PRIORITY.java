@@ -1,9 +1,10 @@
 package com.s8.core.web.helium.http2.v2.in;
 
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.Http2Connection;
-import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
+import java.nio.ByteBuffer;
+
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 
 
 /**
@@ -66,7 +67,7 @@ import com.s8.core.web.helium.http2.HTTP2_FrameType;
  * @author pc
  *
  */
-public class ReceiveFrame_PRIORITY extends HTTP2_Frame {
+public class ReceiveFrame_PRIORITY extends ReceiveFramePayload {
 
 	public final static byte CODE = 0x2; 
 
@@ -90,98 +91,83 @@ public class ReceiveFrame_PRIORITY extends HTTP2_Frame {
 	 */
 	public int weight;
 
+
+
+	private boolean isHeaderConsumed = false;
 	
-	private int streamIdentifier;
+	private boolean isPayloadReceived = false;
 
 
-	public ReceiveFrame_PRIORITY() {
-		super();
-	}
-
-	@Override
-	public HTTP2_Error setHeader(HTTP2_FrameHeader header) {
-
-		/*
-		 *  The PRIORITY frame does not define any flags.
-		 */
-		// no flags
-
-		/*
-		 *  The PRIORITY frame always identifies a stream. If a PRIORITY frame
-		 *  is received with a stream identifier of 0x0, the recipient MUST
-		 *  respond with a connection error (Section 5.4.1) of type
-		 *  PROTOCOL_ERROR.
-		 */
-		streamIdentifier = header.streamIdentifier;
-		if(streamIdentifier==0x00) {
-			return HTTP2_Error.PROTOCOL_ERROR;
-		}
-
-
-		/*
-		 * A PRIORITY frame with a length other than 5 octets MUST be treated as
-		 * a stream error (Section 5.4.2) of type FRAME_SIZE_ERROR.
-		 */
-		if(header.length!=PAYLOAD_LENGTH) {
-			return HTTP2_Error.FRAME_SIZE_ERROR;
-		}
-
-		return HTTP2_Error.NO_ERROR;
-	}
-
-
-
-
-	@Override
-	public HTTP2_FrameType getType() {
-		return HTTP2_FrameType.PRIORITY;
+	public ReceiveFrame_PRIORITY(Http2Inbound inbound, HTTP2_FrameHeader header) {
+		super(inbound, header);
 	}
 	
-	@Override
-	public int getStreamIdentifier() {
-		return streamIdentifier;
-	}
 
 	@Override
-	public HTTP2_Error parsePayload(BytesBlock payload) {
+	public int read(ByteBuffer buffer) {
+		
+		if(!isHeaderConsumed) {
+			/*
+			 *  The PRIORITY frame does not define any flags.
+			 */
+			// no flags
 
-		// The payload of a PRIORITY frame contains the following fields:
+			/*
+			 *  The PRIORITY frame always identifies a stream. If a PRIORITY frame
+			 *  is received with a stream identifier of 0x0, the recipient MUST
+			 *  respond with a connection error (Section 5.4.1) of type
+			 *  PROTOCOL_ERROR.
+			 */
+			if(streamIdentifier==0x00) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
 
-		/*
-		 * E: A single-bit flag 
-		 */
-		isStreamDependencyExclusive = (payload.getByte(0) & 0x80)==0x80;
 
-		/*
-		 * Stream Dependency: A 31-bit stream 
-		 */
-		dependencyStreamIdentifier = payload.getUInt31(0);
+			/*
+			 * A PRIORITY frame with a length other than 5 octets MUST be treated as
+			 * a stream error (Section 5.4.2) of type FRAME_SIZE_ERROR.
+			 */
+			if(payloadLength != PAYLOAD_LENGTH) {
+				return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+			}
+			
+			isHeaderConsumed = true;
+		}
+		
+		
+		if(!isPayloadReceived) {
+			
+			if(payloadLength > buffer.remaining()) { return STOP_AND_GET_MORE_NETWORK_BYTES; }
+			byte[] bytes = new byte[payloadLength];
+			buffer.get(bytes);
+			
+			// The payload of a PRIORITY frame contains the following fields:
 
-		/*
-		 *  weight: An unsigned 8-bit integer (Add one to the value to 
-		 *  obtain a weight between 1 and 256)
-		 */
-		weight = payload.getUInt8(4)+1;
-		return HTTP2_Error.NO_ERROR;
+			/*
+			 * E: A single-bit flag 
+			 */
+			isStreamDependencyExclusive = (bytes[0] & 0x80)==0x80;
+
+			/*
+			 * Stream Dependency: A 31-bit stream 
+			 */
+			dependencyStreamIdentifier = H2ByteUtilities.getUInt31(bytes, 0);
+
+			/*
+			 *  weight: An unsigned 8-bit integer (Add one to the value to 
+			 *  obtain a weight between 1 and 256)
+			 */
+			weight = H2ByteUtilities.getUInt8(bytes, 4)+1;
+			
+			
+			
+			/* do nothing (not implemented)! */
+			
+			isPayloadReceived = true;
+		}
+		
+		return MOVE_NEXT;
 	}
 
-	@Override
-	public boolean isEndOfStream() {
-		return false; // not defined
-	}
 
-	@Override
-	public HTTP2_FrameHeader getHeader() {
-		return new HTTP2_FrameHeader(PAYLOAD_LENGTH, CODE, (byte) 0x00, streamIdentifier);
-	}
-
-	@Override
-	public byte[] composePayload() {
-		return new byte[2];
-	}
-
-	@Override
-	public HTTP2_Error onReceived(Http2Connection endpoint) {
-		return HTTP2_Error.NO_ERROR;
-	}
 }

@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.in;
+package com.s8.core.web.helium.http2.v2.out;
 
 import java.nio.ByteBuffer;
 
@@ -8,9 +8,9 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-abstract class Receive {
+abstract class SendFunction {
 	
-	
+
 	/**
 	 * Keep running
 	 */
@@ -26,7 +26,7 @@ abstract class Receive {
 	/**
 	 * We need to have more network bytes to perform the current action.
 	 */
-	public final static int STOP_AND_GET_MORE_NETWORK_BYTES = 0x12;
+	public final static int STOP_AND_GET_MORE_BUFFER_SPACE = 0x12;
 	
 	
 	/**
@@ -39,15 +39,20 @@ abstract class Receive {
 	 */
 	public final static int THROW_ERROR = 0x57;
 	
+
+	/**
+	 * Need to have frame consumed
+	 */
+	public final static int SUB_ACTION_SUCCESSFUL = 0x62;
+
+	public final Http2Outbound outbound;
+	
+	
 	
 
-	public final Http2Inbound inbound;
-	
-
-	
-	public Receive(Http2Inbound inbound) {
+	public SendFunction(Http2Outbound outbound) {
 		super();
-		this.inbound = inbound;
+		this.outbound = outbound;
 	}
 
 	/**
@@ -55,10 +60,7 @@ abstract class Receive {
 	 * @param buffer the byte buffer to be consumed
 	 * @return the next ReactiveFunction to be play
 	 */
-	public abstract int read(ByteBuffer buffer);
-	
-	
-	public abstract Receive getNext();
-	
+	public abstract int write(ByteBuffer buffer);
 
+	
 }

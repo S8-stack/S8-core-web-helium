@@ -10,7 +10,7 @@ import com.s8.core.web.helium.http2.v1.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v1.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
 import com.s8.core.web.helium.http2.v1.out.Http2Outbound;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
 import com.s8.core.web.helium.http2.v1.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.v1.streams.HTTP2_StreamMapping;
 import com.s8.core.web.helium.ssl.SslConnection;
@@ -44,7 +44,7 @@ public class Http2Connection implements SslConnectionHandler {
 
 	private HTTP2_StreamMapping streamMapping;
 
-	public HTTP2_Settings settings = new HTTP2_Settings();
+	public Http2SettingsV1 settings = new Http2SettingsV1();
 
 	private HPACK_Decoder decoder;
 
@@ -143,7 +143,7 @@ public class Http2Connection implements SslConnectionHandler {
 		return decoder;
 	}
 
-	public HTTP2_Settings getSettings() {
+	public Http2SettingsV1 getSettings() {
 		return settings;
 	}
 

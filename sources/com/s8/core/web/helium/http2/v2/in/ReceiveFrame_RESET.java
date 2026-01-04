@@ -1,11 +1,13 @@
 package com.s8.core.web.helium.http2.v2.in;
 
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.Http2Connection;
-import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.v1.streams.HTTP2_Stream;
-import com.s8.core.web.helium.http2.v1.streams.HTTP2_StreamState;
+import java.nio.ByteBuffer;
+
+import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_RESET_Frame;
+import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamState;
 
 /**
  * <h1>RST_STREAM</h1>
@@ -53,122 +55,76 @@ import com.s8.core.web.helium.http2.v1.streams.HTTP2_StreamState;
  * @author pc
  *
  */
-public class ReceiveFrame_RESET extends HTTP2_Frame {
+public class ReceiveFrame_RESET extends ReceiveFramePayload {
 
-	public final static byte CODE = 0x03;
+	public int errorCode;
 
-	public final static int PAYLOAD_LENGTH = 4;
+	private boolean isHeaderConsumed = false;
 
-
-	public HTTP2_Error error;
-
-	private int streamIdentifier;
+	private boolean isPayloadReceived = false;
 
 
-	/**
-	 * 
-	 * @param connection
-	 * @param payloadLength
-	 * @param flags
-	 * @param streamIdentifier
-	 */
-	public ReceiveFrame_RESET() {
-		super();
+	public ReceiveFrame_RESET(Http2Inbound inbound, HTTP2_FrameHeader header) {
+		super(inbound, header);
 	}
 
 
 
 	@Override
-	public HTTP2_Error setHeader(HTTP2_FrameHeader header) {
+	public int read(ByteBuffer buffer) {
+		if(!isHeaderConsumed) {
 
-		/*
-		 * RST_STREAM frames MUST be associated with a stream. If a RST_STREAM
-		 * frame is received with a stream identifier of 0x0, the recipient MUST
-		 * treat this as a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
-		 */
-		streamIdentifier = header.streamIdentifier;
-		if(streamIdentifier==0x00) {
-			return HTTP2_Error.PROTOCOL_ERROR;
+			/*
+			 * RST_STREAM frames MUST be associated with a stream. If a RST_STREAM
+			 * frame is received with a stream identifier of 0x0, the recipient MUST
+			 * treat this as a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
+			 */
+			if(streamIdentifier == 0x00) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
+
+			/* 
+			 * A RST_STREAM frame with a length other than 4 octets MUST be treated
+			 * as a connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
+			 */
+			if(payloadLength != HTTP2_RESET_Frame.PAYLOAD_LENGTH) {
+				return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+			}
+
+			isHeaderConsumed = true;
+			isPayloadReceived = false;
 		}
 
-		/* 
-		 * A RST_STREAM frame with a length other than 4 octets MUST be treated
-		 * as a connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
-		 */
-		if(header.length!=PAYLOAD_LENGTH) {
-			return HTTP2_Error.FRAME_SIZE_ERROR;
+		if(!isPayloadReceived) {
+
+			if(payloadLength > buffer.remaining()) {
+				return STOP_AND_GET_MORE_NETWORK_BYTES;
+			}
+
+			byte[] bytes = new byte[payloadLength];
+			buffer.get(bytes);
+
+			errorCode = H2ByteUtilities.getUInt31(bytes, 0);	
+
+			isPayloadReceived = true;
+
+
+			boolean isVerbose = inbound.isVerbose();
+			if(isVerbose) {
+				System.out.println("[HTTP2_RESET_Frame]: streamIdentifier: "+streamIdentifier);
+				System.out.println("[HTTP2_RESET_Frame]: error: "+HTTP2_Error.read(errorCode));
+			}
+
+			HTTP2_Stream stream = inbound.connection.getStream(streamIdentifier);
+			if(stream!=null) {
+				stream.setState(HTTP2_StreamState.CLOSED);
+				return STOP;
+			}
+			else {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
 		}
-
-		// The RST_STREAM frame does not define any flags.
-
-		return HTTP2_Error.NO_ERROR; // OK
+		return STOP;
 	}
 
-
-
-
-
-
-
-
-	@Override
-	public HTTP2_FrameType getType() {
-		return HTTP2_FrameType.RESET;
-	}
-
-	@Override
-	public int getStreamIdentifier() {
-		return streamIdentifier;
-	}
-
-
-	@Override
-	public HTTP2_Error parsePayload(BytesBlock payload) {
-		int code = payload.getUInt31(0);
-		error = HTTP2_Error.get(code);
-
-
-		return HTTP2_Error.NO_ERROR;
-	}
-
-
-	@Override
-	public boolean isEndOfStream() {
-		return false; // no flags defined
-	}
-
-
-
-	@Override
-	public HTTP2_FrameHeader getHeader() {
-		// The RST_STREAM frame does not define any flags.
-		return new HTTP2_FrameHeader(PAYLOAD_LENGTH, CODE, (byte) 0x00, streamIdentifier);
-	}
-
-
-
-	@Override
-	public byte[] composePayload() {
-		// TODO Auto-generated method stub
-		return new byte[0];
-	}
-
-
-
-	@Override
-	public HTTP2_Error onReceived(Http2Connection endpoint) {
-		if(endpoint.HTTP2_isVerbose()) {
-			System.out.println("[HTTP2_RESET_Frame]: streamIdentifier="+streamIdentifier);
-			System.out.println("[HTTP2_RESET_Frame]: error:"+error);
-		}
-
-		HTTP2_Stream stream = endpoint.getStream(streamIdentifier);
-		if(stream!=null) {
-			stream.setState(HTTP2_StreamState.CLOSED);
-			return HTTP2_Error.NO_ERROR;		
-		}
-		else {
-			return HTTP2_Error.PROTOCOL_ERROR;
-		}
-	}
 }

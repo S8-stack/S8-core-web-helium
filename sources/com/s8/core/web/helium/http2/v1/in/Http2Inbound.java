@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v1.Http2Connection;
 import com.s8.core.web.helium.http2.v1.out.Http2Outbound;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
@@ -89,7 +89,7 @@ public class Http2Inbound implements SslInboundHandler {
 		return HTTP2_isVerbose;
 	}
 	
-	public HTTP2_Settings getEndpointSettings() {
+	public Http2SettingsV1 getEndpointSettings() {
 		return connection.settings;
 	}
 

@@ -1,111 +1,34 @@
 package com.s8.core.web.helium.http2.v2.message;
 
-import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
-import com.s8.core.web.helium.http2.v2.message.headers.Accept;
-import com.s8.core.web.helium.http2.v2.message.headers.AcceptCharset;
-import com.s8.core.web.helium.http2.v2.message.headers.AcceptEncoding;
-import com.s8.core.web.helium.http2.v2.message.headers.AcceptLanguage;
-import com.s8.core.web.helium.http2.v2.message.headers.AcceptRanges;
-import com.s8.core.web.helium.http2.v2.message.headers.AccessControlAllowOrigin;
-import com.s8.core.web.helium.http2.v2.message.headers.Age;
-import com.s8.core.web.helium.http2.v2.message.headers.Allow;
-import com.s8.core.web.helium.http2.v2.message.headers.Authority;
-import com.s8.core.web.helium.http2.v2.message.headers.Authorization;
-import com.s8.core.web.helium.http2.v2.message.headers.CacheControl;
-import com.s8.core.web.helium.http2.v2.message.headers.Connection;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentDisposition;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentEncoding;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentLanguage;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentLength;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentLocation;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentRange;
-import com.s8.core.web.helium.http2.v2.message.headers.ContentType;
-import com.s8.core.web.helium.http2.v2.message.headers.Cookie;
-import com.s8.core.web.helium.http2.v2.message.headers.Date;
-import com.s8.core.web.helium.http2.v2.message.headers.ETag;
-import com.s8.core.web.helium.http2.v2.message.headers.Expect;
-import com.s8.core.web.helium.http2.v2.message.headers.Expires;
-import com.s8.core.web.helium.http2.v2.message.headers.From;
-import com.s8.core.web.helium.http2.v2.message.headers.Host;
-import com.s8.core.web.helium.http2.v2.message.headers.IfMatch;
-import com.s8.core.web.helium.http2.v2.message.headers.IfModifiedSince;
-import com.s8.core.web.helium.http2.v2.message.headers.IfNoneMatch;
-import com.s8.core.web.helium.http2.v2.message.headers.IfRange;
-import com.s8.core.web.helium.http2.v2.message.headers.IfUnmodifiedSince;
-import com.s8.core.web.helium.http2.v2.message.headers.LastModified;
-import com.s8.core.web.helium.http2.v2.message.headers.Link;
-import com.s8.core.web.helium.http2.v2.message.headers.Location;
-import com.s8.core.web.helium.http2.v2.message.headers.MaxForwards;
-import com.s8.core.web.helium.http2.v2.message.headers.Method;
-import com.s8.core.web.helium.http2.v2.message.headers.Path;
-import com.s8.core.web.helium.http2.v2.message.headers.Pragma;
-import com.s8.core.web.helium.http2.v2.message.headers.ProxyAuthenticate;
-import com.s8.core.web.helium.http2.v2.message.headers.ProxyAuthorization;
-import com.s8.core.web.helium.http2.v2.message.headers.Range;
-import com.s8.core.web.helium.http2.v2.message.headers.Referer;
-import com.s8.core.web.helium.http2.v2.message.headers.Refresh;
-import com.s8.core.web.helium.http2.v2.message.headers.RetryAfter;
-import com.s8.core.web.helium.http2.v2.message.headers.Scheme;
-import com.s8.core.web.helium.http2.v2.message.headers.Server;
-import com.s8.core.web.helium.http2.v2.message.headers.SetCookie;
-import com.s8.core.web.helium.http2.v2.message.headers.Status;
-import com.s8.core.web.helium.http2.v2.message.headers.StrictTransportSecurity;
-import com.s8.core.web.helium.http2.v2.message.headers.Unmapped;
-import com.s8.core.web.helium.http2.v2.message.headers.UpgradeInsecureRequest;
-import com.s8.core.web.helium.http2.v2.message.headers.UserAgent;
-import com.s8.core.web.helium.http2.v2.message.headers.Vary;
-import com.s8.core.web.helium.http2.v2.message.headers.Via;
-import com.s8.core.web.helium.http2.v2.message.headers.WWW_Authenticate;
-import com.s8.core.web.helium.http2.v2.message.headers.XSpecial;
+import java.util.Locale;
 
 /**
  * 
  * @author pc
  *
  */
-public abstract class Http2Header {
+public class Http2Header {
 	
 	public final static Http2HeaderMapping MAPPING = new Http2HeaderMapping();
 
+	private final String name;
 	
+	private final String value;
 	
-	public Http2HeaderField field;
-	
-	public String value;
-	
-	
-	public abstract void bind(HTTP2_Message message);
-	
-	
-	public abstract Prototype getPrototype();
-	
-	//public String value;
-
-	//public HTTP2_Header previous, next;
-	
-	
-	public Http2Header() {
-		super();
-	}
-	
-
-	
-	
-	//public abstract boolean isPseudo();
-		
-	//public abstract HTTP2_HeaderTarget getTarget();
-	
-	//public abstract HTTP2_HeaderRefresh getBehavior();
 	
 	
 	/**
 	 * 
 	 * @param name
-	 * @return true if header name is the same as argument
+	 * @param value
 	 */
-	public boolean hasName(String name) {
-		return getPrototype().names[0].equals(name);
+	public Http2Header(String name, String value) {
+		super();
+		this.name = name.toLowerCase(Locale.ROOT);
+		this.value = value;
 	}
+	
+
 	
 	/**
 	 * 
@@ -128,14 +51,64 @@ public abstract class Http2Header {
 	 * @return header name
 	 */
 	public String getName() {
-		return getPrototype().getPreferredName();
+		return name;
+	}
+
+	
+	/**
+	 * 
+	 * @return
+	 */
+	public Http2HeaderField getField() {
+		return MAPPING.get(name);
 	}
 	
-	public abstract String getValue();
 	
-	public abstract void setValue(String string);
+	/**
+	 * 
+	 * @return
+	 */
+	public String getValue() {
+		return value;
+	}
 	
-
+	
+	/**
+	 * RFC 7541 (HPACK)/4.1
+	 * <p>
+	 * The size of an entry is the sum of its name's length in octets (as 
+	 * defined in Section 5.2), its value's length in octets, and 32.
+	 * </p>
+	 * <p>
+	 * The size of an entry is calculated using the length of its name and 
+	 * value without any Huffman encoding applied.
+	 * </p>
+	 * <p>
+	 * Note: The additional 32 octets account for an estimated overhead 
+	 * associated with an entry.  For example, an entry structure using 
+	 * two 64-bit pointers to reference the name and the value of the 
+	 * entry and two 64-bit integers for counting the number of 
+	 * references to the name and value would have 32 octets of overhead.
+	 * </p>
+	 * 
+	 */
+	public int getSize() {
+		return name.length() + value.length() + 32;
+	}
+	
+	
+	
+	/**
+	 * 
+	 * @param value
+	 * @return
+	 */
+	public Http2Header createFromTemplate(String value) {
+		return new Http2Header(name, value);
+	}
+	
+	
+	
 	@Override
 	public String toString() {
 		StringBuilder builder = new StringBuilder();
@@ -145,28 +118,6 @@ public abstract class Http2Header {
 		return builder.toString();
 	}
 	
-	
-	/*
-	public void pop() {
-		if(previous!=null) {
-			previous.next = next;
-		}
-		if(next!=null) {
-			next.previous = previous;
-		}
-	}
-	*/
 
-
-	/**
-	 * 
-	 * @return
-	 */
-	public int getCode() {
-		return getPrototype().code;
-	}
-
-
-	
 
 }

@@ -4,6 +4,8 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
+import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
@@ -40,7 +42,7 @@ public class Http2Connection implements SslConnectionHandler {
 
 	private HTTP2_StreamMapping streamMapping;
 
-	public Http2Settings settings = new Http2Settings();
+	public Http2SettingsV2 settings = new Http2SettingsV2();
 
 	private HPACK_Decoder decoder;
 
@@ -139,7 +141,7 @@ public class Http2Connection implements SslConnectionHandler {
 		return decoder;
 	}
 
-	public Http2Settings getSettings() {
+	public Http2SettingsV2 getSettings() {
 		return settings;
 	}
 

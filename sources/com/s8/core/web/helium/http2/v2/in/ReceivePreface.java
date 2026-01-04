@@ -1,10 +1,12 @@
 package com.s8.core.web.helium.http2.v2.in;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
 import com.s8.core.web.helium.http2.HTTP2_Preface;
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
+import com.s8.core.web.helium.http2.HTTP2_Protocol;
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
 
 /**
  * 
@@ -19,56 +21,64 @@ import com.s8.core.web.helium.http2.v1.HTTP2_Error;
  * @author pc
  *
  */
-class ReceivePreface extends Receive {
+class ReceivePreface extends ReceiveFunction {
 
-	private int index;
+	
+	private boolean isReceived = false;
+	private int position = 0;
 
+	
 	public ReceivePreface(Http2Inbound inbound) {
 		super(inbound);
-		index = 0;
 	}
 
 
 	@Override
-	public Receive read(ByteBuffer buffer) {
-		while(buffer.hasRemaining()) {
-			byte b = buffer.get();
-			if(b!=HTTP2_Preface.BYTES[index]) {
-				// exit connection
-				inbound.close();
-				
-				/*
-				 * Clients and servers MUST treat an invalid connection preface as a connection
-				 * error (Section 5.4.1) of type PROTOCOL_ERROR. A GOAWAY frame (Section 6.8)
-				 * MAY be omitted in this case, since an invalid preface indicates that the peer
-				 * is not using HTTP/2.
-				 */
-				return new HandleError(inbound, HTTP2_Error.PROTOCOL_ERROR);
+	public int read(ByteBuffer buffer) {
+		
+		
+		if(!isReceived) {
+		
+			int retrievableBytecount = Math.min(HTTP2_Protocol.PREFACE_LENGTH - position, buffer.remaining());
+			byte[] bytes = new byte[retrievableBytecount];
+			
+			for(int i=0; i<retrievableBytecount; i++) {
+				if(bytes[i] != HTTP2_Preface.BYTES[position + i]) {
+					
+					/*
+					 * Clients and servers MUST treat an invalid connection preface as a connection
+					 * error (Section 5.4.1) of type PROTOCOL_ERROR. A GOAWAY frame (Section 6.8)
+					 * MAY be omitted in this case, since an invalid preface indicates that the peer
+					 * is not using HTTP/2.
+					 */
+					return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
+				}
 			}
-			index++;
-			if(index==HTTP2_Preface.LENGTH) {
+			
+			position += retrievableBytecount;
+			
+			if(position >= HTTP2_Protocol.PREFACE_LENGTH) {
 				
 				if(inbound.isVerbose()) {
 					System.out.println("[HTTP2] Preface received!!");
 				}
 				
-				// reach end
-				ReceiveFrameHeader state = new ReceiveFrameHeader(inbound);
-				
-				/*
-				 * [RFC 7540] This sequence MUST be followed by a SETTINGS frame (Section 6.5),
-				 * which MAY be empty
-				 */
-				state.assertFrameType(HTTP2_FrameType.SETTINGS);
-				
-				//HTTP2_Error.NO_ERROR;
-				return state;
+				isReceived = true;
 			}
 		}
 		
-		
-		// return HTTP2_Error.NO_ERROR;
-		return this;
+		return isReceived ? MOVE_NEXT : RUN_AGAIN;
+	}
+
+
+	@Override
+	public ReceiveFunction getNextFunction() throws IOException {
+
+		/*
+		 * [RFC 7540] This sequence MUST be followed by a SETTINGS frame (Section 6.5),
+		 * which MAY be empty
+		 */
+		return new ReceiveFrameHeader(inbound, HTTP2_SETTINGS_Frame.CODE);
 	}
 
 }

@@ -1,145 +1,119 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_HeaderMapping;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 /**
  * 
  * @author pc
  *
  */
-public abstract class HPACK_StaticTable {
+public class HPACK_StaticTable {
+	
+	
+	public final static HPACK_StaticTable TABLE = new HPACK_StaticTable();
+	
 
-	public class Entry extends HPACK_HeaderEntry {
-
-		private int index;
-		
-		private HTTP2_Header header;
-		
-		public Entry(int index, HTTP2_Header header) {
-			super();
-			this.index = index;
-			this.header = header;
-		}
-		
-		@Override
-		public int getIndex() {
-			return index;
-		}
-		
-		@Override
-		public HTTP2_Header getHeader() {
-			return header;
-		}
-	}
 	
 	public final static int OFFSET = 62;
 	
-	private Entry[] entries;
+	private final Http2Header[] entries;
 	
 	
 	/**
 	 * 
 	 * @param mapping
 	 */
-	public HPACK_StaticTable(HTTP2_HeaderMapping mapping) {
+	private HPACK_StaticTable() {
 		super();
 		
 		// build headers
-		HTTP2_Header[] headers = buildHeaders(mapping);
-		int nHeaders = headers.length;
-		
-		// build entries
-		entries = new Entry[OFFSET];
-		int index;
-		Entry entry;
-		for(int i=0; i<nHeaders; i++) {
-			index = i+1;
-			entry = new Entry(index, headers[i]);
-			entries[index] = entry;
-			onEntryInserted(entry);
-		}
+		entries = buildEntries();
 	}
 	
-	public abstract void onEntryInserted(HPACK_HeaderEntry entry);
 	
 	/**
 	 * 
 	 * @param index
 	 * @return
 	 */
-	public HTTP2_Header get(int index) {
-		return entries[index].getHeader();
+	public Http2Header get(int index) {
+		return entries[index];
 	}
+	
+	
+	
+	private static Http2Header header(String name) { return new Http2Header(name, null); }
+	
+	private static Http2Header header(String name, String value) { return new Http2Header(name, value); }
 	
 	
 	/**
 	 * Static table for HPACK header, as defined in RFC 7541, Appendix A. Static Table Definition
 	 */
-	private static HTTP2_Header[] buildHeaders(HTTP2_HeaderMapping mapping) {
+	private static Http2Header[] buildEntries() {
 		
-		return new HTTP2_Header[] {
-				/* 01 */ mapping.createHeader(":authority"), 
-				/* 02 */ mapping.createHeader(":method", "GET"),
-				/* 03 */ mapping.createHeader(":method", "POST"),
-				/* 04 */ mapping.createHeader(":path", "/"),
-				/* 05 */ mapping.createHeader(":path", "/index.html"),
-				/* 06 */ mapping.createHeader(":scheme", "HTTP"),
-				/* 07 */ mapping.createHeader(":scheme", "HTTPS"),
-				/* 08 */ mapping.createHeader(":status", "200"),
-				/* 09 */ mapping.createHeader(":status", "204"),
-				/* 10 */ mapping.createHeader(":status", "206"),
-				/* 11 */ mapping.createHeader(":status", "304"),
-				/* 12 */ mapping.createHeader(":status", "400"),
-				/* 13 */ mapping.createHeader(":status", "404"),
-				/* 14 */ mapping.createHeader(":status", "500"),
-				/* 15 */ mapping.createHeader("accept-charset"),
-				/* 16 */ mapping.createHeader("accept-encoding"),
-				/* 17 */ mapping.createHeader("accept-language"),
-				/* 18 */ mapping.createHeader("accept-ranges"),
-				/* 19 */ mapping.createHeader("accept"),
-				/* 20 */ mapping.createHeader("access-control-allow-origin"),
-				/* 21 */ mapping.createHeader("age"),
-				/* 22 */ mapping.createHeader("allow"),
-				/* 23 */ mapping.createHeader("authorization"),
-				/* 24 */ mapping.createHeader("cache-control"),
-				/* 25 */ mapping.createHeader("content-disposition"),
-				/* 26 */ mapping.createHeader("content-encoding"),
-				/* 27 */ mapping.createHeader("content-language"),
-				/* 28 */ mapping.createHeader("content-length"),
-				/* 29 */ mapping.createHeader("content-location"),
-				/* 30 */ mapping.createHeader("content-range"),
-				/* 31 */ mapping.createHeader("content-type"),
-				/* 32 */ mapping.createHeader("cookie"),
-				/* 33 */ mapping.createHeader("date"),
-				/* 34 */ mapping.createHeader("etag"),
-				/* 35 */ mapping.createHeader("expect"),
-				/* 36 */ mapping.createHeader("expires"),
-				/* 37 */ mapping.createHeader("from"),
-				/* 38 */ mapping.createHeader("host"),
-				/* 39 */ mapping.createHeader("if-match"),
-				/* 40 */ mapping.createHeader("if-modified-since"),
-				/* 41 */ mapping.createHeader("if-none-match"),
-				/* 42 */ mapping.createHeader("if-range"),
-				/* 43 */ mapping.createHeader("if-unmodified-since"),
-				/* 44 */ mapping.createHeader("last-modified"),
-				/* 45 */ mapping.createHeader("link"),
-				/* 46 */ mapping.createHeader("location"),
-				/* 47 */ mapping.createHeader("max-forwards"),
-				/* 48 */ mapping.createHeader("proxy-authenticate"),
-				/* 49 */ mapping.createHeader("proxy-authorization"),
-				/* 50 */ mapping.createHeader("range"),
-				/* 51 */ mapping.createHeader("referer"),
-				/* 52 */ mapping.createHeader("refresh"),
-				/* 53 */ mapping.createHeader("retry-after"),
-				/* 54 */ mapping.createHeader("server"),
-				/* 55 */ mapping.createHeader("set-cookie"),
-				/* 56 */ mapping.createHeader("strict-transport-security"),
-				/* 57 */ mapping.createHeader("transfer-encoding"),
-				/* 58 */ mapping.createHeader("user-agent"),
-				/* 59 */ mapping.createHeader("vary"),
-				/* 60 */ mapping.createHeader("via"),
-				/* 61 */ mapping.createHeader("www-authenticate")
+		return new Http2Header[] {
+				/* 01 */ header(":authority"), 
+				/* 02 */ header(":method", "GET"),
+				/* 03 */ header(":method", "POST"),
+				/* 04 */ header(":path", "/"),
+				/* 05 */ header(":path", "/index.html"),
+				/* 06 */ header(":scheme", "HTTP"),
+				/* 07 */ header(":scheme", "HTTPS"),
+				/* 08 */ header(":status", "200"),
+				/* 09 */ header(":status", "204"),
+				/* 10 */ header(":status", "206"),
+				/* 11 */ header(":status", "304"),
+				/* 12 */ header(":status", "400"),
+				/* 13 */ header(":status", "404"),
+				/* 14 */ header(":status", "500"),
+				/* 15 */ header("accept-charset"),
+				/* 16 */ header("accept-encoding"),
+				/* 17 */ header("accept-language"),
+				/* 18 */ header("accept-ranges"),
+				/* 19 */ header("accept"),
+				/* 20 */ header("access-control-allow-origin"),
+				/* 21 */ header("age"),
+				/* 22 */ header("allow"),
+				/* 23 */ header("authorization"),
+				/* 24 */ header("cache-control"),
+				/* 25 */ header("content-disposition"),
+				/* 26 */ header("content-encoding"),
+				/* 27 */ header("content-language"),
+				/* 28 */ header("content-length"),
+				/* 29 */ header("content-location"),
+				/* 30 */ header("content-range"),
+				/* 31 */ header("content-type"),
+				/* 32 */ header("cookie"),
+				/* 33 */ header("date"),
+				/* 34 */ header("etag"),
+				/* 35 */ header("expect"),
+				/* 36 */ header("expires"),
+				/* 37 */ header("from"),
+				/* 38 */ header("host"),
+				/* 39 */ header("if-match"),
+				/* 40 */ header("if-modified-since"),
+				/* 41 */ header("if-none-match"),
+				/* 42 */ header("if-range"),
+				/* 43 */ header("if-unmodified-since"),
+				/* 44 */ header("last-modified"),
+				/* 45 */ header("link"),
+				/* 46 */ header("location"),
+				/* 47 */ header("max-forwards"),
+				/* 48 */ header("proxy-authenticate"),
+				/* 49 */ header("proxy-authorization"),
+				/* 50 */ header("range"),
+				/* 51 */ header("referer"),
+				/* 52 */ header("refresh"),
+				/* 53 */ header("retry-after"),
+				/* 54 */ header("server"),
+				/* 55 */ header("set-cookie"),
+				/* 56 */ header("strict-transport-security"),
+				/* 57 */ header("transfer-encoding"),
+				/* 58 */ header("user-agent"),
+				/* 59 */ header("vary"),
+				/* 60 */ header("via"),
+				/* 61 */ header("www-authenticate")
 		};
 	}
 

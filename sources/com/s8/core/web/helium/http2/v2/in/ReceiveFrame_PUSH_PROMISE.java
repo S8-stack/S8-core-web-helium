@@ -1,10 +1,10 @@
 package com.s8.core.web.helium.http2.v2.in;
 
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.Http2Connection;
-import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
+import java.nio.ByteBuffer;
+
 import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 
 /**
  * <h1>PUSH_PROMISE</h1>
@@ -54,9 +54,8 @@ import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
  * @author pc
  *
  */
-public class ReceiveFrame_PUSH_PROMISE extends HTTP2_Frame {
+public class ReceiveFrame_PUSH_PROMISE extends ReceiveFramePayload {
 
-	public final static byte CODE = 0x05;
 
 	/**
 	 * When set, indicates that this frame contains an entire header block 
@@ -91,108 +90,69 @@ public class ReceiveFrame_PUSH_PROMISE extends HTTP2_Frame {
 	public int promisedStreamIdentifier;
 
 
-
-	/**
-	 * header data
-	 */
-	public HPACK_Data data;
-
-
-	public int payloadLength;
-
-
-	public ReceiveFrame_PUSH_PROMISE() {
-		super();
-	}
-
-	@Override
-	public HTTP2_Error setHeader(HTTP2_FrameHeader header) {
-
-
-		paddingLength = header.length;
-
-		/*
-		 * The PUSH_PROMISE frame defines the following flags:
-		 */
-
-		byte flags = header.flags;
-		// END_HEADERS (0x4)
-		isEndOfHeaders = (flags & 0x04)==0x04;
-
-		// PADDED (0x8): 
-		isPadded = (flags & 0x08)==0x08;
-
-
-		return HTTP2_Error.NO_ERROR; // no error
-	}
-
-
-
-	@Override
-	public HTTP2_FrameType getType() {
-		return HTTP2_FrameType.PUSH_PROMISE;
-	}
+	private boolean isHeaderConsumed = false;
 	
-	@Override
-	public int getStreamIdentifier() {
-		return 0x0; // TODO need to further check doc
+	private boolean isPayloadReceived = false;
+
+
+	public ReceiveFrame_PUSH_PROMISE(Http2Inbound inbound, HTTP2_FrameHeader header) {
+		super(inbound, header);
 	}
 
-	@Override
-	public HTTP2_Error parsePayload(BytesBlock payload) {
+	
 
-		int offset = 0;
-		if(isPadded) {
-			paddingLength = payload.getUInt8(offset);
-			offset+=1;
+	@Override
+	public int read(ByteBuffer buffer) {
+		if(!isHeaderConsumed) {
+			
+			/*
+			 * The PUSH_PROMISE frame defines the following flags:
+			 */
+
+			// END_HEADERS (0x4)
+			isEndOfHeaders = (flags & 0x04)==0x04;
+
+			// PADDED (0x8): 
+			isPadded = (flags & 0x08)==0x08;
+			
+			
+			isHeaderConsumed = true;
 		}
-
-		promisedStreamIdentifier = payload.getUInt31(offset);
-		offset+=4;
-
-		int fragmentLength = payloadLength-offset-paddingLength;
-		if(fragmentLength>0) {
-			data = new HPACK_Data(payload.getBytes(), offset, fragmentLength);
-		}
-
-		return HTTP2_Error.NO_ERROR;
-	}
-
-	@Override
-	public boolean isEndOfStream() {
-		// flag END_STREAM not defined for this type of frame
-		return false;
-	}
-
-	@Override
-	public HTTP2_FrameHeader getHeader() {
 		
-		/*
-		 * The PUSH_PROMISE frame defines the following flags:
-		 */
-
-		byte flags = 0x00;
 		
-		// END_HEADERS (0x4)
-		if(isEndOfHeaders) {
-			flags |= 0x04;
+		if(!isPayloadReceived) {
+			
+			if(payloadLength > buffer.remaining()) {
+				return STOP_AND_GET_MORE_NETWORK_BYTES;
+			}
+			
+			byte[] bytes = new byte[payloadLength];
+			buffer.get(bytes);
+
+			int offset = 0;
+			if(isPadded) {
+				paddingLength = H2ByteUtilities.getUInt8(bytes, offset);
+				offset+=1;
+			}
+
+			promisedStreamIdentifier = H2ByteUtilities.getUInt31(bytes, offset);
+			offset+=4;
+
+			int fragmentLength = payloadLength - offset - paddingLength;
+			if(fragmentLength > 0) {
+				HPACK_Data data = new HPACK_Data(bytes, offset, fragmentLength);
+				if(inbound.isVerbose()) {
+					System.out.print("Has data: " + data);
+				}
+			}
+			
+			/* do nothing with the frame */
+			
+			isPayloadReceived = true;
 		}
-
-		// PADDED (0x8):
-		if(isPadded) {
-			flags |= 0x08;
-		}
-		return new HTTP2_FrameHeader(payloadLength, CODE, flags, 0x00);
+		return MOVE_NEXT;
 	}
 
-	@Override
-	public byte[] composePayload() {
-		return new byte[2];
-	}
-
-	@Override
-	public HTTP2_Error onReceived(Http2Connection endpoint) {
-		return HTTP2_Error.NO_ERROR;
-	}
+	
 
 }

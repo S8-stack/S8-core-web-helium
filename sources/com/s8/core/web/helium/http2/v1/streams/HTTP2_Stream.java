@@ -12,7 +12,7 @@ import com.s8.core.web.helium.http2.v1.headers.ContentLength;
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
 import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
 
 public class HTTP2_Stream {
 	
@@ -209,7 +209,7 @@ public class HTTP2_Stream {
 		
 		
 		
-		HTTP2_Settings settings = endpoint.getSettings();
+		Http2SettingsV1 settings = endpoint.getSettings();
 		LinkedBytes fragment = message.getDataFragmentHead();
 		
 		/*

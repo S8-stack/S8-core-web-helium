@@ -1,21 +1,41 @@
 package com.s8.core.web.helium.http2.v2.in;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
+import com.s8.core.web.helium.http2.v1.frames.HTTP2_PING_Frame;
+import com.s8.core.web.helium.http2.v1.frames.HTTP2_WINDOW_UPDATE_Frame;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_CONTINUATION_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_DATA_Frame;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_GOAWAY_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_HEADERS_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_PRIORITY_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_PUSH_PROMISE_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_RESET_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
 
-class ReceiveFrameHeader extends Receive {
+class ReceiveFrameHeader extends ReceiveFunction {
 
 	private boolean isHeaderReceived = false;
 
 	private HTTP2_FrameHeader header;
+	
+	private int assertedType = -1;
+	
 
 	public ReceiveFrameHeader(Http2Inbound inbound) {
 		super(inbound);
 	}
+	
+	
+	public ReceiveFrameHeader(Http2Inbound inbound, int assertedType) {
+		super(inbound);
+		this.assertedType = assertedType;
+	}
+	
 
 	@Override
 	public int read(ByteBuffer buffer) {
@@ -37,7 +57,12 @@ class ReceiveFrameHeader extends Receive {
 			// </length>
 
 			// <type>
-			header.type = H2ByteUtilities.getUInt8(bytes, 3);
+			int type = H2ByteUtilities.getUInt8(bytes, 3);
+			if(assertedType >= 0 && assertedType != type) {
+				// send connection error
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
+			header.type = type;
 			// </type>
 
 			// <flags>
@@ -72,45 +97,34 @@ class ReceiveFrameHeader extends Receive {
 
 
 
-	private Receive getNext() {
+	@Override
+	public ReceiveFunction getNextFunction() throws IOException {
 
 
 		switch (header.type) {
 
-		case HTTP2_DATA_Frame.CODE:
-			return new HTTP2_DATA_Frame();
+		case HTTP2_DATA_Frame.CODE:return new ReceiveFrame_DATA(inbound, header);
 
-		case HTTP2_HEADERS_Frame.CODE:
-			return new HTTP2_HEADERS_Frame();
+		case HTTP2_HEADERS_Frame.CODE: return new ReceiveFrame_HEADERS(inbound, header);
 
-		case HTTP2_PRIORITY_Frame.CODE:
-			return new HTTP2_PRIORITY_Frame();
+		case HTTP2_PRIORITY_Frame.CODE: return new ReceiveFrame_PRIORITY(inbound, header);
 
-		case HTTP2_RESET_Frame.CODE:
-			return new HTTP2_RESET_Frame();
+		case HTTP2_RESET_Frame.CODE: return new ReceiveFrame_RESET(inbound, header);
 
-		case HTTP2_SETTINGS_Frame.CODE:
-			return new HTTP2_SETTINGS_Frame();
+		case HTTP2_SETTINGS_Frame.CODE: return new ReceiveFrame_SETTINGS(inbound, header);
 
-		case HTTP2_PUSH_PROMISE_Frame.CODE:
-			return new HTTP2_PUSH_PROMISE_Frame();
+		case HTTP2_PUSH_PROMISE_Frame.CODE: return new ReceiveFrame_PUSH_PROMISE(inbound, header);
 
-		case HTTP2_PING_Frame.CODE:
-			return new HTTP2_PING_Frame();
+		case HTTP2_PING_Frame.CODE: return new ReceiveFrame_PING(inbound, header);
 
-		case HTTP2_GOAWAY_Frame.CODE:
-			return new HTTP2_GOAWAY_Frame();
+		case HTTP2_GOAWAY_Frame.CODE: return new ReceiveFrame_GOAWAY(inbound, header);
 
-		case HTTP2_WINDOW_UPDATE_Frame.CODE:
-			return new HTTP2_WINDOW_UPDATE_Frame();
+		case HTTP2_WINDOW_UPDATE_Frame.CODE: return new ReceiveFrame_WINDOW_UPDATE(inbound, header);
 
-		case HTTP2_CONTINUATION_Frame.CODE:
-			return new HTTP2_CONTINUATION_Frame();
+		case HTTP2_CONTINUATION_Frame.CODE: return new ReceiveFrame_CONTINUATION(inbound, header);
 
-			// cannot match frame type, so stop here
-		default:
-			return null;
-
+		// cannot match frame type, so stop here
+		default: throw new IOException("Failed to find FRAME type for code : "+header.type);
 		}
 	}
 

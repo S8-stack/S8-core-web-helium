@@ -3,12 +3,13 @@ package com.s8.core.web.helium.http2.v2.streams;
 import java.util.Iterator;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.headers.HTTP2_Header;
 import com.s8.core.web.helium.http2.v2.Http2Connection;
+import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.message.HTTP2_Message;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 public class HTTP2_Stream {
 	
@@ -161,7 +162,7 @@ public class HTTP2_Stream {
 		 */
 
 		boolean isContinuation = false;
-		Iterator<HTTP2_Header> i = message.iterator();
+		Iterator<Http2Header> i = message.headers.iterator();
 		
 		/** push all headers to HPACK data */
 		while(i.hasNext()) {
@@ -170,7 +171,7 @@ public class HTTP2_Stream {
 			/* bundle as much as possible */
 			boolean isBundling = true;
 			while(isBundling && (isSending = i.hasNext())) {
-				HTTP2_Header header = i.next();
+				Http2Header header = i.next();
 				if(header!=null) {
 					if(isVerbose) {
 						System.out.println("[HTTP2_Stream] pushing header to data: "+header);
@@ -181,7 +182,7 @@ public class HTTP2_Stream {
 			}
 			
 			if(!isContinuation) { // first headers frame
-				HTTP2_HEADERS_Frame frame = new HTTP2_HEADERS_Frame();
+				SendFrame_HEADERS frame = new SendFrame_HEADERS();
 				frame.streamIdentifier = identifier;
 				frame.setPadding(4);
 				frame.headersFragment = data;
@@ -190,7 +191,7 @@ public class HTTP2_Stream {
 				isContinuation = true;
 			}
 			else { // next headers frame
-				HTTP2_CONTINUATION_Frame frame = new HTTP2_CONTINUATION_Frame();
+				SendFrame_CONTINUATION frame = new SendFrame_CONTINUATION();
 				frame.streamIdentifier = identifier;
 				frame.headersFragment = data;
 				frame.isEndOfHeaders = !isSending;
@@ -205,7 +206,7 @@ public class HTTP2_Stream {
 		
 		
 		
-		HTTP2_Settings settings = endpoint.getSettings();
+		Http2SettingsV2 settings = endpoint.getSettings();
 		LinkedBytes fragment = message.getDataFragmentHead();
 		
 		/*
@@ -222,7 +223,7 @@ public class HTTP2_Stream {
 		fragment = fragment.recut(settings.maxFrameSize - 256);
 		
 		while(fragment!=null) {
-			HTTP2_DATA_Frame frame = new HTTP2_DATA_Frame();
+			SendFrame_DATA frame = new SendFrame_DATA();
 			frame.streamIdentifier = identifier;
 			frame.fragment = fragment;
 			frame.isEndOfStream = !(fragment.next!=null);

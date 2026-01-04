@@ -1,10 +1,11 @@
 package com.s8.core.web.helium.http2.v2.in;
 
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.Http2Connection;
-import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
+import java.nio.ByteBuffer;
+
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
 
 /**
  * <h1>SETTINGS</h1>
@@ -57,189 +58,140 @@ import com.s8.core.web.helium.http2.v1.settings.HTTP2_Settings;
  * @author pc
  *
  */
-public class ReceiveFrame_SETTINGS extends HTTP2_Frame {
-
-	public final static byte CODE = 0x04;
-
-	public final static int PARAMETER_LENGTH = 6;
+public class ReceiveFrame_SETTINGS extends ReceiveFramePayload {
 
 	private boolean isAcknoledging;
 
-	public int payloadLength;
-
-	public HTTP2_Settings.Entry[] entries ;
+	public Http2SettingsV2.Entry[] entries;
 	
-	public ReceiveFrame_SETTINGS() {
-		super();
-	}
 	
-	public ReceiveFrame_SETTINGS(HTTP2_Settings.Entry[] entries) {
-		super();
-		this.entries = entries;
-		this.isAcknoledging = false;
-	}
 
-	@Override
-	public HTTP2_Error setHeader(HTTP2_FrameHeader header) {
+	private boolean isHeaderConsumed = false;
 
-		/*
-		 * SETTINGS frames always apply to a connection, never a single stream. The stream 
-		 * identifier for a SETTINGS frame MUST be zero (0x0). If an endpoint receives a SETTINGS 
-		 * frame whose stream identifier field is anything other than 0x0, the endpoint MUST 
-		 * respond with a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
-		 */
-		if(header.streamIdentifier!=0x00) {
-			return HTTP2_Error.PROTOCOL_ERROR;
-		}
+	private boolean isPayloadReceived = false;
 
-		/* SETTINGS parameters are acknowledged by the receiving peer. To
-		 enable this, the SETTINGS frame defines the following flag:
-		 ACK (0x1): When set, bit 0 indicates that this frame acknowledges
-		 receipt and application of the peer’s SETTINGS frame.
-		 */
-		byte flags = header.flags;
-		isAcknoledging = (flags & 0x01)==0x01;
-
-
-		payloadLength = header.length;
-		if(isAcknoledging) {
-			/*
-			 * When this bit is set, the payload of the SETTINGS frame MUST be empty.
-			 * Receipt of a SETTINGS frame with the ACK flag set and a length
-			 * field value other than 0 MUST be treated as a connection error
-			 * (Section 5.4.1) of type FRAME_SIZE_ERROR. For more information,
-			 * see Section 6.5.3 ("Settings Synchronization").
-			 */
-			if(payloadLength!=0) {
-				return HTTP2_Error.FRAME_SIZE_ERROR;
-			}
-		}
-		else {
-			/*
-			 * A SETTINGS frame with a length other than a multiple of 6 octets MUST be treated 
-			 * as a connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
-			 */
-			if(payloadLength%PARAMETER_LENGTH!=0) {
-				return HTTP2_Error.FRAME_SIZE_ERROR;
-			}
-		}	
-
-		/*
-		 * The SETTINGS frame affects connection state. A badly formed or
-		 * incomplete SETTINGS frame MUST be treated as a connection error
-		 * (Section 5.4.1) of type PROTOCOL_ERROR.
-		 */
-		// TODO : Don't know yet how to implement "badly formed" detection...
-
-		return HTTP2_Error.NO_ERROR; // not exceptions raised
-	}
-
-
-	@Override
-	public HTTP2_FrameType getType() {
-		return HTTP2_FrameType.SETTINGS;
+	
+	public ReceiveFrame_SETTINGS(Http2Inbound inbound, HTTP2_FrameHeader header) {
+		super(inbound, header);
 	}
 	
+	
 	@Override
-	public int getStreamIdentifier() {
-		// SETTINGS frames always apply to a connection, never a single stream
-		return 0x0;
-	}
-
-	@Override
-	public HTTP2_Error parsePayload(BytesBlock payload) {
-		if(!isAcknoledging) {
-			/*
-			 * Most values in SETTINGS benefit from or require an understanding of when
-			 * the peer has received and applied the changed parameter values. In order to
-			 * provide such synchronization timepoints, the recipient of a SETTINGS frame in
-			 * which the ACK flag is not set MUST apply the updated parameters as soon as
-			 * possible upon receipt. The values in the SETTINGS frame MUST be processed in
-			 * the order they appear, with no other frame processing between values.
-			 * Unsupported parameters MUST be ignored. Once all values have been processed,
-			 * the recipient MUST immediately emit a SETTINGS frame with the ACK flag set.
-			 * Upon receiving a SETTINGS frame with the ACK flag set, the sender of the
-			 * altered parameters can rely on the setting having been applied.
-			 * 
-			 * If the sender of a SETTINGS frame does not receive an acknowledgement within
-			 * a reasonable amount of time, it MAY issue a connection error (Section 5.4.1)
-			 * of type SETTINGS_TIMEOUT.
-			 * 
-			 */
+	public int read(ByteBuffer buffer) {
+		
+		if(!isHeaderConsumed) {
 			
-			int nbSettings = payloadLength/PARAMETER_LENGTH;
-			entries = new HTTP2_Settings.Entry[nbSettings];
-			int offset=0;
-			for(int index=0; index<nbSettings; index++) {
-				HTTP2_Settings.Entry entry = new HTTP2_Settings.Entry();
-				entry.parse(payload, offset);
-				entries[index] = entry;
-				offset+=PARAMETER_LENGTH;
+			/*
+			 * SETTINGS frames always apply to a connection, never a single stream. The stream 
+			 * identifier for a SETTINGS frame MUST be zero (0x0). If an endpoint receives a SETTINGS 
+			 * frame whose stream identifier field is anything other than 0x0, the endpoint MUST 
+			 * respond with a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
+			 */
+			if(streamIdentifier!=0x00) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 			}
-		}
-		return HTTP2_Error.NO_ERROR;
-	}
 
-	@Override
-	public boolean isEndOfStream() {
-		return false;
-	}
+			/* SETTINGS parameters are acknowledged by the receiving peer. To
+			 enable this, the SETTINGS frame defines the following flag:
+			 ACK (0x1): When set, bit 0 indicates that this frame acknowledges
+			 receipt and application of the peer’s SETTINGS frame.
+			 */
+			isAcknoledging = (flags & 0x01)==0x01;
 
-	@Override
-	public HTTP2_FrameHeader getHeader() {
-		
-		payloadLength = 0;
-		if(entries!=null) {
-			payloadLength += entries.length*PARAMETER_LENGTH;			
-		}
 
-		/* SETTINGS parameters are acknowledged by the receiving peer. To
-		 enable this, the SETTINGS frame defines the following flag:
-		 ACK (0x1): When set, bit 0 indicates that this frame acknowledges
-		 receipt and application of the peer’s SETTINGS frame.
-		 */
-		byte flags = 0x00;
-		if(isAcknoledging) {
-			flags |= 0x01;	
-		}
-		
-		return new HTTP2_FrameHeader(payloadLength, CODE, flags, 0x00);
-	}
-
-	@Override
-	public byte[] composePayload() {
-		if(entries!=null) {
-			int nbSettings = entries.length;
-			BytesBlock payload = new BytesBlock(nbSettings*PARAMETER_LENGTH);
-			int offset=0;
-			for(int index=0; index<nbSettings; index++) {
-				entries[index].compose(payload, offset);
-				offset+=PARAMETER_LENGTH;
+			if(isAcknoledging) {
+				/*
+				 * When this bit is set, the payload of the SETTINGS frame MUST be empty.
+				 * Receipt of a SETTINGS frame with the ACK flag set and a length
+				 * field value other than 0 MUST be treated as a connection error
+				 * (Section 5.4.1) of type FRAME_SIZE_ERROR. For more information,
+				 * see Section 6.5.3 ("Settings Synchronization").
+				 */
+				if(payloadLength!=0) {
+					return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+				}
 			}
-			return payload.getBytes();
-		}
-		else {
-			return new byte[0];
-		}
-	}
+			else {
+				/*
+				 * A SETTINGS frame with a length other than a multiple of 6 octets MUST be treated 
+				 * as a connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
+				 */
+				if(payloadLength % HTTP2_SETTINGS_Frame.PARAMETER_LENGTH != 0) {
+					return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+				}
+			}	
 
-	@Override
-	public HTTP2_Error onReceived(Http2Connection endpoint) {
-		HTTP2_Error error;
-		if(!isAcknoledging) {
-			HTTP2_Settings settings = endpoint.getSettings();
-			for(HTTP2_Settings.Entry setting : entries) {
-				error = settings.set(setting, endpoint.HTTP2_isVerbose());
-				if(error!=HTTP2_Error.NO_ERROR) {
-					return error;
+			/*
+			 * The SETTINGS frame affects connection state. A badly formed or
+			 * incomplete SETTINGS frame MUST be treated as a connection error
+			 * (Section 5.4.1) of type PROTOCOL_ERROR.
+			 */
+			// TODO : Don't know yet how to implement "badly formed" detection...
+			
+			isHeaderConsumed = true;
+		}
+		
+		if(!isPayloadReceived) {
+			
+			if(payloadLength > buffer.remaining()) {
+				return STOP_AND_GET_MORE_NETWORK_BYTES;
+			}
+
+			byte[] bytes = new byte[payloadLength];
+			buffer.get(bytes);
+			
+			if(!isAcknoledging) {
+				/*
+				 * Most values in SETTINGS benefit from or require an understanding of when
+				 * the peer has received and applied the changed parameter values. In order to
+				 * provide such synchronization timepoints, the recipient of a SETTINGS frame in
+				 * which the ACK flag is not set MUST apply the updated parameters as soon as
+				 * possible upon receipt. The values in the SETTINGS frame MUST be processed in
+				 * the order they appear, with no other frame processing between values.
+				 * Unsupported parameters MUST be ignored. Once all values have been processed,
+				 * the recipient MUST immediately emit a SETTINGS frame with the ACK flag set.
+				 * Upon receiving a SETTINGS frame with the ACK flag set, the sender of the
+				 * altered parameters can rely on the setting having been applied.
+				 * 
+				 * If the sender of a SETTINGS frame does not receive an acknowledgement within
+				 * a reasonable amount of time, it MAY issue a connection error (Section 5.4.1)
+				 * of type SETTINGS_TIMEOUT.
+				 * 
+				 */
+				
+				int nbSettings = payloadLength / HTTP2_SETTINGS_Frame.PARAMETER_LENGTH;
+				entries = new Http2SettingsV2.Entry[nbSettings];
+				int offset=0;
+				for(int index=0; index<nbSettings; index++) {
+					Http2SettingsV2.Entry entry = new Http2SettingsV2.Entry();
+					entry.parse(bytes, offset);
+					entries[index] = entry;
+					offset += HTTP2_SETTINGS_Frame.PARAMETER_LENGTH;
 				}
 			}
 			
-			// acknowledge
-			ReceiveFrame_SETTINGS acknowledgingFrame = new ReceiveFrame_SETTINGS();
-			acknowledgingFrame.isAcknoledging = true;
-			endpoint.send(acknowledgingFrame);
+			int error;
+			if(!isAcknoledging) {
+				boolean isVerbose = inbound.isVerbose();
+				Http2SettingsV2 settings = inbound.connection.getSettings();
+				for(Http2SettingsV2.Entry setting : entries) {
+					error = settings.set(setting, isVerbose);
+					if(error != HTTP2_Error.NO_ERROR) {
+						return error;
+					}
+				}
+				
+				// acknowledge
+				HTTP2_SETTINGS_Frame acknowledgingFrame = new HTTP2_SETTINGS_Frame();
+				acknowledgingFrame.isAcknoledging = true;
+				inbound.connection.send(acknowledgingFrame);
+			}
+			
+			isPayloadReceived = true;
 		}
-		return HTTP2_Error.NO_ERROR;
+		
+		return MOVE_NEXT;
 	}
+	
+	
 }

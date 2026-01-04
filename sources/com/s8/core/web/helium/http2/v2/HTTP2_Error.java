@@ -112,6 +112,10 @@ public class HTTP2_Error {
 	
 
 	public static String read(int code) {
+		
+		/* trim tp byte */
+		code &= 0xff;
+		
 		switch(code) {
 
 		case NO_ERROR : return "NO_ERROR";

@@ -12,7 +12,7 @@ import java.util.Map;
 public class Http2HeaderMapping {
 
 
-	private Map<String, Http2HeaderField> map;
+	private final Map<String, Http2HeaderField> map;
 
 	/**
 	 * 
@@ -22,11 +22,7 @@ public class Http2HeaderMapping {
 		super();
 		
 		HashMap<String, Http2HeaderField> mutableMap = new HashMap<String, Http2HeaderField>();
-		for(Http2HeaderField field : Http2HeaderPresets.FIELDS) {
-			for(String name : field.names) {
-				mutableMap.put(name, field);	
-			}
-		}
+		for(Http2HeaderField field : Http2HeaderPresets.FIELDS) { mutableMap.put(field.name, field); }
 		map = Map.copyOf(mutableMap);
 	}
 
@@ -39,15 +35,12 @@ public class Http2HeaderMapping {
 	 * @return
 	 */
 	public Http2HeaderField get(String name) {
-		Http2HeaderField type = map.get(name);
-		if(type!=null) {
-			return type;
+		Http2HeaderField field = map.get(name);
+		if(field!=null) {
+			return field;
 		}
 		else {
-			return new Http2HeaderField(
-					0xf0,
-					new String[] { name, name.toLowerCase() }, 
-					false,
+			return new Http2HeaderField(0xf0, name, false,
 					HTTP2_HeaderTarget.GENERAL, 
 					HTTP2_HeaderRefresh.ALWAYS_RENEWED);
 		}

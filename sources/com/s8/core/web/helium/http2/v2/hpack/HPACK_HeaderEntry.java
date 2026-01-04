@@ -1,19 +1,19 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
+import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 public abstract class HPACK_HeaderEntry {
 
 	public abstract int getIndex();
 
-	public abstract HTTP2_Header getHeader();
+	public abstract Http2Header getHeader();
 
 	/**
 	 * code for easy mapping of header entry
 	 * @return
 	 */
 	public int getCode() {
-		return getHeader().getPrototype().code;
+		return getHeader().getField().code;
 	}
 	
 	/**

@@ -1,8 +1,6 @@
-package com.s8.core.web.helium.http2.v1.settings;
+package com.s8.core.web.helium.http2.v2;
 
-import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.v1.frames.HTTP2_SETTINGS_Frame;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
 
 /**
  * 
@@ -14,7 +12,7 @@ import com.s8.core.web.helium.http2.v1.frames.HTTP2_SETTINGS_Frame;
  * @author pc
  *
  */
-public class HTTP2_Settings {
+public class Http2SettingsV2 {
 
 	public static class Entry {
 		
@@ -48,14 +46,14 @@ public class HTTP2_Settings {
 			this.value = value;
 		}
 		
-		public void parse(BytesBlock bytes, int offset) {
-			code = bytes.getUInt15(offset);
-			value = bytes.getUInt31(offset+2);
+		public void parse(byte[] bytes, int offset) {
+			code = H2ByteUtilities.getUInt15(bytes, offset);
+			value = H2ByteUtilities.getUInt31(bytes, offset+2);
 		}
 		
-		public void compose(BytesBlock bytes, int offset) {
-			bytes.setUInt15(offset, code);
-			bytes.setUInt31(offset+2, value);
+		public void compose(byte[] bytes, int offset) {
+			H2ByteUtilities.setUInt15(code, bytes, offset);
+			H2ByteUtilities.setUInt31(value, bytes, offset+2);
 		}
 		
 	}
@@ -154,11 +152,11 @@ public class HTTP2_Settings {
 	
 	
 	
-	public HTTP2_Error set(Entry entry, boolean isVerbose) {
+	public int set(Entry entry, boolean isVerbose) {
 		return set(entry.code, entry.value, isVerbose);
 	}
 
-	public HTTP2_Error set(short code, int value, boolean isVerbose) {
+	public int set(short code, int value, boolean isVerbose) {
 
 		switch(code) {
 
@@ -250,7 +248,7 @@ public class HTTP2_Settings {
 		 * INITIAL_WINDOW_SIZE is now set to 65535
 		 * MAX_CONCURRENT_STREAMS is now set to 100
 		 */
-		HTTP2_Settings.Entry[] entries = new HTTP2_Settings.Entry[] {
+		Http2SettingsV2.Entry[] entries = new Http2SettingsV2.Entry[] {
 				new Entry(0x4, initialWindowSize),
 				new Entry(0x3, maxConcurrentStreams)
 		};

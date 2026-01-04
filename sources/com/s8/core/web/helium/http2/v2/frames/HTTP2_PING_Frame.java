@@ -35,7 +35,7 @@ public class HTTP2_PING_Frame extends HTTP2_Frame {
 	/**
 	 * When set, flag indicates that this PING frame is a PING response
 	 */
-	private boolean isAcknoledging;
+	public boolean isAcknoledging;
 
 	public byte[] data;
 

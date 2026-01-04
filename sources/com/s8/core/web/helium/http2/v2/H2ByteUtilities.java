@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.http2.v2;
 
+import java.nio.ByteBuffer;
+
 public class H2ByteUtilities {
 	
 
@@ -27,6 +29,19 @@ public class H2ByteUtilities {
 		bytes[offset+2] = (byte) (0xff & (value >> 8));
 		bytes[offset+3] = (byte) (0xff & value); // low byte
 	}
+	
+
+	public static void putUInt31(int value, ByteBuffer buffer) {
+		byte[] bytes = new byte[4];
+		
+		bytes[0] = (byte) (0x7f & (value >> 24)); // high byte
+		bytes[1] = (byte) (0xff & (value >> 16));
+		bytes[2] = (byte) (0xff & (value >> 8));
+		bytes[3] = (byte) (0xff & value); // low byte
+		
+		buffer.put(bytes);
+	}
+	
 
 
 	public static int getUInt24(byte[] bytes, int offset) {
@@ -62,6 +77,10 @@ public class H2ByteUtilities {
 
 	public static void setUInt8(int value, byte[] bytes, int index) {
 		bytes[index] = (byte) (value & 0xff);
+	}
+	
+	public static void putUInt8(int value, ByteBuffer buffer) {
+		buffer.put((byte) (value & 0xff));
 	}
 
 
