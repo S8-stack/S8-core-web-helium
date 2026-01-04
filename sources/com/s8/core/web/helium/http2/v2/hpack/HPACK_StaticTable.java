@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
+import java.util.List;
+
 import com.s8.core.web.helium.http2.v2.message.Http2Header;
 
 /**
@@ -14,9 +16,15 @@ public class HPACK_StaticTable {
 	
 
 	
-	public final static int OFFSET = 62;
+
 	
-	private final Http2Header[] entries;
+	public static final int OFFSET = 62;
+	
+	
+	/**
+	 * Immutable list
+	 */
+	private final List<Http2Header> entries;
 	
 	
 	/**
@@ -27,17 +35,18 @@ public class HPACK_StaticTable {
 		super();
 		
 		// build headers
-		entries = buildEntries();
+		/* build an immutable list */
+		entries = List.of(buildEntries());
 	}
 	
 	
 	/**
-	 * 
-	 * @param index
+	 * Being immutable 
+	 * @param index index MUST be withing the [1, 61] range (inclusive)
 	 * @return
 	 */
 	public Http2Header get(int index) {
-		return entries[index];
+		return entries.get(index - 1);
 	}
 	
 	
