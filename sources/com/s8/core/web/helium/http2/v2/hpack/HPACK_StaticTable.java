@@ -2,7 +2,7 @@ package com.s8.core.web.helium.http2.v2.hpack;
 
 import java.util.List;
 
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 
 /**
  * 
@@ -24,7 +24,7 @@ public class HPACK_StaticTable {
 	/**
 	 * Immutable list
 	 */
-	private final List<Http2Header> entries;
+	private final List<Http2RequestHeader> entries;
 	
 	
 	/**
@@ -45,23 +45,23 @@ public class HPACK_StaticTable {
 	 * @param index index MUST be withing the [1, 61] range (inclusive)
 	 * @return
 	 */
-	public Http2Header get(int index) {
+	public Http2RequestHeader get(int index) {
 		return entries.get(index - 1);
 	}
 	
 	
 	
-	private static Http2Header header(String name) { return new Http2Header(name, null); }
+	private static Http2RequestHeader header(String name) { return new Http2RequestHeader(name, null); }
 	
-	private static Http2Header header(String name, String value) { return new Http2Header(name, value); }
+	private static Http2RequestHeader header(String name, String value) { return new Http2RequestHeader(name, value); }
 	
 	
 	/**
 	 * Static table for HPACK header, as defined in RFC 7541, Appendix A. Static Table Definition
 	 */
-	private static Http2Header[] buildEntries() {
+	private static Http2RequestHeader[] buildEntries() {
 		
-		return new Http2Header[] {
+		return new Http2RequestHeader[] {
 				/* 01 */ header(":authority"), 
 				/* 02 */ header(":method", "GET"),
 				/* 03 */ header(":method", "POST"),

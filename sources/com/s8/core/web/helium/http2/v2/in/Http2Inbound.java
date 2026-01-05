@@ -9,6 +9,8 @@ import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 public class Http2Inbound implements SslInboundHandler {
 
 	final Http2Connection connection;
@@ -81,26 +83,29 @@ public class Http2Inbound implements SslInboundHandler {
 				
 				int result = reactFunc.read(buffer);
 				
-				if((result & ReceiveFunction.THROW_ERROR) != 0) {
+				switch(result & 0xff) {
+				
+				case THROW_ERROR : {
 					connection.close();
 					if(isVerbose) {
 						System.out.println("[HTTP2 Inbound] Failed due to : "+HTTP2_Error.read(result >> 8));	
 					}
-				}
+				} break;
 				
-				if((result & ReceiveFunction.MOVE_NEXT) != 0) {
+				case MOVE_NEXT : {
 					reactFunc = reactFunc.getNextFunction();
-				}
+				} break;
 				
-				if((result & ReceiveFunction.STOP) != 0){
+				case STOP : {
 					isRunning = false;
-				}
+				} break;
 				
-				if((result & ReceiveFunction.STOP_AND_GET_MORE_NETWORK_BYTES) != 0){
+				case STOP_AND_GET_MORE_NETWORK_BYTES : {
 					isRunning = false;
 					// TODO sslInbound.receive();
-				}
+				} break;
 				
+				}
 			}
 		}
 		catch(Throwable throwable) {

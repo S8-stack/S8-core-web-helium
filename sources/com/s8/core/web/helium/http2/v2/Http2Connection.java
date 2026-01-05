@@ -4,11 +4,13 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.v2.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.messages.Http2Request;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamMapping;
 import com.s8.core.web.helium.ssl.SslConnection;
@@ -30,9 +32,9 @@ public class Http2Connection implements SslConnectionHandler {
 
 	private HPACK_Context hpackContext;
 
-	private final Http2Inbound inbound;
+	public final Http2Inbound inbound;
 
-	private final Http2Outbound outbound;
+	public final Http2Outbound outbound;
 
 
 	/**
@@ -206,7 +208,7 @@ public class Http2Connection implements SslConnectionHandler {
 	 * 
 	 * @param frame
 	 */
-	public void onMessageReceived(HTTP2_Message message) {
+	public void onMessageReceived(Http2Request message) {
 		controller.onMessageReceived(message);
 	}
 
@@ -234,10 +236,6 @@ public class Http2Connection implements SslConnectionHandler {
 		sslConnection.resume();
 	}
 
-
-	public void send(HTTP2_Frame frame) {
-		outbound.push(frame);
-	}
 
 
 	public HPACK_Context HPACK_getContext() {

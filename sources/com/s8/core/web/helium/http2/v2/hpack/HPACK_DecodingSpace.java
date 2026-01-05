@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 
 /**
  * <p>
@@ -35,11 +35,11 @@ public class HPACK_DecodingSpace {
 		
 	}
 
-	public void addHeader(Http2Header header) {
+	public void addHeader(Http2RequestHeader header) {
 		dynamicTable.add(header);
 	}
 
-	public Http2Header getHeader(int index) {
+	public Http2RequestHeader getHeader(int index) {
 		if(index < HPACK_StaticTable.OFFSET) {
 			return HPACK_StaticTable.TABLE.get(index);
 		}

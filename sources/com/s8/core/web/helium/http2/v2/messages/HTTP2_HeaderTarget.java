@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.message;
+package com.s8.core.web.helium.http2.v2.messages;
 
 
 /**

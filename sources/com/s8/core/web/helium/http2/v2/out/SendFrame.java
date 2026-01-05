@@ -2,6 +2,8 @@ package com.s8.core.web.helium.http2.v2.out;
 
 import java.nio.ByteBuffer;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 
@@ -55,7 +57,7 @@ import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
  * @author pc
  * 
  */
-abstract class SendFrame extends SendFunction {
+public abstract class SendFrame extends SendFunction {
 
 
 

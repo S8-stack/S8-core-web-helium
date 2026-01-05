@@ -2,6 +2,8 @@ package com.s8.core.web.helium.http2.v2.out;
 
 import java.nio.ByteBuffer;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_CONTINUATION_Frame;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 
@@ -26,6 +28,9 @@ import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
  */
 public class SendFrame_CONTINUATION extends SendFrame {
 
+	
+	
+	public final HPACK_Data headersFragment;
 
 
 	/**
@@ -36,18 +41,19 @@ public class SendFrame_CONTINUATION extends SendFrame {
 	 * frame or a frame on a different stream as a connection error (Section 5.4.1) 
 	 * of type PROTOCOL_ERROR.
 	 */
-	public boolean isEndOfHeaders;
+	public final boolean isEndOfHeaders;
 
 
-	public HPACK_Data headersFragment;
 
 
 	private boolean isPayloadSent = false;
 
 
 
-	public SendFrame_CONTINUATION(Http2Outbound outbound, int streamIdentifier) {
+	public SendFrame_CONTINUATION(Http2Outbound outbound, int streamIdentifier, HPACK_Data headersFragment, boolean isEndOfHeaders) {
 		super(outbound, streamIdentifier);
+		this.headersFragment = headersFragment;
+		this.isEndOfHeaders = isEndOfHeaders;
 	}
 
 	@Override

@@ -1,5 +1,8 @@
 package com.s8.core.web.helium.http2.v2.out;
 
+
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -17,7 +20,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 public class Http2Outbound implements SslOutboundHandler {
 
 	final Http2Connection connection;
-	
+
 	final SslOutbound sslOutbound;
 
 	/** direct cache of the othe side of the connection (managed by connection) */
@@ -40,7 +43,7 @@ public class Http2Outbound implements SslOutboundHandler {
 		 */
 		queue = new ConcurrentLinkedQueue<>();
 	}
-	
+
 
 	public void initialize() {
 
@@ -49,14 +52,14 @@ public class Http2Outbound implements SslOutboundHandler {
 		}
 	}
 
-	
 
-	
+
+
 	public boolean isVerbose() {
 		return isVerbose;
 	}
-	
-	
+
+
 	@Override
 	public void onReinitializing() {
 		initialize();
@@ -66,39 +69,44 @@ public class Http2Outbound implements SslOutboundHandler {
 	public void onSending(ByteBuffer buffer) {
 		try {
 			// fresh new start!!
-			
-			 boolean isRunning = true;
-			 
-			 /* initialize if required, or keep previously run function which has not been exhausted */
-			 if(reactFunc == null) { reactFunc = queue.poll(); }
-			
+
+			boolean isRunning = true;
+
+			/* initialize if required, or keep previously run function which has not been exhausted */
+			if(reactFunc == null) { reactFunc = queue.poll(); }
+
 			// boolean DEBUG_bundled = true;
 			while (isRunning && reactFunc != null && buffer.hasRemaining() /* && DEBUG_bundled */) {
-				
+
 				/* react func */
 				int result = reactFunc.write(buffer);
-				 
-				if((result & SendFunction.MOVE_NEXT) != 0) { 
+
+				switch(result & 0xff) {
+
+				case MOVE_NEXT : {
 					reactFunc = queue.poll();
 					isRunning = true;
-				}
-				
-				if((result & SendFunction.STOP) != 0) { isRunning = false; }
-				
-				if((result & SendFunction.STOP_AND_GET_MORE_BUFFER_SPACE) != 0) { 
+				} break;
+
+				case STOP : { isRunning = false; } break;
+
+				case STOP_AND_GET_MORE_BUFFER_SPACE : { 
 					isRunning = false;
 					connection.resumeSending();
-				}
-				
-				if((result & SendFunction.THROW_ERROR) != 0) { 
+				} break;
+
+				case THROW_ERROR : {
 					if (isVerbose) {
 						String message = HTTP2_Error.read(result >> 8);
 						System.out.println("[HTTP2_Outbound] failed on HTTP2 error: " + message);
 					}
 					isRunning = false;
 					connection.close();
+				} break;
+
 				}
-				
+
+
 				// DEBUG_bundled = false;
 			}
 			if (isVerbose) {
@@ -112,12 +120,12 @@ public class Http2Outbound implements SslOutboundHandler {
 			connection.close();
 		}
 	}
-	
-	
-	
-	
 
-	
+
+
+
+
+
 	/**
 	 * 
 	 * @param frame

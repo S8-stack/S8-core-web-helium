@@ -1,8 +1,11 @@
 package com.s8.core.web.helium.http2.v2.out;
 
+
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_HEADERS_Frame;
 
@@ -141,8 +144,9 @@ public class SendFrame_HEADERS extends SendFrame {
 	/**
 	 * Constructor for <code>Http2Outbound</code>
 	 */
-	public SendFrame_HEADERS(Http2Outbound outbound, int streamIdentifier) {
+	public SendFrame_HEADERS(Http2Outbound outbound, int streamIdentifier, HPACK_Data headersFragment) {
 		super(outbound, streamIdentifier);
+		this.headersFragment = headersFragment;
 	}
 
 
@@ -229,6 +233,10 @@ public class SendFrame_HEADERS extends SendFrame {
 			}
 
 			buffer.put(headersFragment.getBytes(), 0, headersFragment.getIndex());
+			
+			if(isPadded) {
+				buffer.put(new byte[paddingLength]);
+			}
 			
 			isPayloadSent = true;
 		}

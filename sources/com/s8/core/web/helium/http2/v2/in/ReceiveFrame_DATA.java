@@ -6,9 +6,13 @@ import java.nio.ByteBuffer;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamState;
+
+
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 /**
  * <h1>6.1. DATA</h1>
@@ -185,7 +189,8 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 			}
 
-			stream.pushData(fragment);
+			int result = stream.pushData(fragment);
+			if((result & 0xff) == THROW_ERROR) { return result; }
 
 			if(isEndOfStream) {
 				stream.remoteClose();

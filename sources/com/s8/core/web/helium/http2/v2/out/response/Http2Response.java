@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.message;
+package com.s8.core.web.helium.http2.v2.out.response;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -7,18 +7,18 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 /**
  * 
  * @author pc
  *
  */
-public class HTTP2_Message {
+public class Http2Response {
 	
 	
-	public final List<Http2Header> headers = new ArrayList<Http2Header>();
+	public final List<Http2ResponseHeader> headers = new ArrayList<Http2ResponseHeader>();
 
 	
 	private HTTP2_Method method = null;
@@ -44,12 +44,12 @@ public class HTTP2_Message {
 	/**
 	 * Inner mechanism field
 	 */
-	protected HTTP2_Stream stream;
+	public HTTP2_Stream stream;
 
 	/**
 	 * Inner mechanism field
 	 */
-	protected HPACK_Context context; 
+	public HPACK_Context context; 
 
 
 
@@ -64,16 +64,12 @@ public class HTTP2_Message {
 	 * @param context
 	 * @param streamIdentifier
 	 */
-	public HTTP2_Message(HPACK_Context context, HTTP2_Stream stream) {
+	public Http2Response(HPACK_Context context, HTTP2_Stream stream) {
 		super();
 		this.context = context;
 		this.stream = stream;
 	}
 
-
-	public HTTP2_Message respond() {
-		return new HTTP2_Message(context, stream);
-	}
 
 
 
@@ -81,7 +77,7 @@ public class HTTP2_Message {
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2Header header) {
+	public void setHeader(Http2RequestHeader header) {
 		
 		if(header.field == Http2HeaderPresets.Method) { this.method = HTTP2_Method.get(header.value); }
 		if(header.field == Http2HeaderPresets.ContentLength) { this.contentLength = Long.parseLong(header.value); } 
@@ -151,7 +147,7 @@ public class HTTP2_Message {
 	}
 
 	
-	public void onHeaders(Consumer<Http2Header> consumer) {
+	public void onHeaders(Consumer<Http2RequestHeader> consumer) {
 		headers.forEach(consumer);
 	}
 

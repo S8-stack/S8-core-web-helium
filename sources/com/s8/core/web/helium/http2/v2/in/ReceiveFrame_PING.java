@@ -6,6 +6,9 @@ import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_PING_Frame;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
+
 /**
  * <p>
  * The PING frame (type=0x6) is a mechanism for measuring a minimal

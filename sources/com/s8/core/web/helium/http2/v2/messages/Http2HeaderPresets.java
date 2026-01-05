@@ -1,7 +1,7 @@
-package com.s8.core.web.helium.http2.v2.message;
+package com.s8.core.web.helium.http2.v2.messages;
 
-import static com.s8.core.web.helium.http2.v2.message.HTTP2_HeaderRefresh.*;
-import static com.s8.core.web.helium.http2.v2.message.HTTP2_HeaderTarget.*;
+import static com.s8.core.web.helium.http2.v2.messages.HTTP2_HeaderRefresh.*;
+import static com.s8.core.web.helium.http2.v2.messages.HTTP2_HeaderTarget.*;
 
 
 public class Http2HeaderPresets {

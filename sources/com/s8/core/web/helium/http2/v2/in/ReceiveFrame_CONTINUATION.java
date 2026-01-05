@@ -9,6 +9,9 @@ import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamState;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
+
 /**
  * <h1>CONTINUATION</h1>
  * <p>

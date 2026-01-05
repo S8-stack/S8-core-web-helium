@@ -1,15 +1,23 @@
 package com.s8.core.web.helium.http2.v2.streams;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.OK;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
+
 import java.util.Iterator;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.headers.HTTP2_Header;
 import com.s8.core.web.helium.http2.v2.Http2Connection;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
-import com.s8.core.web.helium.http2.v2.message.HTTP2_Message;
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.messages.Http2Request;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
+import com.s8.core.web.helium.http2.v2.out.SendFrame_CONTINUATION;
+import com.s8.core.web.helium.http2.v2.out.SendFrame_DATA;
+import com.s8.core.web.helium.http2.v2.out.SendFrame_HEADERS;
+import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
+import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
 
 public class HTTP2_Stream {
 	
@@ -17,8 +25,10 @@ public class HTTP2_Stream {
 
 	private HTTP2_StreamState state;
 
-	public Http2Connection endpoint;
+	public final Http2Connection endpoint;
 
+	public final Http2Outbound outbound;
+	
 	public HTTP2_Stream previous;
 
 	public HTTP2_Stream next;
@@ -26,7 +36,7 @@ public class HTTP2_Stream {
 	/**
 	 * message in the process of being received
 	 */
-	private HTTP2_Message receivedMessage;
+	private Http2Request receivedMessage;
 
 
 	private int awaitedDataLength;
@@ -46,6 +56,8 @@ public class HTTP2_Stream {
 	public HTTP2_Stream(Http2Connection endpoint, int identifier, boolean isVerbose) {
 		super();
 		this.endpoint = endpoint;
+		this.outbound = endpoint.outbound;
+		
 		this.identifier = identifier;
 		this.isVerbose = isVerbose;
 
@@ -70,14 +82,14 @@ public class HTTP2_Stream {
 
 	
 	
-	public HTTP2_Error pushHeaders(HPACK_Data data, boolean isEndOfHeaders) {
+	public int pushHeaders(HPACK_Data data, boolean isEndOfHeaders) {
 
 		if(!isWaitingForHeaders) {
-			return HTTP2_Error.PROTOCOL_ERROR;
+			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
 		}
 
 		if(receivedMessage==null) {
-			receivedMessage = new HTTP2_Message(endpoint.HPACK_getContext(), this);
+			receivedMessage = new Http2Request(endpoint.HPACK_getContext(), this);
 		}
 
 		// decode and push headers
@@ -89,8 +101,8 @@ public class HTTP2_Stream {
 			}
 			*/
 
-			if(header.getPrototype() == ContentLength.PROTOTYPE) {
-				awaitedDataLength = ((ContentLength) header).value;
+			if("content-length".equals(header.name)) {
+				awaitedDataLength = Integer.parseInt(header.value);
 			}
 
 			receivedMessage.setHeader(header);	
@@ -105,12 +117,13 @@ public class HTTP2_Stream {
 				isWaitingForHeaders = false;
 			}
 		}
-		return HTTP2_Error.NO_ERROR;
+		return OK;
 	}
 
-	public HTTP2_Error pushData(LinkedBytes fragment) {
+	
+	public int pushData(LinkedBytes fragment) {
 		if(receivedMessage==null || isWaitingForHeaders) {
-			return HTTP2_Error.PROTOCOL_ERROR;
+			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
 		}
 		receivedMessage.appendDataFragment(fragment);
 		awaitedDataLength-=fragment.length;
@@ -119,7 +132,7 @@ public class HTTP2_Stream {
 		if(awaitedDataLength==0) {
 			notifyMessage();
 		}
-		return HTTP2_Error.NO_ERROR;
+		return OK;
 	}
 
 
@@ -149,7 +162,7 @@ public class HTTP2_Stream {
 	public final static int OUTFLOW_DATA_BUFFER_SIZE = 16384;
 
 
-	public void sendMessage(HTTP2_Message message) {
+	public void sendMessage(Http2Response response) {
 
 
 		/* <headers> */
@@ -162,7 +175,7 @@ public class HTTP2_Stream {
 		 */
 
 		boolean isContinuation = false;
-		Iterator<Http2Header> i = message.headers.iterator();
+		Iterator<Http2ResponseHeader> i = response.headers.iterator();
 		
 		/** push all headers to HPACK data */
 		while(i.hasNext()) {
@@ -171,7 +184,7 @@ public class HTTP2_Stream {
 			/* bundle as much as possible */
 			boolean isBundling = true;
 			while(isBundling && (isSending = i.hasNext())) {
-				Http2Header header = i.next();
+				Http2ResponseHeader header = i.next();
 				if(header!=null) {
 					if(isVerbose) {
 						System.out.println("[HTTP2_Stream] pushing header to data: "+header);
@@ -182,20 +195,13 @@ public class HTTP2_Stream {
 			}
 			
 			if(!isContinuation) { // first headers frame
-				SendFrame_HEADERS frame = new SendFrame_HEADERS();
-				frame.streamIdentifier = identifier;
-				frame.setPadding(4);
-				frame.headersFragment = data;
-				frame.isEndOfHeaders = !isSending;
-				endpoint.send(frame);
+				int padding = 4;
+				boolean isEndOfHeaders = !isSending;
+				sendFrame_HEADERS(data, padding, isEndOfHeaders);
 				isContinuation = true;
 			}
 			else { // next headers frame
-				SendFrame_CONTINUATION frame = new SendFrame_CONTINUATION();
-				frame.streamIdentifier = identifier;
-				frame.headersFragment = data;
-				frame.isEndOfHeaders = !isSending;
-				endpoint.send(frame);
+				sendFrame_CONTINUATION(data, !isSending);
 			}
 		}
 
@@ -207,7 +213,7 @@ public class HTTP2_Stream {
 		
 		
 		Http2SettingsV2 settings = endpoint.getSettings();
-		LinkedBytes fragment = message.getDataFragmentHead();
+		LinkedBytes fragment = response.getDataFragmentHead();
 		
 		/*
 		long totalPayloadSize = fragment.getBytecount();
@@ -223,11 +229,10 @@ public class HTTP2_Stream {
 		fragment = fragment.recut(settings.maxFrameSize - 256);
 		
 		while(fragment!=null) {
-			SendFrame_DATA frame = new SendFrame_DATA();
-			frame.streamIdentifier = identifier;
-			frame.fragment = fragment;
-			frame.isEndOfStream = !(fragment.next!=null);
-			endpoint.send(frame);
+			
+			boolean isEndOfStream = !(fragment.next!=null);
+			sendFrame_DATA(fragment, isEndOfStream);
+			
 			fragment = fragment.next;
 		}
 		/* </payload> */
@@ -237,5 +242,25 @@ public class HTTP2_Stream {
 	public void setPriority(boolean isExclusive, int streamDependency, int weight) {
 		// TODO implement priority queue in HTTP2_Outbound and use priority information
 	}
+	
+	
+	
+	public void sendFrame_HEADERS(HPACK_Data data, int padding, boolean isEndOfHeaders) {
+		SendFrame_HEADERS task = new SendFrame_HEADERS(outbound, identifier, data);
+		task.setPadding(4);
+		task.isEndOfHeaders = isEndOfHeaders;
+		outbound.push(task);
+	}
+	
+	
+	public void sendFrame_CONTINUATION(HPACK_Data data, boolean isEndOfHeaders) {
+		SendFrame_CONTINUATION task = new SendFrame_CONTINUATION(outbound, identifier, data, isEndOfHeaders);
+		outbound.push(task);
+	}
+	
 
+	public void sendFrame_DATA(LinkedBytes fragment, boolean isEndOfStream) {
+		outbound.push(new SendFrame_DATA(outbound, identifier, fragment, isEndOfStream));
+	}
+	
 }

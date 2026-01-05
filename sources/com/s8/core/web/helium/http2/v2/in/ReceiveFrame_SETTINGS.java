@@ -7,6 +7,9 @@ import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
+
 /**
  * <h1>SETTINGS</h1>
  * <p>

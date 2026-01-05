@@ -3,6 +3,8 @@ package com.s8.core.web.helium.http2.v2.out;
 
 import java.nio.ByteBuffer;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_DATA_Frame;
@@ -105,19 +107,16 @@ public class SendFrame_DATA extends SendFrame {
 	
 	private int position = 0;
 
-	public SendFrame_DATA(Http2Outbound outbound, int streamIdentifier, LinkedBytes fragment) {
+	public SendFrame_DATA(Http2Outbound outbound, int streamIdentifier, LinkedBytes fragment, boolean isEndOfStream) {
 		super(outbound, streamIdentifier);
 		this.fragment = fragment;
+		this.isEndOfStream = isEndOfStream;
 	}
 	
 	
 	public void setPadding(int paddingLength) {
 		this.paddingLength = paddingLength;
 		this.isPadded = true;
-	}
-	
-	public void setEndOfStream(boolean state) {
-		this.isEndOfStream = state;
 	}
 	
 

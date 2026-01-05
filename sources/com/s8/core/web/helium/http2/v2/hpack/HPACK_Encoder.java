@@ -1,8 +1,8 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
-import com.s8.core.web.helium.http2.v2.message.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.messages.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 
 public class HPACK_Encoder extends HPACK_EncodingSpace {
 	
@@ -20,8 +20,8 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 		this.isHuffmanEncoding = isHuffmanEncoding;
 	}
 
-	public void encode(HPACK_Data data, Http2Header... headers) {
-		for(Http2Header header : headers) {
+	public void encode(HPACK_Data data, Http2RequestHeader... headers) {
+		for(Http2RequestHeader header : headers) {
 			encode(data, header);
 		}
 	}
@@ -31,7 +31,7 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 	 * @param header
 	 * @return is writing successful
 	 */
-	public boolean encode(HPACK_Data data, Http2Header header) {
+	public boolean encode(HPACK_Data data, Http2RequestHeader header) {
 
 		if(isVerbose) {
 			System.out.println("[HPACK] EncodingTable: start to encode "+header+" ...");
@@ -71,7 +71,7 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 	}
 
 
-	private boolean forkLiteralEncoding(Http2Header header, HPACK_Data data) {
+	private boolean forkLiteralEncoding(Http2RequestHeader header, HPACK_Data data) {
 
 		switch(header.getField().behavior) {
 		case STATIC_OVER_CONNECTION:
@@ -105,7 +105,7 @@ public class HPACK_Encoder extends HPACK_EncodingSpace {
 	 * @param header
 	 * @param data
 	 */
-	private void encodeLiteralHeader(byte b, int prefixLength, Http2Header header, HPACK_Data data) {
+	private void encodeLiteralHeader(byte b, int prefixLength, Http2RequestHeader header, HPACK_Data data) {
 
 	
 		int index = findName(header);

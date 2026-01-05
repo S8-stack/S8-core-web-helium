@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 
 /**
  * <p>
@@ -43,9 +43,9 @@ public abstract class HPACK_DynamicTable {
 		
 		private int position;
 
-		private Http2Header header;
+		private Http2RequestHeader header;
 
-		public Entry(Http2Header header) {
+		public Entry(Http2RequestHeader header) {
 			super();
 			this.header = header;
 			this.size = header.getSize();
@@ -62,7 +62,7 @@ public abstract class HPACK_DynamicTable {
 		}
 		
 		@Override
-		public Http2Header getHeader() {
+		public Http2RequestHeader getHeader() {
 			return header;
 		}
 	}
@@ -139,7 +139,7 @@ public abstract class HPACK_DynamicTable {
 	}
 
 
-	public Http2Header get(int index) {
+	public Http2RequestHeader get(int index) {
 		if(!isEmpty) {
 			int i = (insert-index)%capacity;
 			return entries[i].header;
@@ -149,7 +149,7 @@ public abstract class HPACK_DynamicTable {
 		}
 	}
 
-	public void add(Http2Header header) {
+	public void add(Http2RequestHeader header) {
 
 		Entry entry = new Entry(header);
 		size+=entry.size;

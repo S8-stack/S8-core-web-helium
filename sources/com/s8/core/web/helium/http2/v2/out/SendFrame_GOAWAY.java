@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.http2.v2.out;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v1.frames.HTTP2_GOAWAY_Frame;

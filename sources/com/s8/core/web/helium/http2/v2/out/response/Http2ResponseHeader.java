@@ -1,19 +1,16 @@
-package com.s8.core.web.helium.http2.v2.message;
-
-import java.util.Locale;
+package com.s8.core.web.helium.http2.v2.out.response;
 
 /**
  * 
  * @author pc
  *
  */
-public class Http2Header {
-	
-	public final static Http2HeaderMapping MAPPING = new Http2HeaderMapping();
+public class Http2ResponseHeader {
 
-	private final String name;
 	
-	private final String value;
+	public final Htt name;
+	
+	public final String value;
 	
 	
 	
@@ -22,9 +19,9 @@ public class Http2Header {
 	 * @param name
 	 * @param value
 	 */
-	public Http2Header(String name, String value) {
+	public Http2ResponseHeader(String name, String value) {
 		super();
-		this.name = name.toLowerCase(Locale.ROOT);
+		this.name = name;
 		this.value = value;
 	}
 	
@@ -55,13 +52,6 @@ public class Http2Header {
 	}
 
 	
-	/**
-	 * 
-	 * @return
-	 */
-	public Http2HeaderField getField() {
-		return MAPPING.get(name);
-	}
 	
 	
 	/**
@@ -103,8 +93,8 @@ public class Http2Header {
 	 * @param value
 	 * @return
 	 */
-	public Http2Header createFromTemplate(String value) {
-		return new Http2Header(name, value);
+	public Http2ResponseHeader createFromTemplate(String value) {
+		return new Http2ResponseHeader(name, value);
 	}
 	
 	

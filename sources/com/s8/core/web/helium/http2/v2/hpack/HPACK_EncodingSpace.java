@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v2.message.Http2Header;
+import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 
 /**
  * <p>
@@ -105,7 +105,7 @@ public class HPACK_EncodingSpace {
 	}
 
 	
-	public void addHeader(Http2Header header) {
+	public void addHeader(Http2RequestHeader header) {
 		dynamicTable.add(header);
 	}
 
@@ -116,7 +116,7 @@ public class HPACK_EncodingSpace {
 	 * @param index
 	 * @return
 	 */
-	public Http2Header getHeader(int index) {
+	public Http2RequestHeader getHeader(int index) {
 		if(index < HPACK_StaticTable.OFFSET) {
 			return HPACK_StaticTable.TABLE.get(index);
 		}
@@ -142,12 +142,12 @@ public class HPACK_EncodingSpace {
 	}
 	
 	
-	public int findMatching(Http2Header header) {
+	public int findMatching(Http2RequestHeader header) {
 		Bucket bucket = buckets[header.getCode()];
 		return bucket.getMatchingIndex(header.getValue());
 	}
 	
-	public int findName(Http2Header header) {
+	public int findName(Http2RequestHeader header) {
 		Bucket bucket = buckets[header.getCode()];
 		return bucket.getFirstIndex();
 	}
