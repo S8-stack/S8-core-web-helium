@@ -1,7 +1,9 @@
 package com.s8.core.web.helium.http2.v2.messages;
 
-import static com.s8.core.web.helium.http2.v2.messages.HTTP2_HeaderRefresh.*;
-import static com.s8.core.web.helium.http2.v2.messages.HTTP2_HeaderTarget.*;
+import static com.s8.core.web.helium.http2.v2.messages.Http2HeaderIndexing.*;
+import static com.s8.core.web.helium.http2.v2.messages.HttpHeaderTarget.*;
+
+import com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderField;
 
 
 public class Http2HeaderPresets {
@@ -27,8 +29,8 @@ public class Http2HeaderPresets {
 	 * ACCEPT(0x12, false, REQUEST, STATIC_OVER_CONNECTION, ),
 	 */
 	public final static Http2HeaderField Accept = new Http2HeaderField(0x12, "Accept", false,
-			HTTP2_HeaderTarget.REQUEST,
-			HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.REQUEST,
+			Http2HeaderIndexing.NAME);
 
 
 
@@ -50,8 +52,8 @@ public class Http2HeaderPresets {
 	 */
 	//ACCEPT_CHARSET(0x10, false, , , "accept-charset", "Accept-Charset"),
 	public final static Http2HeaderField AcceptCharset = new Http2HeaderField(0x10, "Accept-Charset", false, 
-			HTTP2_HeaderTarget.REQUEST, 
-			HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.REQUEST, 
+			Http2HeaderIndexing.NOT);
 
 
 	/**
@@ -81,151 +83,151 @@ public class Http2HeaderPresets {
 
 	 */
 	public final static Http2HeaderField ACCEPT_ENCODING = new Http2HeaderField(0x11, "Accept-Encoding", false, 
-			HTTP2_HeaderTarget.REQUEST, HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NOT);
 
 
 	public final static Http2HeaderField AcceptLanguage = new Http2HeaderField(0x13, "Accept-Language", false, 
-			HTTP2_HeaderTarget.REQUEST, HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NOT);
 
 
 	public final static Http2HeaderField AcceptRanges = new Http2HeaderField(0x14, "Accept-Ranges", false, 
-			HTTP2_HeaderTarget.RESPONSE, HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField AccessControlAllowHeaders = new Http2HeaderField(0x15, "Access-Control-Allow-Headers", false, 
-			HTTP2_HeaderTarget.RESPONSE, HTTP2_HeaderRefresh.FEW_STATES);
+			HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
 
 
 
 	public final static Http2HeaderField AccessControlAllowMethod = new Http2HeaderField(0x15, "Access-Control-Allow-Method", false, 
-			HTTP2_HeaderTarget.RESPONSE, HTTP2_HeaderRefresh.FEW_STATES);
+			HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField AccessControlAllowOrigin = new Http2HeaderField(0x15, "access-control-allow-origin", false, 
-			HTTP2_HeaderTarget.RESPONSE, HTTP2_HeaderRefresh.FEW_STATES);
+			HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField AccessControlRequestHeaders = new Http2HeaderField(0x15, "access-control-request-headers", false, 
-			HTTP2_HeaderTarget.REQUEST, HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NAME);
 
 
 	/**
 	 * 
 	 */
 	public final static Http2HeaderField AccessControlRequestMethod = new Http2HeaderField(0x15, "access-control-request-method", false, 
-			HTTP2_HeaderTarget.REQUEST, HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NAME);
 
 
 	/**
 	 * 
 	 */
 	public final static Http2HeaderField Age = new Http2HeaderField(0x16, "Age", false,
-			HTTP2_HeaderTarget.RESPONSE, HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NOT);
 
 	/**
 	 * 
 	 */
 	public final static Http2HeaderField Allow = new Http2HeaderField(0x17, "Allow", false,
-			HTTP2_HeaderTarget.ENTITY, HTTP2_HeaderRefresh.FEW_STATES);
+			HttpHeaderTarget.ENTITY, Http2HeaderIndexing.NOT);
 
 	/**
 	 * 
 	 */
 	public final static Http2HeaderField Authority = new Http2HeaderField(0x18, ":authority", true,
-			HTTP2_HeaderTarget.ENTITY, HTTP2_HeaderRefresh.FEW_STATES);
+			HttpHeaderTarget.ENTITY, Http2HeaderIndexing.FULL);
 
 
 
 	public final static Http2HeaderField Authorization = new Http2HeaderField(0x19, "authorization", false,
-			HTTP2_HeaderTarget.REQUEST, HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.REQUEST, Http2HeaderIndexing.FULL);
 
 
 	/**
 	 * 
 	 */
 	public final static Http2HeaderField CacheControl = new Http2HeaderField(0x20, "Cache-control", false,
-			HTTP2_HeaderTarget.GENERAL, HTTP2_HeaderRefresh.FEW_STATES);
+			HttpHeaderTarget.GENERAL, Http2HeaderIndexing.FULL);
 
 
 
 	public final static Http2HeaderField Connection = new Http2HeaderField(0x21, "Connection", false,
-			HTTP2_HeaderTarget.GENERAL, HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.GENERAL, Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField ContentDisposition = new Http2HeaderField(0x22, "content-disposition", false,
-			HTTP2_HeaderTarget.RESPONSE, 
-			HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.RESPONSE, 
+			Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField ContentEncoding = new Http2HeaderField(0x23, "content-encoding", false,
-			HTTP2_HeaderTarget.RESPONSE, 
-			HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.RESPONSE, 
+			Http2HeaderIndexing.FULL);
 
 
 	public final static Http2HeaderField ContentLanguage = new Http2HeaderField(0x24, "content-language", false,
-			HTTP2_HeaderTarget.ENTITY, 
-			HTTP2_HeaderRefresh.STATIC_OVER_CONNECTION);
+			HttpHeaderTarget.ENTITY, 
+			Http2HeaderIndexing.FULL);
 
 
 	/**
 	 * 
 	 */
 	public final static Http2HeaderField ContentLength = new Http2HeaderField(0x25, "content-length", false,
-			HTTP2_HeaderTarget.ENTITY, 
-			HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.ENTITY, 
+			Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField ContentLocation = new Http2HeaderField(0x26, "content-location", false,
-			HTTP2_HeaderTarget.ENTITY, 
-			HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.ENTITY, 
+			Http2HeaderIndexing.FULL);
 
 
 
 	public final static Http2HeaderField ContentRange = new Http2HeaderField(0x27, "content-range", false,
-			RESPONSE, ALWAYS_RENEWED);
+			RESPONSE, NOT);
 
 
 	public final static Http2HeaderField ContentType = new Http2HeaderField(0x28, "content-type", false,
-			ENTITY, FEW_STATES);
+			ENTITY, FULL);
 
 
-	public final static Http2HeaderField Cookie = new Http2HeaderField(0x29, "cookie", false, REQUEST, ALWAYS_RENEWED);
+	public final static Http2HeaderField Cookie = new Http2HeaderField(0x29, "cookie", false, REQUEST, NEVER);
 
 
 	public final static Http2HeaderField Date = new Http2HeaderField(0x30, "date", false,
-			GENERAL, ALWAYS_RENEWED);
+			GENERAL, NAME);
 
 
 
-	public final static Http2HeaderField ETag = new Http2HeaderField(0x31, "ETag", false, RESPONSE, ALWAYS_RENEWED);
+	public final static Http2HeaderField ETag = new Http2HeaderField(0x31, "ETag", false, RESPONSE, NOT);
 
 
 
-	public final static Http2HeaderField Expect = new Http2HeaderField(0x32, "expect", false, REQUEST, ALWAYS_RENEWED);
+	public final static Http2HeaderField Expect = new Http2HeaderField(0x32, "expect", false, REQUEST, NOT);
 
-	public final static Http2HeaderField Expires = new Http2HeaderField(0x33, "expires", false, RESPONSE, ALWAYS_RENEWED);
+	public final static Http2HeaderField Expires = new Http2HeaderField(0x33, "expires", false, RESPONSE, NOT);
 
 
 	public final static Http2HeaderField From = new Http2HeaderField(0x34, "from", false,
-			REQUEST, STATIC_OVER_CONNECTION);
+			REQUEST, NAME);
 
 
 	public final static Http2HeaderField Host = new Http2HeaderField(0x35, "host", false,
-			REQUEST, STATIC_OVER_CONNECTION);
+			REQUEST, NAME);
 
 
 	public final static Http2HeaderField IfMatch = new Http2HeaderField(0x36, "if-match", false,
-			REQUEST, ALWAYS_RENEWED);
+			REQUEST, NOT);
 
 
 	public final static Http2HeaderField IfModifiedSince = new Http2HeaderField(0x37, "if-modified-since", false,
-			REQUEST, ALWAYS_RENEWED);
+			REQUEST, NOT);
 
 
 	public final static Http2HeaderField IfNoneMatch = new Http2HeaderField(0x38, "if-none-match", 
 			false,
 			REQUEST, 
-			ALWAYS_RENEWED);
+			NOT);
 
 
 	public final static Http2HeaderField IfRange = new Http2HeaderField(
@@ -233,14 +235,14 @@ public class Http2HeaderPresets {
 			"if-range", 
 			false,
 			REQUEST, 
-			ALWAYS_RENEWED);
+			NOT);
 
 	public final static Http2HeaderField IfUnmodifiedSince = new Http2HeaderField(
 			0x40,
 			"if-unmodified-since", 
 			false,
 			REQUEST, 
-			ALWAYS_RENEWED);
+			NOT);
 
 
 	public final static Http2HeaderField LastModified = new Http2HeaderField(
@@ -248,21 +250,21 @@ public class Http2HeaderPresets {
 			"last-modified", 
 			false,
 			REQUEST, 
-			ALWAYS_RENEWED);
+			NOT);
 
 	public final static Http2HeaderField Link = new Http2HeaderField(
 			0x42,
 			"link", 
 			false,
 			RESPONSE, 
-			STATIC_OVER_CONNECTION);
+			NOT);
 
 	public final static Http2HeaderField Location = new Http2HeaderField(
 			0x43,
 			"location", 
 			false,
 			RESPONSE, 
-			STATIC_OVER_CONNECTION);
+			NOT);
 
 
 	public final static Http2HeaderField MaxForwards = new Http2HeaderField(
@@ -270,47 +272,42 @@ public class Http2HeaderPresets {
 			"max-forwads", 
 			false,
 			RESPONSE, 
-			ALWAYS_RENEWED);
+			NAME);
 
 
-	public final static Http2HeaderField Method = new Http2HeaderField(
-			0x45,
-			":method", 
-			true,
-			REQUEST, 
-			FEW_STATES);
+	public final static Http2HeaderField Method = new Http2HeaderField(0x45, ":method", true, REQUEST, FULL);
 
 
 	public final static Http2HeaderField Origin = new Http2HeaderField(0x15, "Origin", false, 
-			HTTP2_HeaderTarget.REQUEST, 
-			HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+			HttpHeaderTarget.REQUEST, 
+			Http2HeaderIndexing.NAME);
 
 
 	public final static Http2HeaderField Path = new Http2HeaderField(0x46, ":path", true,
 			REQUEST, 
-			ALWAYS_RENEWED);
+			FULL);
 
 
-	public final static Http2HeaderField Pragma = new Http2HeaderField(0xa1, "Pragma", false, GENERAL, ALWAYS_RENEWED);
+	public final static Http2HeaderField Pragma = new Http2HeaderField(0xa1, "Pragma", false, GENERAL, NOT);
 
 
-	public final static Http2HeaderField ProxyAuthenticate = new Http2HeaderField(0x47, "proxy-authenticate", false, RESPONSE, FEW_STATES);
+	public final static Http2HeaderField ProxyAuthenticate = new Http2HeaderField(0x47, "proxy-authenticate", false, RESPONSE, NOT);
 
-	public final static Http2HeaderField ProxyAuthorization = new Http2HeaderField(0x48, "proxy-authorization", false, RESPONSE, FEW_STATES);
+	public final static Http2HeaderField ProxyAuthorization = new Http2HeaderField(0x48, "proxy-authorization", false, RESPONSE, NOT);
 
 
 	public final static Http2HeaderField Range = new Http2HeaderField(
 			0x50,
 			"range", 
 			false,
-			RESPONSE, ALWAYS_RENEWED);
+			RESPONSE, NAME);
 
 
 	public final static Http2HeaderField Referer = new Http2HeaderField(
 			0x51,
 			"referer", 
 			false,
-			REQUEST, ALWAYS_RENEWED);
+			REQUEST, NOT);
 
 
 	public final static Http2HeaderField Refresh = new Http2HeaderField(
@@ -318,14 +315,14 @@ public class Http2HeaderPresets {
 			"refresh", 
 			false,
 			REQUEST, 
-			ALWAYS_RENEWED);
+			NOT);
 
 	public final static Http2HeaderField RetryAfter = new Http2HeaderField(
 			0x53,
 			"retry-after", 
 			false,
 			RESPONSE, 
-			ALWAYS_RENEWED);
+			NOT);
 
 
 	public final static Http2HeaderField Scheme = new Http2HeaderField(
@@ -333,7 +330,7 @@ public class Http2HeaderPresets {
 			":scheme", 
 			true,
 			GENERAL, 
-			FEW_STATES);
+			FULL);
 
 
 	public final static Http2HeaderField Server = new Http2HeaderField(
@@ -341,7 +338,7 @@ public class Http2HeaderPresets {
 			"server", 
 			false,
 			RESPONSE, 
-			FEW_STATES);
+			NAME);
 
 
 	public final static Http2HeaderField SetCookie = new Http2HeaderField(
@@ -349,14 +346,14 @@ public class Http2HeaderPresets {
 			"set-cookie", 
 			false,
 			RESPONSE, 
-			ALWAYS_RENEWED);
+			NEVER);
 
 	public final static Http2HeaderField Status = new Http2HeaderField(
 			0x60,
 			":status", 
 			true,
 			RESPONSE, 
-			FEW_STATES);
+			FULL);
 
 
 	public final static Http2HeaderField StrictTransportSecurity = new Http2HeaderField(
@@ -364,33 +361,33 @@ public class Http2HeaderPresets {
 			"strict-transport-security", 
 			false,
 			RESPONSE, 
-			ALWAYS_RENEWED);
+			NOT);
 
 
-	public final static Http2HeaderField Unmapped = new Http2HeaderField(0xf0, "X-Unmapped", false, GENERAL, ALWAYS_RENEWED);
+	public final static Http2HeaderField Unmapped = new Http2HeaderField(0xf0, "X-Unmapped", false, GENERAL, NOT);
 
 
-	public final static Http2HeaderField UpgradeInsecureRequest = new Http2HeaderField(0xa0, "Upgrade-Insecure-Requests", false, REQUEST, FEW_STATES);
+	public final static Http2HeaderField UpgradeInsecureRequest = new Http2HeaderField(0xa0, "Upgrade-Insecure-Requests", false, REQUEST, NOT);
 
 
 	public final static Http2HeaderField UserAgent = new Http2HeaderField(0x63, "user-agent", false,
-			REQUEST, STATIC_OVER_CONNECTION);
+			REQUEST, FULL);
 
 
 	public final static Http2HeaderField Vary = new Http2HeaderField(0x64, "Vary", false,
-			RESPONSE, ALWAYS_RENEWED);
+			RESPONSE, NOT);
 
 
 	public final static Http2HeaderField Via = new Http2HeaderField(0x65, "via", true,
-			GENERAL, ALWAYS_RENEWED);
+			GENERAL, NOT);
 
 
 	public final static Http2HeaderField WWW_Authenticate = new Http2HeaderField(0x66, "www-authenticate",  false,
-			RESPONSE, FEW_STATES);
+			RESPONSE, NOT);
 
 
 	public final static Http2HeaderField XSpecial = new Http2HeaderField(0x80, "x-special", false,
-			HTTP2_HeaderTarget.ENTITY, ALWAYS_RENEWED);
+			HttpHeaderTarget.ENTITY, NOT);
 	
 	
 	

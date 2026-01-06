@@ -1,6 +1,9 @@
-package com.s8.core.web.helium.http2.v2.messages;
+package com.s8.core.web.helium.http2.v2.out.headers;
 
 import java.util.Locale;
+
+import com.s8.core.web.helium.http2.v2.messages.Http2HeaderIndexing;
+import com.s8.core.web.helium.http2.v2.messages.HttpHeaderTarget;
 
 /**
  * 
@@ -19,12 +22,12 @@ public class Http2HeaderField {
 
 	public final boolean isPseudo;
 
-	public final HTTP2_HeaderTarget target;
+	public final HttpHeaderTarget target;
 
-	public final HTTP2_HeaderRefresh behavior;
+	public final Http2HeaderIndexing behavior;
 
 
-	public Http2HeaderField(int code, String name, boolean isPseudo, HTTP2_HeaderTarget target, HTTP2_HeaderRefresh behavior) {
+	public Http2HeaderField(int code, String name, boolean isPseudo, HttpHeaderTarget target, Http2HeaderIndexing behavior) {
 		super();
 		this.code = code;
 		this.name = name.toLowerCase(Locale.ROOT);

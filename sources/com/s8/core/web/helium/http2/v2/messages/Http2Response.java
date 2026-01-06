@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.out.response;
+package com.s8.core.web.helium.http2.v2.messages;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -8,7 +8,7 @@ import java.util.function.Consumer;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
+import com.s8.core.web.helium.http2.v2.out.headers.Http2ResponseHeader;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 /**
  * 

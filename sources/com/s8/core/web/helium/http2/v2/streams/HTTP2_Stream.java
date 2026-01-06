@@ -12,12 +12,12 @@ import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.messages.Http2Request;
 import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
+import com.s8.core.web.helium.http2.v2.messages.Http2Response;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.out.SendFrame_CONTINUATION;
 import com.s8.core.web.helium.http2.v2.out.SendFrame_DATA;
 import com.s8.core.web.helium.http2.v2.out.SendFrame_HEADERS;
-import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
-import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
+import com.s8.core.web.helium.http2.v2.out.headers.Http2ResponseHeader;
 
 public class HTTP2_Stream {
 	

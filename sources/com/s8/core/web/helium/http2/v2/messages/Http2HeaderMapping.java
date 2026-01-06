@@ -4,6 +4,8 @@ package com.s8.core.web.helium.http2.v2.messages;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderField;
+
 /**
  * 
  * @author pc
@@ -41,8 +43,8 @@ public class Http2HeaderMapping {
 		}
 		else {
 			return new Http2HeaderField(0xf0, name, false,
-					HTTP2_HeaderTarget.GENERAL, 
-					HTTP2_HeaderRefresh.ALWAYS_RENEWED);
+					HttpHeaderTarget.GENERAL, 
+					Http2HeaderIndexing.NOT_INDEXED);
 		}
 	}
 

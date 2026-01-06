@@ -1,7 +1,5 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
-import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
-
 /**
  * <p>
  * SETTINGS_HEADER_TABLE_SIZE (0x1): Allows the sender to inform the remote
@@ -9,7 +7,29 @@ import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
  * header blocks, in octets. The encoder can select any size equal to or less
  * than this value by using signaling specific to the header compression format
  * inside a header block (see [COMPRESSION]). The initial value is 4,096 octets.
+ * </p>
  * <p>
+ *  Indices strictly greater than the sum of the lengths of both tables
+   MUST be treated as a decoding error.
+
+   For a static table size of s and a dynamic table size of k, the
+   following diagram shows the entire valid index address space.
+   </p>
+ * <pre>
+ *
+
+           <----------  Index Address Space ---------->
+           <-- Static  Table -->  <-- Dynamic Table -->
+           +---+-----------+---+  +---+-----------+---+
+           | 1 |    ...    | s |  |s+1|    ...    |s+k|
+           +---+-----------+---+  +---+-----------+---+
+                                  ^                   |
+                                  |                   V
+                           Insertion Point      Dropping Point
+
+                       Figure 1: Index Address Space
+ * 
+ * </pre>
  * 
  * @author pc
  *
@@ -37,35 +57,38 @@ public abstract class HPACK_DynamicTable {
 	 * </p>
 	 * 
 	 */
-	private class Entry extends HPACK_HeaderEntry {
+	public static class Entry {
 
-		private int size;
+		public final int position;
 		
-		private int position;
+		public final Object object;
 
-		private Http2RequestHeader header;
-
-		public Entry(Http2RequestHeader header) {
+		public final int size;
+		
+		public boolean hasBeenDropped = false;
+		
+		
+		public Entry(int position, Object header, int size) {
 			super();
-			this.header = header;
-			this.size = header.getSize();
-		}
-
-		@Override
-		public int getIndex() {
-			int index = insert-position;
-			if(index<0) {
-				// take in account the circular buffer effect
-				index+=capacity;
-			}
-			return index+HPACK_StaticTable.OFFSET;
-		}
-		
-		@Override
-		public Http2RequestHeader getHeader() {
-			return header;
+			this.position = position;
+			this.object = header;
+			this.size = size;
 		}
 	}
+	
+	
+	
+	/*
+	public int getIndex(Entry entry) {
+		int index = insert - entry.position;
+		if(index<0) {
+			// take in account the circular buffer effect
+			index+=capacity;
+		}
+		return index+HPACK_StaticTable.OFFSET;
+	}
+	*/
+	
 
 
 	/**
@@ -137,23 +160,61 @@ public abstract class HPACK_DynamicTable {
 		isEmpty = true;
 
 	}
+	
+	
+	
+	public int getIndexForPosition(int position) {
+		return (insert - position) % capacity;
+	}
 
 
-	public Http2RequestHeader get(int index) {
+	public Object getByIndex(int index) {
 		if(!isEmpty) {
-			int i = (insert-index)%capacity;
-			return entries[i].header;
+			int i = (insert - index) % capacity;
+			return entries[i].object;
 		}
 		else {
 			return null;
 		}
 	}
 
-	public void add(Http2RequestHeader header) {
+	
+	public Object getByPosition(int position) {
+		if(!isEmpty) {
+			Entry entry = entries[position];
+			return entry != null ? entry.object : null;
+		}
+		else {
+			return null;
+		}
+	}
 
-		Entry entry = new Entry(header);
-		size+=entry.size;
-		length+=1;
+	/**
+	 * Structure is the following:
+	 *
+	 * entries[0] = null;
+	 * ...
+	 * entries[drop] = oldest element;
+	 * entries[drop+1] = second oldest element;
+	 * ...
+	 * entries[insert-1] = second newest element;
+	 * entries[insert] = newest element;
+	 * entries[insert+1] = null;
+	 * ...
+	 * entries[capacity-1] = null;
+	 *
+	 * 
+	 * 
+	 * 
+	 * 
+	 * @param object
+	 * @param objectSize
+	 */
+	public void add(Object object, int objectSize) {
+
+		
+		size += objectSize;
+		length += 1;
 		
 		
 		if(!isEmpty) {
@@ -161,22 +222,25 @@ public abstract class HPACK_DynamicTable {
 			Entry droppedEntry;
 			while(size>maximumSize) {
 				droppedEntry = entries[drop];
-				size-=droppedEntry.size;
+				size -= droppedEntry.size;
+				droppedEntry.hasBeenDropped = true;
 				onEntryDropped(droppedEntry);
-				length-=1;
-				drop = (drop+1)%capacity;
+				length -= 1;
+				drop = (drop + 1) % capacity;
 			}
 			
 			// eventually add new header
-			insert = (insert+1)%capacity;
+			insert = (insert + 1) % capacity;
+			Entry entry = new Entry(insert, object, objectSize);
 			entries[insert] = entry;
-			entry.position = insert;
+			//entry.position = insert;
 			onEntryInserted(entry);
 			
 		}
 		else { // isEmpty
 			insert = 0;
 			drop = 0;
+			Entry entry = new Entry(insert, object, objectSize);
 			entries[insert] = entry;
 			onEntryInserted(entry);
 			isEmpty = false;
@@ -201,8 +265,10 @@ public abstract class HPACK_DynamicTable {
 				i = (insert-k)%capacity;
 				ri = (resizedInsert-k)%resizedCapacity;
 				entry = entries[i];
+				
+				Entry rEntry = new Entry(ri, entry.object, entry.size);
 				resizedEntries[ri] = entry;
-				onEntryInserted(entry);
+				onEntryInserted(rEntry);
 			}
 			
 			// swap
@@ -218,8 +284,8 @@ public abstract class HPACK_DynamicTable {
 	
 	public abstract void onClearEntries();
 	
-	public abstract void onEntryInserted(HPACK_HeaderEntry entry);
+	public abstract void onEntryInserted(Entry entry);
 
-	public abstract void onEntryDropped(HPACK_HeaderEntry entry);
+	public abstract void onEntryDropped(Entry entry);
 
 }

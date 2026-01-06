@@ -7,7 +7,7 @@ package com.s8.core.web.helium.http2.v2.messages;
  * @author pierreconvert
  *
  */
-public enum HTTP2_HeaderTarget {
+public enum HttpHeaderTarget {
 
 	
 	/**
