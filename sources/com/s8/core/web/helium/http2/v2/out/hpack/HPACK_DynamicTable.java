@@ -234,7 +234,7 @@ public class HPACK_DynamicTable {
 				entry = entries[i];
 				
 				Entry rEntry = new Entry(ri, false, entry.header);
-				resizedEntries[ri] = entry;
+				resizedEntries[ri] = rEntry;
 				table.onEntryInserted(rEntry);
 			}
 			

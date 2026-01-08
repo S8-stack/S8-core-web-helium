@@ -1,19 +1,23 @@
 package com.s8.core.web.helium.http2.v2.in;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
+
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v1.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2Connection;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
+import com.s8.core.web.helium.http2.v2.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
-import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
-
 public class Http2Inbound implements SslInboundHandler {
 
-	final Http2Connection connection;
+	public final Http2Connection connection;
 	
 	final SslInbound sslInbound;
 	

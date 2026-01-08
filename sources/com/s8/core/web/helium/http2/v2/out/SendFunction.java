@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-abstract class SendFunction {
+public abstract class SendFunction {
 	
 
 

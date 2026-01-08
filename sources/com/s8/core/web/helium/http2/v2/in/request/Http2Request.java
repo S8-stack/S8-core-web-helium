@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.request;
+package com.s8.core.web.helium.http2.v2.in.request;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -8,8 +8,6 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
-import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
@@ -90,14 +88,43 @@ public class Http2Request {
 	}
 
 
-	public Http2RequestHeader concataneMatchingHeaders(String name) {
+	public String concataneMatchingHeaderValues(String name) {
 		if(name != null) {
 			byte[] nameBytes = name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1);
 			int n = headers.size();
 			Http2RequestHeader header;
+
+			StringBuilder builder = null;
 			for(int i = 0; i<n; i++) {
-				if((header = headers.get(i)).matchName(nameBytes)) { return header.value; }
+				if((header = headers.get(i)).matchName(nameBytes)) {
+					if(builder != null) {
+						builder.append(',');
+					}
+					else {
+						builder = new StringBuilder();
+					}
+					builder.append(header.value);
+				}
 			}
+			return builder != null ? builder.toString() : null;
+		}
+		return null;
+	}
+	
+	public List<String> getHeaderValues(String name) {
+		if(name != null) {
+			byte[] nameBytes = name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1);
+			int n = headers.size();
+			Http2RequestHeader header;
+
+			List<String> values = null;
+			for(int i = 0; i<n; i++) {
+				if((header = headers.get(i)).matchName(nameBytes)) {
+					if(values == null) { values = new ArrayList<String>(); }
+					values.add(header.value);
+				}
+			}
+			return values;
 		}
 		return null;
 	}
@@ -174,13 +201,9 @@ public class Http2Request {
 	}
 
 
-	public void onHeaders(Consumer<Http2Header> consumer) {
+	public void onHeaders(Consumer<Http2RequestHeader> consumer) {
 		headers.forEach(consumer);
 	}
-
-
-
-
 
 
 
@@ -192,7 +215,7 @@ public class Http2Request {
 		builder.append("HTTP2:{ stream-id="+stream.getIdentifier()+"\n");
 
 		// <headers>
-		for(Http2Header header : headers) {
+		for(Http2RequestHeader header : headers) {
 			builder.append("\t"+header+"\n");
 		}
 

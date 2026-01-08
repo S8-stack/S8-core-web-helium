@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-abstract class ReceiveFunction {
+public abstract class ReceiveFunction {
 	
 	
 	

@@ -8,8 +8,6 @@ import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.N
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-import com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing;
-
 
 
 public class Http2HeaderField {

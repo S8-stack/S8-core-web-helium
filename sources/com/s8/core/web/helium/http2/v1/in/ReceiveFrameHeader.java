@@ -8,7 +8,7 @@ import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
 import com.s8.core.web.helium.http2.v1.frames.HTTP2_Frame;
 import com.s8.core.web.helium.http2.v1.frames.HTTP2_FrameHeader;
 
-class ReceiveFrameHeader extends ReactiveFunction {
+public class ReceiveFrameHeader extends ReactiveFunction {
 
 	private BytesBlock inputBuffer;
 

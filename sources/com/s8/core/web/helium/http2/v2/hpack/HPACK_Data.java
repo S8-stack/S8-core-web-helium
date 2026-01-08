@@ -287,7 +287,8 @@ public class HPACK_Data {
 
 	public final static int MAX_STRING_LENGTH = 1024;
 
-	public String getString() {
+	
+	public byte[] getStringBytes() {
 		/* <prefix> */
 
 		// read byte
@@ -308,12 +309,12 @@ public class HPACK_Data {
 		// move to next byte
 
 		// consuming String data
-		String str = null;
+		byte[] strBytes = null;
 		if(isHuffmanEncoded) {
 			try {
 				ByteArrayOutputStream decodedStringOutputStream = new ByteArrayOutputStream();
 				Huffman.decode(bytes, index, length, decodedStringOutputStream);
-				str = decodedStringOutputStream.toString();
+				strBytes = decodedStringOutputStream.toByteArray();
 				decodedStringOutputStream.close(); // no effect, but pretty...
 			}
 			catch (IOException e) {
@@ -321,15 +322,22 @@ public class HPACK_Data {
 			}
 		}
 		else {
-			str = new String(bytes, index, length, CHARSET);
+			strBytes = new byte[length];
+			System.arraycopy(bytes, index, strBytes, 0, length);
+			//strBytes = arrays.co new String(bytes, index, length, CHARSET);
+			
 		}
 
 		// update position
 		index+=length;
 
 		/* string read successfully, see what's next by returning to callback */
-		return str;
+		return strBytes;
 	}
+	
+	
+
+	
 
 	
 	

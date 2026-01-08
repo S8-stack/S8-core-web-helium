@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import com.s8.core.web.helium.http2.v1.Http2Connection;
 import com.s8.core.web.helium.http2.v1.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.out.frames.SendFrame;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 

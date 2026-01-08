@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.request;
+package com.s8.core.web.helium.http2.v2.in.request;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -60,7 +60,7 @@ public class Http2RequestHeader {
 	 * @param name
 	 * @param value
 	 */
-	private Http2RequestHeader(byte[] name, String value) {
+	public Http2RequestHeader(byte[] name, String value) {
 		super();
 		this.name = name;
 		this.value = value;

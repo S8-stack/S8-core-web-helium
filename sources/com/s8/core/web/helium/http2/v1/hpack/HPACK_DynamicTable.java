@@ -149,6 +149,8 @@ public abstract class HPACK_DynamicTable {
 		}
 	}
 
+	
+	
 	public void add(HTTP2_Header header) {
 
 		Entry entry = new Entry(header);

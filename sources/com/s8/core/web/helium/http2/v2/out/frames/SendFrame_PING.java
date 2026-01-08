@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.out;
+package com.s8.core.web.helium.http2.v2.out.frames;
 
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
@@ -6,6 +6,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_PING_Frame;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 
 /**
  * <p>

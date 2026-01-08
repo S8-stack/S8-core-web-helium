@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.out;
+package com.s8.core.web.helium.http2.v2.out.frames;
 
 import java.nio.ByteBuffer;
 
@@ -6,6 +6,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_CONTINUATION_Frame;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 
 /**
  * <h1>CONTINUATION</h1>

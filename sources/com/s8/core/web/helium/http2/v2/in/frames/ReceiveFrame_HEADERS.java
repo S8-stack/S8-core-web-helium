@@ -1,13 +1,16 @@
-package com.s8.core.web.helium.http2.v2.out;
-
-
-import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+package com.s8.core.web.helium.http2.v2.in.frames;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_HEADERS_Frame;
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
+import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamState;
+
+import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 
 /**
@@ -49,13 +52,8 @@ import com.s8.core.web.helium.http2.v2.frames.HTTP2_HEADERS_Frame;
  * @author pc
  *
  */
-public class SendFrame_HEADERS extends SendFrame {
+public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 
-
-	@Override
-	public int getType() {
-		return HTTP2_HEADERS_Frame.CODE;
-	}
 
 
 
@@ -85,7 +83,7 @@ public class SendFrame_HEADERS extends SendFrame {
 	 * </p>
 	 */
 	public boolean isEndOfHeaders;
-
+	
 
 	/**
 	 * <h1>PADDED</h1>
@@ -111,7 +109,7 @@ public class SendFrame_HEADERS extends SendFrame {
 	 * units of octets. This field is only present if the PADDED flag is set
 	 */
 	public int paddingLength;
-
+	
 	/**
 	 * E: A single-bit flag indicating that the stream dependency is exclusive (see
 	 * Section 5.3). This field is only present if the PRIORITY flag is set.
@@ -135,30 +133,132 @@ public class SendFrame_HEADERS extends SendFrame {
 	public int weight;
 
 
+
 	public HPACK_Data headersFragment;
 	
 	
-	private boolean isPayloadSent = false;
+	private boolean isHeaderConsumed = false;
+	
+	private boolean isPayloadReceived = false;
 
 
 	/**
-	 * Constructor for <code>Http2Outbound</code>
+	 * Constructor for <code>HTTP2_Inbound</code>
 	 */
-	public SendFrame_HEADERS(Http2Outbound outbound, int streamIdentifier, HPACK_Data headersFragment) {
-		super(outbound, streamIdentifier);
-		this.headersFragment = headersFragment;
+	public ReceiveFrame_HEADERS(Http2Inbound inbound, HTTP2_FrameHeader header) {
+		super(inbound, header);
+	}
+	
+
+	@Override
+	public int read(ByteBuffer buffer) {
+		if(!isHeaderConsumed) {
+			
+			/*
+			 * HEADERS frames MUST be associated with a stream. If a HEADERS frame is
+			 * received whose stream identifier field is 0x0, the recipient MUST respond
+			 * with a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
+			 */
+			if(streamIdentifier==0x00) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
+
+
+			/* <flags> */
+			//The HEADERS frame defines the following flags:
+
+			/* END_STREAM (0x1) */
+			isEndOfStream = (flags & 0x01) == 0x01;
+
+			/* END_HEADERS (0x4) */
+			isEndOfHeaders = (flags & 0x04) == 0x04;
+
+			/* PADDED (0x8) */
+			isPadded = (flags & 0x08) == 0x08;
+
+			/* PRIORITY (0x20) */
+			isPriorityDefined = (flags & 0x20) == 0x20;
+
+			/* </flags> */
+			
+			isHeaderConsumed = true;
+		}
+		
+		
+		if(!isPayloadReceived) {
+			
+			if(payloadLength > buffer.remaining()) { return STOP_AND_GET_MORE_NETWORK_BYTES; }
+			byte[] bytes = new byte[payloadLength];
+			buffer.get(bytes);
+			
+			int fragmentLength = payloadLength;
+			int offset = 0;
+			if(isPadded) {
+				paddingLength = H2ByteUtilities.getUInt8(bytes, 0);
+
+				/* 
+				 * Padding that exceeds the size remaining for the 
+				 * header block fragment MUST be treated as a PROTOCOL_ERROR.
+				 */
+				if(paddingLength > payloadLength) {
+					return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+				}
+
+				fragmentLength -= 1+paddingLength;
+				offset+=1;
+			}
+
+			if(isPriorityDefined) {
+				isExclusive = (bytes[offset+0] & 0x80) == 0x80;
+				streamDependency = H2ByteUtilities.getUInt31(bytes, offset+0);
+				weight = H2ByteUtilities.getUInt8(bytes, offset+4);
+				fragmentLength -= 5;
+				offset+=5;
+			}
+
+			// Header Block Fragment
+			if(fragmentLength<0) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
+
+			headersFragment = new HPACK_Data(bytes, offset, fragmentLength);
+			
+			
+			
+			HTTP2_Stream stream = inbound.connection.getStream(streamIdentifier);
+
+			// check state
+			switch(stream.getState()) {
+			
+			case IDLE: 
+				stream.setState(HTTP2_StreamState.OPEN);
+				break; // no problem
+				
+			case OPEN: 
+				break; // no problem
+			
+			default: 
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8); // problem
+			}
+
+			if(isPriorityDefined) {
+				stream.setPriority(isExclusive, streamDependency, weight);
+			}
+			stream.pushHeaders(headersFragment, isEndOfHeaders);
+
+			if(isEndOfStream) {
+				stream.remoteClose();
+			}
+			
+			
+			isPayloadReceived = true;
+		}
+		
+		return MOVE_NEXT;
 	}
 
 
-	/**
-	 * (outbound)
-	 * @param paddingLength
-	 */
-	public void setPadding(int paddingLength) {
-		this.isPadded = true;
-		this.paddingLength = paddingLength;
-	}
-
+	
 
 	/**
 	 * (outbound)
@@ -171,78 +271,6 @@ public class SendFrame_HEADERS extends SendFrame {
 		this.isExclusive = true;
 		this.weight = weight;
 	}
-
-
-
-	@Override
-	public void initializeHeader() {
-		// recompute payload length before shipping
-		int size = headersFragment.getIndex();
-		if(isPadded) {
-			size += 1+paddingLength;
-		}
-		if(isPriorityDefined) {
-			size += 5;
-		}
-		payloadLength = size;
-
-		/* <flags> */
-		flags = 0x00;
-		//The HEADERS frame defines the following flags:
-
-		/* END_STREAM (0x1) */
-		if(isEndOfStream) {
-			flags |= 0x01;
-		}
-
-		/* END_HEADERS (0x4) */
-		if(isEndOfHeaders) {
-			flags |= 0x04;
-		}
-
-		/* PADDED (0x8) */
-		if(isPadded) {
-			flags |= 0x08;
-		}
-
-		/* PRIORITY (0x20) */
-		if(isPriorityDefined) {
-			flags |= 0x20;
-		}
-		/* </flags> */
-	}
-
-
-	@Override
-	public int sendPayload(ByteBuffer buffer) {
-		if(!isPayloadSent) {
-			
-			if(buffer.remaining() < payloadLength) { return STOP_AND_GET_MORE_BUFFER_SPACE; }
-
-			// padding
-			if(isPadded) {
-				H2ByteUtilities.putUInt8(paddingLength, buffer);
-			}
-
-			// priority
-			if(isPriorityDefined) {
-				byte[] bytes = new byte[4];
-				H2ByteUtilities.setUInt31(streamDependency, bytes, 0);
-				if(isExclusive) { bytes[0] = (byte) (bytes[0] | 0x80); }
-				buffer.put(bytes);
-			}
-
-			buffer.put(headersFragment.getBytes(), 0, headersFragment.getIndex());
-			
-			if(isPadded) {
-				buffer.put(new byte[paddingLength]);
-			}
-			
-			isPayloadSent = true;
-		}
-		return MOVE_NEXT;
-	}
-
 
 
 }

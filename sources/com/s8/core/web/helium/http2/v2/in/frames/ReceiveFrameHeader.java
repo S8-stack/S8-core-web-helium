@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.in;
+package com.s8.core.web.helium.http2.v2.in.frames;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -16,13 +16,14 @@ import com.s8.core.web.helium.http2.v2.frames.HTTP2_PRIORITY_Frame;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_PUSH_PROMISE_Frame;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_RESET_Frame;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
-
+import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.in.ReceiveFunction;
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 
 
-class ReceiveFrameHeader extends ReceiveFunction {
+public class ReceiveFrameHeader extends ReceiveFunction {
 
 	private boolean isHeaderReceived = false;
 

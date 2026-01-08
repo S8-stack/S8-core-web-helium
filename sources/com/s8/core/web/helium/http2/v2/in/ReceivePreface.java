@@ -7,7 +7,7 @@ import com.s8.core.web.helium.http2.HTTP2_Preface;
 import com.s8.core.web.helium.http2.HTTP2_Protocol;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
-
+import com.s8.core.web.helium.http2.v2.in.frames.ReceiveFrameHeader;
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
