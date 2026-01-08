@@ -2,7 +2,7 @@ package com.s8.core.web.helium.http2.v2.out.hpack;
 
 import java.io.IOException;
 
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 
 
 /**

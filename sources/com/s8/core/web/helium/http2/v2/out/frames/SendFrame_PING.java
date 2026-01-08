@@ -5,7 +5,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_PING_Frame;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_PING_Frame;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 
 /**

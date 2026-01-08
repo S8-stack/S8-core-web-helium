@@ -2,12 +2,11 @@ package com.s8.core.web.helium.http2.v2.out.hpack;
 
 import java.io.IOException;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
-import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing;
 import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
+import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
 
 public class HPACK_Encoder {
 
@@ -31,8 +30,8 @@ public class HPACK_Encoder {
 		this.isHuffmanEncoding = isHuffmanEncoding;
 	}
 
-	public void encode(HPACK_Data data, Http2Header... headers) {
-		for(Http2Header header : headers) {
+	public void encode(HPACK_Data data, Http2ResponseHeader... headers) throws IOException {
+		for(Http2ResponseHeader header : headers) {
 			encode(data, header);
 		}
 	}

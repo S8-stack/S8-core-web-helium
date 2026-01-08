@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.frames;
+package com.s8.core.web.helium.http2.v2.arch.frames;
 
 /** 
  * <h1>Frame Format</h1>

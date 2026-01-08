@@ -3,14 +3,15 @@ package com.s8.core.web.helium.http2.v2.streams;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.OK;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
 
+import java.io.IOException;
 import java.util.Iterator;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2Connection;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_CONTINUATION;
@@ -19,7 +20,9 @@ import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_HEADERS;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
 
-public class HTTP2_Stream {
+public class Http2Stream {
+	
+	public final static int CONNECTION_LEVEL_ID = 0x00;
 	
 	private int identifier;
 
@@ -29,9 +32,9 @@ public class HTTP2_Stream {
 
 	public final Http2Outbound outbound;
 	
-	public HTTP2_Stream previous;
+	public Http2Stream previous;
 
-	public HTTP2_Stream next;
+	public Http2Stream next;
 
 	/**
 	 * message in the process of being received
@@ -53,7 +56,7 @@ public class HTTP2_Stream {
 	 */
 	private boolean isWaitingForHeaders;
 
-	public HTTP2_Stream(Http2Connection endpoint, int identifier, boolean isVerbose) {
+	public Http2Stream(Http2Connection endpoint, int identifier, boolean isVerbose) {
 		super();
 		this.endpoint = endpoint;
 		this.outbound = endpoint.outbound;
@@ -101,7 +104,7 @@ public class HTTP2_Stream {
 			}
 			*/
 
-			if("content-length".equals(header.name)) {
+			if(header.matchName(Http2HeaderField.CONTENT_LENGTH.nameBytes)) {
 				awaitedDataLength = Integer.parseInt(header.value);
 			}
 
@@ -162,7 +165,7 @@ public class HTTP2_Stream {
 	public final static int OUTFLOW_DATA_BUFFER_SIZE = 16384;
 
 
-	public void sendMessage(Http2Response response) {
+	public void sendMessage(Http2Response response) throws IOException {
 
 
 		/* <headers> */
@@ -175,7 +178,7 @@ public class HTTP2_Stream {
 		 */
 
 		boolean isContinuation = false;
-		Iterator<Http2ResponseHeader> i = response.headers.iterator();
+		Iterator<Http2ResponseHeader> i = response.getHeadersIterator();
 		
 		/** push all headers to HPACK data */
 		while(i.hasNext()) {

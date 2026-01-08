@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;

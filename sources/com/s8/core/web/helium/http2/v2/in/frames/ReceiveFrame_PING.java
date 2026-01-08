@@ -1,13 +1,15 @@
 package com.s8.core.web.helium.http2.v2.in.frames;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
+
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_PING_Frame;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_PING_Frame;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
-
-import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 
 /**
@@ -124,10 +126,7 @@ public class ReceiveFrame_PING extends ReceiveFramePayload {
 			 * responses SHOULD be given higher priority than any other frame.
 			 */
 			if(!isAcknoledging) {
-				HTTP2_PING_Frame pong = new HTTP2_PING_Frame();
-				pong.isAcknoledging = true;
-				pong.data = data;
-				inbound.connection.send(pong);
+				inbound.outbound.sendFrame_PING(streamIdentifier, true, data);
 			}
 			
 			isPayloadReceived = true;

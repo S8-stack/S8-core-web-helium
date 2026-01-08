@@ -1,6 +1,4 @@
-package com.s8.core.web.helium.http2.v2.frames;
-
-import com.s8.core.web.helium.http2.HTTP2_FrameType;
+package com.s8.core.web.helium.http2.v2.arch.frames;
 
 /**
  * HTTP2_Frame is a frame payload. Frame header has been decoded by the parser and relevant arguments
@@ -17,17 +15,6 @@ public abstract class HTTP2_Frame {
 	public final static int DEFAULT_FRAME_LENGTH = 16384;
 	
 	
-	
-	public HTTP2_FrameHeader header;
-
-
-
-	public HTTP2_Frame() {
-		super();
-	}
-
-	
-	public abstract HTTP2_FrameType getType();
 
 	
 }

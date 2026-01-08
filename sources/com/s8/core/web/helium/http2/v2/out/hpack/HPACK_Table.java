@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
 
 public class HPACK_Table {

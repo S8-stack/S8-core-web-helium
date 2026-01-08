@@ -2,14 +2,15 @@ package com.s8.core.web.helium.http2.v2.out.response;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
+import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
 /**
  * 
  * @author pc
@@ -44,7 +45,7 @@ public class Http2Response {
 	/**
 	 * Inner mechanism field
 	 */
-	public HTTP2_Stream stream;
+	public Http2Stream stream;
 
 	/**
 	 * Inner mechanism field
@@ -64,7 +65,7 @@ public class Http2Response {
 	 * @param context
 	 * @param streamIdentifier
 	 */
-	public Http2Response(HPACK_Context context, HTTP2_Stream stream) {
+	public Http2Response(HPACK_Context context, Http2Stream stream) {
 		super();
 		this.context = context;
 		this.stream = stream;
@@ -112,7 +113,7 @@ public class Http2Response {
 	 * Fire the response
 	 * @throws IOException 
 	 */
-	public void send() {
+	public void send() throws IOException {
 		stream.sendMessage(this);
 	}
 
@@ -151,6 +152,10 @@ public class Http2Response {
 		headers.forEach(consumer);
 	}
 
+	
+	public Iterator<Http2ResponseHeader> getHeadersIterator(){
+		return headers.iterator();
+	}
 	
 	
 	

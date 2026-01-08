@@ -1,6 +1,6 @@
-package com.s8.core.web.helium.http2.v2.hpack;
+package com.s8.core.web.helium.http2.v2.trash.hpack;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2Header;
 
 public abstract class HPACK_HeaderEntry {
 

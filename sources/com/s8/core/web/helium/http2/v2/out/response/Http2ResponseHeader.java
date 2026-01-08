@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.out.response;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 
 public class Http2ResponseHeader {
 

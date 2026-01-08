@@ -1,6 +1,8 @@
-package com.s8.core.web.helium.http2.v2.hpack;
+package com.s8.core.web.helium.http2.v2.trash.hpack;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.in.request.Http2RequestHeader;
 
 /**
  * 
@@ -72,7 +74,7 @@ public class HPACK_Decoder {
 	
 	public interface Callback {
 		
-		public void onDecoded(Http2Header header);
+		public void onDecoded(Http2RequestHeader header);
 	}
 
 	

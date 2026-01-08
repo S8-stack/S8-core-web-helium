@@ -4,10 +4,10 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
-import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamState;
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
@@ -225,7 +225,7 @@ public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 			
 			
 			
-			HTTP2_Stream stream = inbound.connection.getStream(streamIdentifier);
+			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
 
 			// check state
 			switch(stream.getState()) {

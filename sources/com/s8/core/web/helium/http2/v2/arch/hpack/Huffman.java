@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.s8.core.web.helium.http2.v2.hpack;
+package com.s8.core.web.helium.http2.v2.arch.hpack;
 
 import java.io.IOException;
 import java.io.OutputStream;

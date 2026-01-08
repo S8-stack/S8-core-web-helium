@@ -4,15 +4,14 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_Frame;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.out.hpack.HPACK_Encoder;
-import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamMapping;
+import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
@@ -80,7 +79,6 @@ public class Http2Connection implements SslConnectionHandler {
 
 		// save context
 		decoder = new HPACK_Decoder(
-				hpackContext, 
 				settings.headerTableSize, 
 				config.isHPACKVerbose);
 
@@ -127,9 +125,7 @@ public class Http2Connection implements SslConnectionHandler {
 		outbound.initialize();		
 		
 		/* Initialize connection by sending SETTINGS Frame */
-		outbound.push(settings.getFrame());
-		
-		
+		settings.transmit(outbound);
 		
 	}
 	
@@ -151,7 +147,7 @@ public class Http2Connection implements SslConnectionHandler {
 		return false;
 	}
 
-	public HTTP2_Stream getStream(int identifier) {
+	public Http2Stream getStream(int identifier) {
 		return streamMapping.get(identifier);
 	}
 

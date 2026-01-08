@@ -4,9 +4,11 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_SETTINGS_Frame;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_SETTINGS_Frame;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
+import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_SETTINGS;
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
@@ -186,9 +188,13 @@ public class ReceiveFrame_SETTINGS extends ReceiveFramePayload {
 				}
 				
 				// acknowledge
+				/*
 				HTTP2_SETTINGS_Frame acknowledgingFrame = new HTTP2_SETTINGS_Frame();
 				acknowledgingFrame.isAcknoledging = true;
-				inbound.connection.send(acknowledgingFrame);
+				//inbound.connection.send(acknowledgingFrame);
+				*/
+				Http2Outbound outbound = inbound.outbound;
+				outbound.push(SendFrame_SETTINGS.acknoledge(outbound, streamIdentifier));
 			}
 			
 			isPayloadReceived = true;

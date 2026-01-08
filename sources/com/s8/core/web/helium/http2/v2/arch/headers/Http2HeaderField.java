@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.headers;
+package com.s8.core.web.helium.http2.v2.arch.headers;
 
 import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.FULL;
 import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.NAME;

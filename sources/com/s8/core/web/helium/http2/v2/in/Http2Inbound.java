@@ -7,7 +7,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v1.out.Http2Outbound;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2Connection;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;

@@ -7,7 +7,7 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_PUSH_PROMISE_Frame;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_PUSH_PROMISE_Frame;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 
 /**

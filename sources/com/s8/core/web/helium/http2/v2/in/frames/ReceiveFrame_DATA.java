@@ -6,10 +6,9 @@ import java.nio.ByteBuffer;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
-import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamState;
 
 
@@ -183,7 +182,7 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 			
 			
 			/* consume */
-			HTTP2_Stream stream = inbound.connection.getStream(streamIdentifier);
+			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
 
 			// check state
 			if(stream.getState() != HTTP2_StreamState.OPEN) {

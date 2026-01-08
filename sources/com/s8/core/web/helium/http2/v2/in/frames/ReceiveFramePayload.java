@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.in.frames;
 
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_FrameHeader;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.in.ReceiveFunction;
 

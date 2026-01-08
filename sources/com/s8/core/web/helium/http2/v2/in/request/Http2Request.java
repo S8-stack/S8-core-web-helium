@@ -8,9 +8,9 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
-import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
+import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
 
 public class Http2Request {
 
@@ -46,7 +46,7 @@ public class Http2Request {
 	/**
 	 * Inner mechanism field
 	 */
-	public final HTTP2_Stream stream;
+	public final Http2Stream stream;
 
 	/**
 	 * Inner mechanism field
@@ -66,7 +66,7 @@ public class Http2Request {
 	 * @param context
 	 * @param streamIdentifier
 	 */
-	public Http2Request(HPACK_Context context, HTTP2_Stream stream) {
+	public Http2Request(HPACK_Context context, Http2Stream stream) {
 		super();
 		this.context = context;
 		this.stream = stream;
@@ -83,7 +83,7 @@ public class Http2Request {
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2RequestHeader header) {		
+	public void setHeader(Http2RequestHeader header) {	
 		headers.add(header);
 	}
 

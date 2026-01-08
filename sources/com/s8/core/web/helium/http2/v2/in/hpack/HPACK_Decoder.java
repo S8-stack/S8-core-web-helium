@@ -2,7 +2,7 @@ package com.s8.core.web.helium.http2.v2.in.hpack;
 
 import java.nio.charset.StandardCharsets;
 
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.in.request.Http2RequestHeader;
 
 /**

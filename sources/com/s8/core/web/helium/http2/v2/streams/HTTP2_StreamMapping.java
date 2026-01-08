@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.streams;
 
-import com.s8.core.web.helium.http2.v1.Http2Connection;
+import com.s8.core.web.helium.http2.v2.Http2Connection;
 
 /**
  * 
@@ -16,13 +16,13 @@ public class HTTP2_StreamMapping {
 	 */
 	private class Bucket {
 		
-		private HTTP2_Stream head;
+		private Http2Stream head;
 		
-		public HTTP2_Stream get(int identifier) {
+		public Http2Stream get(int identifier) {
 			if(head!=null) {
 				
 				// start with head
-				HTTP2_Stream stream = head;
+				Http2Stream stream = head;
 				
 				/*
 				 * remove all closed streams at the beginning
@@ -62,7 +62,7 @@ public class HTTP2_StreamMapping {
 				}
 				*/
 				
-				HTTP2_Stream newStream = new HTTP2_Stream(endpoint, identifier, isVerbose);
+				Http2Stream newStream = new Http2Stream(endpoint, identifier, isVerbose);
 				stream.next = newStream;
 				newStream.previous = stream;
 				return newStream;
@@ -77,7 +77,7 @@ public class HTTP2_StreamMapping {
 				}
 				*/
 				
-				return (head = new HTTP2_Stream(endpoint, identifier, isVerbose));
+				return (head = new Http2Stream(endpoint, identifier, isVerbose));
 			}
 		}
 	}
@@ -149,7 +149,7 @@ public class HTTP2_StreamMapping {
 	 * @return
 	 * @throws HTTP2_ProtocolException 
 	 */
-	public HTTP2_Stream get(int identifier) {
+	public Http2Stream get(int identifier) {
 		
 		
 		int i = identifier & 0xff;
@@ -160,7 +160,7 @@ public class HTTP2_StreamMapping {
 		}
 		
 	
-		HTTP2_Stream stream = bucket.get(identifier);
+		Http2Stream stream = bucket.get(identifier);
 		
 		// update highest identifier
 		highestIdentifier = Math.max(identifier, highestIdentifier);

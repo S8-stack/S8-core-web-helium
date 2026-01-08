@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.hpack;
+package com.s8.core.web.helium.http2.v2.arch.hpack;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

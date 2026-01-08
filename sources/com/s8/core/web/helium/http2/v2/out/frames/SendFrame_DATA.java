@@ -7,7 +7,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
-import com.s8.core.web.helium.http2.v2.frames.HTTP2_DATA_Frame;
+import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_DATA_Frame;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 
 /**

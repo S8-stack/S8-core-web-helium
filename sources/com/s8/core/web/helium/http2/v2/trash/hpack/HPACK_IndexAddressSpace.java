@@ -1,7 +1,4 @@
-package com.s8.core.web.helium.http2.v2.hpack;
-
-import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+package com.s8.core.web.helium.http2.v2.trash.hpack;
 
 /**
  * <p>
@@ -19,7 +16,8 @@ import com.s8.core.web.helium.http2.v2.headers.Http2Header;
  * @author pc
  *
  */
-public class HPACK_EncodingSpace {
+public class HPACK_IndexAddressSpace {
 
-
+	
+	
 }

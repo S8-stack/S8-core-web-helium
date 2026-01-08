@@ -7,10 +7,11 @@ import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import com.s8.core.web.helium.http2.v1.Http2Connection;
-import com.s8.core.web.helium.http2.v1.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.Http2Connection;
+import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame;
+import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_PING;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
@@ -141,6 +142,19 @@ public class Http2Outbound implements SslOutboundHandler {
 	@Override
 	public void onHandshakingCompleted() {
 		// nothing to do
+	}
+	
+	
+	
+	
+	/**
+	 * Send a PING Frame
+	 * @param streamIdentifier
+	 * @param isAcknoledging
+	 * @param data
+	 */
+	public void sendFrame_PING(int streamIdentifier, boolean isAcknoledging, byte[] data) {
+		push(new SendFrame_PING(this, streamIdentifier, isAcknoledging, data));
 	}
 
 
