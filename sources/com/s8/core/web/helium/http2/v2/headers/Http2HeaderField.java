@@ -1,474 +1,331 @@
 package com.s8.core.web.helium.http2.v2.headers;
 
-import static com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderIndexing.*;
-import static com.s8.core.web.helium.http2.v2.out.headers.HttpHeaderTarget.*;
+import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.FULL;
+import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.NAME;
+import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.NEVER;
+import static com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing.NOT;
 
-import com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderIndexing;
-import com.s8.core.web.helium.http2.v2.out.headers.HttpHeaderTarget;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
+import com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing;
 
 
 
 public class Http2HeaderField {
 
 
-		/**
-		 * <p>
-		 * The Accept request HTTP header advertises which content types, expressed as
-		 * MIME types, the client is able to understand. Using content negotiation, the
-		 * server then selects one of the proposals, uses it and informs the client of
-		 * its choice with the Content-Type response header. Browsers set adequate
-		 * values for this header depending on the context where the request is done:
-		 * when fetching a CSS stylesheet a different value is set for the request than
-		 * when fetching an image, video or a script.
-		 * </p>
-		 * <p>
-		 * <b>CORS-safelisted request header</b>: yes, with the additional restriction that
-		 * values can't contain a CORS-unsafe request header byte: "():<>?@[\]{},
-		 * Delete, Tab and control characters: 0x00 to 0x19.
-		 * </p>
-		 * ACCEPT(0x12, false, REQUEST, STATIC_OVER_CONNECTION, ),
-		 */
-		public final static Http2HeaderField Accept = new Http2HeaderField(0x12, "Accept", false,
-				HttpHeaderTarget.REQUEST,
-				Http2HeaderIndexing.NAME);
-
-
-
-		/**
-		 * <p>
-		 * The Accept-Charset request HTTP header advertises which character encodings
-		 * the client understands. Using content negotiation, the server selects one of
-		 * the encodings, uses it, and informs the client of its choice within the
-		 * Content-Type response header, usually in a charset= parameter. Browsers
-		 * usually don't send this header, as the default value for each resource is
-		 * usually correct and transmitting it would allow fingerprinting.
-		 * </p>
-		 * <p>
-		 * If the server cannot serve any character encoding from this request header,
-		 * it can theoretically send back a 406 Not Acceptable error code. But for a
-		 * better user experience, this is rarely done and the Accept-Charset header is
-		 * ignored.
-		 * </p>
-		 */
-		//ACCEPT_CHARSET(0x10, false, , , "accept-charset", "Accept-Charset"),
-		public final static Http2HeaderField AcceptCharset = new Http2HeaderField(0x10, "Accept-Charset", false, 
-				HttpHeaderTarget.REQUEST, 
-				Http2HeaderIndexing.NOT);
-
-
-		/**
-		 * <p>
-		 * The Accept-Encoding request HTTP header advertises which content encoding,
-		 * usually a compression algorithm, the client is able to understand. Using
-		 * content negotiation, the server selects one of the proposals, uses it and
-		 * informs the client of its choice with the Content-Encoding response header.
-		 * </p>
-		 * <p>
-		 * Even if both the client and the server supports the same compression
-		 * algorithms, the server may choose not to compress the body of a response, if
-		 * the identity value is also acceptable. Two common cases lead to this:
-		 * </p>
-		 * <p>
-		 * The data to be sent is already compressed and a second compression won't lead
-		 * to smaller data to be transmitted. This may be the case with some image
-		 * formats; The server is overloaded and cannot afford the computational
-		 * overhead induced by the compression requirement. Typically, Microsoft
-		 * recommends not to compress if a server uses more than 80% of its
-		 * computational power. As long as the identity value, meaning no encoding, is
-		 * not explicitly forbidden, by an identity;q=0 or a *;q=0 without another
-		 * explicitly set value for identity, the server must never send back a 406 Not
-		 * Acceptable error.
-		 * </p>
-		 * ACCEPT_ENCODING(0x11, false, REQUEST, STATIC_OVER_CONNECTION, ),
+	/**
+	 * <p>
+	 * The Accept request HTTP header advertises which content types, expressed as
+	 * MIME types, the client is able to understand. Using content negotiation, the
+	 * server then selects one of the proposals, uses it and informs the client of
+	 * its choice with the Content-Type response header. Browsers set adequate
+	 * values for this header depending on the context where the request is done:
+	 * when fetching a CSS stylesheet a different value is set for the request than
+	 * when fetching an image, video or a script.
+	 * </p>
+	 * <p>
+	 * <b>CORS-safelisted request header</b>: yes, with the additional restriction that
+	 * values can't contain a CORS-unsafe request header byte: "():<>?@[\]{},
+	 * Delete, Tab and control characters: 0x00 to 0x19.
+	 * </p>
+	 * ACCEPT(0x12, false, REQUEST, STATIC_OVER_CONNECTION, ),
+	 */
+	public final static Http2HeaderField ACCEPT = create("Accept", 19, Http2HeaderIndexing.NAME);
+
+
+
+	/**
+	 * <p>
+	 * The Accept-Charset request HTTP header advertises which character encodings
+	 * the client understands. Using content negotiation, the server selects one of
+	 * the encodings, uses it, and informs the client of its choice within the
+	 * Content-Type response header, usually in a charset= parameter. Browsers
+	 * usually don't send this header, as the default value for each resource is
+	 * usually correct and transmitting it would allow fingerprinting.
+	 * </p>
+	 * <p>
+	 * If the server cannot serve any character encoding from this request header,
+	 * it can theoretically send back a 406 Not Acceptable error code. But for a
+	 * better user experience, this is rarely done and the Accept-Charset header is
+	 * ignored.
+	 * </p>
+	 */
+	//ACCEPT_CHARSET(0x10, false, , , "accept-charset", "Accept-Charset"),
+	public final static Http2HeaderField ACCEPT_CHARSET = create("Accept-Charset", 15, Http2HeaderIndexing.NOT);
+
+
+	/**
+	 * <p>
+	 * The Accept-Encoding request HTTP header advertises which content encoding,
+	 * usually a compression algorithm, the client is able to understand. Using
+	 * content negotiation, the server selects one of the proposals, uses it and
+	 * informs the client of its choice with the Content-Encoding response header.
+	 * </p>
+	 * <p>
+	 * Even if both the client and the server supports the same compression
+	 * algorithms, the server may choose not to compress the body of a response, if
+	 * the identity value is also acceptable. Two common cases lead to this:
+	 * </p>
+	 * <p>
+	 * The data to be sent is already compressed and a second compression won't lead
+	 * to smaller data to be transmitted. This may be the case with some image
+	 * formats; The server is overloaded and cannot afford the computational
+	 * overhead induced by the compression requirement. Typically, Microsoft
+	 * recommends not to compress if a server uses more than 80% of its
+	 * computational power. As long as the identity value, meaning no encoding, is
+	 * not explicitly forbidden, by an identity;q=0 or a *;q=0 without another
+	 * explicitly set value for identity, the server must never send back a 406 Not
+	 * Acceptable error.
+	 * </p>
+	 * ACCEPT_ENCODING(0x11, false, REQUEST, STATIC_OVER_CONNECTION, ),
+
+	 */
+	public final static Http2HeaderField ACCEPT_ENCODING = create("Accept-Encoding", 16, Http2HeaderIndexing.NOT);
+
+
+	public final static Http2HeaderField ACCEPT_LANGUAGE = create("Accept-Language", 17, Http2HeaderIndexing.NOT);
+
+
+	public final static Http2HeaderField ACCEPT_RANGES = create("Accept-Ranges", 18, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField ACCESS_CONTROL_ALLOW_HEADERS = create("Access-Control-Allow-Headers", -1, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField ACCESS_CONTROL_ALLOW_METHOD = create("Access-Control-Allow-Method", -1, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField ACCESS_CONTROL_ALLOW_ORIGIN = create("Access-Control-Allow-Origin", 20, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField ACCESS_CONTROL_REQUEST_HEADERS = create("access-control-request-headers", -1, Http2HeaderIndexing.NAME);
+
+
+	/**
+	 * 
+	 */
+	public final static Http2HeaderField ACCESS_CONTROL_REQUEST_METHOD = create("Access-Control-Request-Method", -1, Http2HeaderIndexing.NAME);
+
+
+	/**
+	 * 
+	 */
+	public final static Http2HeaderField AGE = create("Age", 21, Http2HeaderIndexing.NOT);
 
-		 */
-		public final static Http2HeaderField ACCEPT_ENCODING = new Http2HeaderField(0x11, "Accept-Encoding", false, 
-				HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NOT);
-
-
-		public final static Http2HeaderField AcceptLanguage = new Http2HeaderField(0x13, "Accept-Language", false, 
-				HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NOT);
-
-
-		public final static Http2HeaderField AcceptRanges = new Http2HeaderField(0x14, "Accept-Ranges", false, 
-				HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField AccessControlAllowHeaders = new Http2HeaderField(0x15, "Access-Control-Allow-Headers", false, 
-				HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
-
-
-
-		public final static Http2HeaderField AccessControlAllowMethod = new Http2HeaderField(0x15, "Access-Control-Allow-Method", false, 
-				HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField AccessControlAllowOrigin = new Http2HeaderField(0x15, "access-control-allow-origin", false, 
-				HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField AccessControlRequestHeaders = new Http2HeaderField(0x15, "access-control-request-headers", false, 
-				HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NAME);
-
-
-		/**
-		 * 
-		 */
-		public final static Http2HeaderField AccessControlRequestMethod = new Http2HeaderField(0x15, "access-control-request-method", false, 
-				HttpHeaderTarget.REQUEST, Http2HeaderIndexing.NAME);
-
-
-		/**
-		 * 
-		 */
-		public final static Http2HeaderField Age = new Http2HeaderField(0x16, "Age", false,
-				HttpHeaderTarget.RESPONSE, Http2HeaderIndexing.NOT);
-
-		/**
-		 * 
-		 */
-		public final static Http2HeaderField Allow = new Http2HeaderField(0x17, "Allow", false,
-				HttpHeaderTarget.ENTITY, Http2HeaderIndexing.NOT);
-
-		/**
-		 * 
-		 */
-		public final static Http2HeaderField Authority = new Http2HeaderField(0x18, ":authority", true,
-				HttpHeaderTarget.ENTITY, Http2HeaderIndexing.FULL);
-
-
-
-		public final static Http2HeaderField Authorization = new Http2HeaderField(0x19, "authorization", false,
-				HttpHeaderTarget.REQUEST, Http2HeaderIndexing.FULL);
-
-
-		/**
-		 * 
-		 */
-		public final static Http2HeaderField CacheControl = new Http2HeaderField(0x20, "Cache-control", false,
-				HttpHeaderTarget.GENERAL, Http2HeaderIndexing.FULL);
-
-
-
-		public final static Http2HeaderField Connection = new Http2HeaderField(0x21, "Connection", false,
-				HttpHeaderTarget.GENERAL, Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField ContentDisposition = new Http2HeaderField(0x22, "content-disposition", false,
-				HttpHeaderTarget.RESPONSE, 
-				Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField ContentEncoding = new Http2HeaderField(0x23, "content-encoding", false,
-				HttpHeaderTarget.RESPONSE, 
-				Http2HeaderIndexing.FULL);
-
-
-		public final static Http2HeaderField ContentLanguage = new Http2HeaderField(0x24, "content-language", false,
-				HttpHeaderTarget.ENTITY, 
-				Http2HeaderIndexing.FULL);
-
-
-		/**
-		 * 
-		 */
-		public final static Http2HeaderField ContentLength = new Http2HeaderField(0x25, "content-length", false,
-				HttpHeaderTarget.ENTITY, 
-				Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField ContentLocation = new Http2HeaderField(0x26, "content-location", false,
-				HttpHeaderTarget.ENTITY, 
-				Http2HeaderIndexing.FULL);
-
-
-
-		public final static Http2HeaderField ContentRange = new Http2HeaderField(0x27, "content-range", false,
-				RESPONSE, NOT);
-
-
-		public final static Http2HeaderField ContentType = new Http2HeaderField(0x28, "content-type", false,
-				ENTITY, FULL);
-
-
-		public final static Http2HeaderField Cookie = new Http2HeaderField(0x29, "cookie", false, REQUEST, NEVER);
-
-
-		public final static Http2HeaderField Date = new Http2HeaderField(0x30, "date", false,
-				GENERAL, NAME);
-
-
-
-		public final static Http2HeaderField ETag = new Http2HeaderField(0x31, "ETag", false, RESPONSE, NOT);
-
-
-
-		public final static Http2HeaderField Expect = new Http2HeaderField(0x32, "expect", false, REQUEST, NOT);
-
-		public final static Http2HeaderField Expires = new Http2HeaderField(0x33, "expires", false, RESPONSE, NOT);
-
-
-		public final static Http2HeaderField From = new Http2HeaderField(0x34, "from", false,
-				REQUEST, NAME);
-
-
-		public final static Http2HeaderField Host = new Http2HeaderField(0x35, "host", false,
-				REQUEST, NAME);
-
-
-		public final static Http2HeaderField IfMatch = new Http2HeaderField(0x36, "if-match", false,
-				REQUEST, NOT);
-
-
-		public final static Http2HeaderField IfModifiedSince = new Http2HeaderField(0x37, "if-modified-since", false,
-				REQUEST, NOT);
-
-
-		public final static Http2HeaderField IfNoneMatch = new Http2HeaderField(0x38, "if-none-match", 
-				false,
-				REQUEST, 
-				NOT);
-
-
-		public final static Http2HeaderField IfRange = new Http2HeaderField(
-				0x39,
-				"if-range", 
-				false,
-				REQUEST, 
-				NOT);
-
-		public final static Http2HeaderField IfUnmodifiedSince = new Http2HeaderField(
-				0x40,
-				"if-unmodified-since", 
-				false,
-				REQUEST, 
-				NOT);
-
-
-		public final static Http2HeaderField LastModified = new Http2HeaderField(
-				0x41,
-				"last-modified", 
-				false,
-				REQUEST, 
-				NOT);
-
-		public final static Http2HeaderField Link = new Http2HeaderField(
-				0x42,
-				"link", 
-				false,
-				RESPONSE, 
-				NOT);
-
-		public final static Http2HeaderField Location = new Http2HeaderField(
-				0x43,
-				"location", 
-				false,
-				RESPONSE, 
-				NOT);
-
-
-		public final static Http2HeaderField MaxForwards = new Http2HeaderField(
-				0x44,
-				"max-forwads", 
-				false,
-				RESPONSE, 
-				NAME);
-
-
-		public final static Http2HeaderField Method = new Http2HeaderField(0x45, ":method", true, REQUEST, FULL);
-
-
-		public final static Http2HeaderField Origin = new Http2HeaderField(0x15, "Origin", false, 
-				HttpHeaderTarget.REQUEST, 
-				Http2HeaderIndexing.NAME);
-
-
-		public final static Http2HeaderField Path = new Http2HeaderField(0x46, ":path", true,
-				REQUEST, 
-				FULL);
-
-
-		public final static Http2HeaderField Pragma = new Http2HeaderField(0xa1, "Pragma", false, GENERAL, NOT);
-
-
-		public final static Http2HeaderField ProxyAuthenticate = new Http2HeaderField(0x47, "proxy-authenticate", false, RESPONSE, NOT);
-
-		public final static Http2HeaderField ProxyAuthorization = new Http2HeaderField(0x48, "proxy-authorization", false, RESPONSE, NOT);
-
-
-		public final static Http2HeaderField Range = new Http2HeaderField(
-				0x50,
-				"range", 
-				false,
-				RESPONSE, NAME);
-
-
-		public final static Http2HeaderField Referer = new Http2HeaderField(
-				0x51,
-				"referer", 
-				false,
-				REQUEST, NOT);
-
-
-		public final static Http2HeaderField Refresh = new Http2HeaderField(
-				0x52,
-				"refresh", 
-				false,
-				REQUEST, 
-				NOT);
-
-		public final static Http2HeaderField RetryAfter = new Http2HeaderField(
-				0x53,
-				"retry-after", 
-				false,
-				RESPONSE, 
-				NOT);
-
-
-		public final static Http2HeaderField Scheme = new Http2HeaderField(
-				0x54,
-				":scheme", 
-				true,
-				GENERAL, 
-				FULL);
-
-
-		public final static Http2HeaderField Server = new Http2HeaderField(
-				0x55,
-				"server", 
-				false,
-				RESPONSE, 
-				NAME);
-
-
-		public final static Http2HeaderField SetCookie = new Http2HeaderField(
-				0x56,
-				"set-cookie", 
-				false,
-				RESPONSE, 
-				NEVER);
-
-		public final static Http2HeaderField Status = new Http2HeaderField(
-				0x60,
-				":status", 
-				true,
-				RESPONSE, 
-				FULL);
-
-
-		public final static Http2HeaderField StrictTransportSecurity = new Http2HeaderField(
-				0x61,
-				"strict-transport-security", 
-				false,
-				RESPONSE, 
-				NOT);
-
-
-		public final static Http2HeaderField Unmapped = new Http2HeaderField(0xf0, "X-Unmapped", false, GENERAL, NOT);
-
-
-		public final static Http2HeaderField UpgradeInsecureRequest = new Http2HeaderField(0xa0, "Upgrade-Insecure-Requests", false, REQUEST, NOT);
-
-
-		public final static Http2HeaderField UserAgent = new Http2HeaderField(0x63, "user-agent", false,
-				REQUEST, FULL);
-
-
-		public final static Http2HeaderField Vary = new Http2HeaderField(0x64, "Vary", false,
-				RESPONSE, NOT);
-
-
-		public final static Http2HeaderField Via = new Http2HeaderField(0x65, "via", true,
-				GENERAL, NOT);
-
-
-		public final static Http2HeaderField WWW_Authenticate = new Http2HeaderField(0x66, "www-authenticate",  false,
-				RESPONSE, NOT);
-
-
-		public final static Http2HeaderField XSpecial = new Http2HeaderField(0x80, "x-special", false,
-				HttpHeaderTarget.ENTITY, NOT);
-		
-		
-		
-		
-		public final static Http2HeaderField[] FIELDS = new Http2HeaderField[] {
-
-				/**
-				 * From Chrome debug: " "error":"Pseudo header must not follow regular headers.","header_name":":status""
-				 */
-				/* <pseudo-headers> */
-				Authority, 
-				Method, 
-				Path,
-				Scheme,
-				Status,
-				/* </pseudo-headers> */
-
-				AcceptCharset,
-				Accept,
-				AcceptCharset,
-				ACCEPT_ENCODING,
-				AcceptLanguage,
-				AcceptRanges,
-				AccessControlAllowOrigin,
-				Age,
-				Allow,
-
-				Authorization,
-				CacheControl,
-				Connection,
-				ContentDisposition,
-				ContentEncoding,
-				ContentLanguage,
-				ContentLength,
-				ContentLocation,
-				ContentRange,
-				ContentType,
-				Cookie,
-				Date,
-				ETag,
-				Expect,
-				Expires,
-				From,
-				Host,
-
-				IfMatch,
-				IfModifiedSince,
-				IfNoneMatch,
-				IfRange,
-				IfUnmodifiedSince,
-				LastModified,
-				Link,
-				Location,
-				MaxForwards,
-
-
-				Pragma,
-				ProxyAuthenticate,
-				ProxyAuthorization,
-				Range,
-				Referer,
-				Refresh,
-				RetryAfter,
-
-				Server,
-				SetCookie,
-				StrictTransportSecurity,
-				Unmapped,
-				UpgradeInsecureRequest,
-				UserAgent,
-				Vary,
-				Via,
-				WWW_Authenticate,
-				XSpecial
-		};
 	
+	/**
+	 * 
+	 */
+	public final static Http2HeaderField ALLOW = create("Allow", 22, Http2HeaderIndexing.NOT);
+
+	
+	/**
+	 * 
+	 */
+	public final static Http2HeaderField AUTHORITY = createPseudo(":authority", 1, Http2HeaderIndexing.FULL);
+
+
+
+	public final static Http2HeaderField AUTHORIZATION = create("Authorization", 23, Http2HeaderIndexing.FULL);
+
+
+	/**
+	 * 
+	 */
+	public final static Http2HeaderField CACHE_CONTROL = create("Cache-control", 24, Http2HeaderIndexing.FULL);
+
+
+
+	public final static Http2HeaderField CONNECTION = create("Connection", -1, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField CONTENT_DISPOSITION = create("Content-Disposition", 25, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField CONTENT_ENCODING = create("Content-Encoding", 26, Http2HeaderIndexing.FULL);
+
+
+	public final static Http2HeaderField CONTENT_LANGUAGE = create("Content-Language", 27, Http2HeaderIndexing.FULL);
+
+
+	/**
+	 * 
+	 */
+	public final static Http2HeaderField CONTENT_LENGTH = create("Content-Length", 28, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField CONTENT_LOCATION = create("Content-Location", 29, Http2HeaderIndexing.FULL);
+
+
+
+	public final static Http2HeaderField CONTENT_RANGE = create("Content-Range", 30,  NOT);
+
+
+	public final static Http2HeaderField CONTENT_TYPE = create("Content-Type", 31, FULL);
+
+
+	public final static Http2HeaderField COOKIE = create("Cookie", 32, NEVER);
+
+
+	public final static Http2HeaderField DATE = create("Date", 33, NAME);
+
+
+
+	public final static Http2HeaderField E_TAG = create("ETag", 34, NOT);
+
+
+
+	public final static Http2HeaderField EXPECT = create("Expect", 35, NOT);
+
+	
+	public final static Http2HeaderField EXPIRES = create("Expires", 36, NOT);
+
+
+	public final static Http2HeaderField FROM = create("From", 37, NAME);
+
+
+	public final static Http2HeaderField HOST = create("Host", 38, NAME);
+
+
+	public final static Http2HeaderField IF_MATCH = create("If-Match", 39, NOT);
+
+
+	public final static Http2HeaderField IF_MODIFIED_SINCE = create("If-Modified-Since", 40, NOT);
+
+
+	public final static Http2HeaderField IF_NONE_MATCH = create("If-None-Match", 41, NOT);
+
+
+	public final static Http2HeaderField IF_RANGE = create("If-Range", 42, NOT);
+
+	public final static Http2HeaderField IF_UNMODIFIED_SINCE = create("If-Unmodified-Since", 43, NOT);
+
+
+	public final static Http2HeaderField LAST_MODIFIED = create("Last-Modified", 44, NOT);
+
+	
+	public final static Http2HeaderField LINK = create("Link", 45, NOT);
+
+	public final static Http2HeaderField LOCATION = create("Location", 46, NOT);
+
+
+	public final static Http2HeaderField MAX_FORWARDS = create("Max-Forwads", 47, NAME);
+
+
+	public final static Http2HeaderField METHOD = createPseudo(":method", 2, FULL);
+
+
+	public final static Http2HeaderField ORIGIN = create("Origin", -1, Http2HeaderIndexing.NAME);
+
+
+	public final static Http2HeaderField PATH = createPseudo(":path", 4, FULL);
+
+
+	public final static Http2HeaderField PRAGMA = createPseudo("Pragma", -1, NOT);
+
+
+	public final static Http2HeaderField PROXY_AUTHENTICATE = create("Proxy-Authenticate", 48, NOT);
+
+	public final static Http2HeaderField PROXY_AUTHORIZATION = create("Proxy-Authorization", 49, NOT);
+
+
+	public final static Http2HeaderField RANGE = create("Range", 50, NAME);
+
+
+	public final static Http2HeaderField REFERER = create("Referer", 51, NOT);
+
+
+	public final static Http2HeaderField REFRESH = create("Refresh", 52, NOT);
+
+	public final static Http2HeaderField RETRY_AFTER = create("Retry-After", 53, NOT);
+
+
+	public final static Http2HeaderField SCHEME = createPseudo(":scheme", 6, FULL);
+
+
+	public final static Http2HeaderField SERVER = create("Server", 54, NAME);
+
+
+	public final static Http2HeaderField SET_COOKIE = create("Set-Cookie", 55, NEVER);
+
+	
+	public final static Http2HeaderField STATUS = createPseudo(":status", 8, FULL);
+
+
+	public final static Http2HeaderField STRICT_TRANSPORT_SECURITY = create("Strict-Transport-Security", 56, NOT);
+	
+
+	public final static Http2HeaderField TRANSFER_ENCODING = create("Transfer-Encoding", 57, FULL);
+
+
+	public final static Http2HeaderField X_NMAPPED = create("X-Unmapped", -1, NOT);
+
+
+	public final static Http2HeaderField UPGRADE_INSECURE_REQUESTS = create("Upgrade-Insecure-Requests", -1, NOT);
+
+
+	public final static Http2HeaderField USER_AGENT = create("User-Agent", 58, FULL);
+
+
+	public final static Http2HeaderField VARY = create("Vary", 59, NOT);
+
+
+	public final static Http2HeaderField VIA = create("via", 60, NOT);
+
+
+	public final static Http2HeaderField WWW_AUTHENTICATE = create("WWW-Authenticate", 61, NOT);
+
+
+	public final static Http2HeaderField X_Special = create("X-Special", -1, NOT);
+
+	
+	
+	private static Http2HeaderField create(String name, int staticIndex, Http2HeaderIndexing indexing) {
+		return new Http2HeaderField(name, false, staticIndex, indexing);
+	}
+	
+	
+	private static Http2HeaderField createPseudo(String name, int staticIndex, Http2HeaderIndexing indexing) {
+		return new Http2HeaderField(name, true, staticIndex, indexing);
+	}
+
+
+	public final String name;
+	
+	
+	public final String normalizedName;
+	
+	
+	/**
+	 * Locale.ROOT, StandardCharsets.ISO_8859_1
+	 */
+	public final byte[] nameBytes;
+
+	//public final int hash;
+
+	public final boolean isPseudo;
+
+	public final int nameStaticIndex;
+
+	public final Http2HeaderIndexing indexing;
+
+
+
+	public Http2HeaderField(String name, boolean isPseudo, int staticIndex, Http2HeaderIndexing indexing) {
+		super();
 		
-
-
-		public Http2HeaderField(int i, String string, boolean b, HttpHeaderTarget request, Http2HeaderIndexing name) {
-		// TODO Auto-generated constructor stub
+		this.name = name;
+		
+		this.normalizedName = name.toLowerCase(Locale.ROOT);
+		
+		this.nameBytes = normalizedName.getBytes(StandardCharsets.ISO_8859_1);
+		
+		//this.hash = Arrays.hashCode(name.to)
+		this.isPseudo = isPseudo;
+		this.nameStaticIndex = staticIndex;
+		this.indexing = indexing;
 	}
 
 

@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v2.messages;
+package com.s8.core.web.helium.http2.v2.out.response;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -7,9 +7,8 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.out.headers.Http2ResponseHeader;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 /**
  * 
@@ -19,7 +18,7 @@ import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 public class Http2Response {
 	
 	
-	public final List<Http2Header> headers = new ArrayList<Http2Header>();
+	private final List<Http2ResponseHeader> headers = new ArrayList<Http2ResponseHeader>();
 
 	
 	private HTTP2_Method method = null;
@@ -78,11 +77,11 @@ public class Http2Response {
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2Header header) {
+	public void setHeader(Http2ResponseHeader header) {
 		
-		if(header.name == Http2HeaderPresets.Method) { this.method = HTTP2_Method.get(header.value); }
-		if(header.field == Http2HeaderPresets.ContentLength) { this.contentLength = Long.parseLong(header.value); } 
-		if(header.field == Http2HeaderPresets.ContentType) { this.contentType = header.value; } 
+		if(header.field == Http2HeaderField.METHOD) { this.method = HTTP2_Method.get(header.value); }
+		if(header.field == Http2HeaderField.CONTENT_LENGTH) { this.contentLength = Long.parseLong(header.value); } 
+		if(header.field == Http2HeaderField.CONTENT_TYPE) { this.contentType = header.value; } 
 
 		headers.add(header);
 	}
@@ -98,7 +97,7 @@ public class Http2Response {
 				return false;
 			}
 			else {
-				if(contentLength!=null || contentType!=null) {
+				if(contentLength > 0 || contentType!=null) {
 					return true;
 				}
 				else {
@@ -148,12 +147,10 @@ public class Http2Response {
 	}
 
 	
-	public void onHeaders(Consumer<Http2Header> consumer) {
+	public void onHeaders(Consumer<Http2ResponseHeader> consumer) {
 		headers.forEach(consumer);
 	}
 
-
-	
 	
 	
 	
@@ -166,10 +163,7 @@ public class Http2Response {
 		builder.append("HTTP2:{ stream-id="+stream.getIdentifier()+"\n");
 
 		// <headers>
-		for(HTTP2_Header.Prototype prototype : HTTP2_Header.PROTOTYPES) {
-			HTTP2_Header header = prototype.retrieve(this);
-			builder.append("\t"+header+"\n");
-		}
+		headers.forEach(header -> builder.append("\t"+header+"\n"));
 		
 		// </headers>
 

@@ -1,6 +1,6 @@
-package com.s8.core.web.helium.http2.v2.out.headers;
+package com.s8.core.web.helium.http2.v2.out.hpack;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
 
 /**
  * <p>
@@ -177,9 +177,9 @@ public class HPACK_DynamicTable {
 	 * @param header
 	 * @param objectSize
 	 */
-	public void add(Http2Header header) {
+	public void addHeader(Http2ResponseHeader header) {
 
-		Entry entry = new Entry(false, insert, header);
+		Entry entry = new Entry(insert, false, header);
 		
 		size += entry.size;
 		length += 1;
@@ -233,7 +233,7 @@ public class HPACK_DynamicTable {
 				ri = (resizedInsert-k)%resizedCapacity;
 				entry = entries[i];
 				
-				Entry rEntry = new Entry(false, ri, entry.header);
+				Entry rEntry = new Entry(ri, false, entry.header);
 				resizedEntries[ri] = entry;
 				table.onEntryInserted(rEntry);
 			}

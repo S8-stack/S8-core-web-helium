@@ -1,4 +1,6 @@
-package com.s8.core.web.helium.http2.v2.out.headers;
+package com.s8.core.web.helium.http2.v2.out.hpack;
+
+import java.io.IOException;
 
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
 
@@ -54,8 +56,9 @@ public class Encodings {
 	 * </pre>
 	 * 
 	 * Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name
+	 * @throws IOException 
 	 */
-	public static void encodeWithIncrementalIndexing(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding, boolean isVerbose) {
+	public static void encodeWithIncrementalIndexing(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding, boolean isVerbose) throws IOException {
 		
 		if(isVerbose) {
 			System.out.print("[HPACK_Encoding] Literal Header Field with Incremental Indexing (indexed name) \n");
@@ -99,8 +102,9 @@ public class Encodings {
 	 * @param name
 	 * @param value
 	 * @param isHuffmanEncoding
+	 * @throws IOException 
 	 */
-	public static void encodeWithIncrementalIndexing(HPACK_Data data, String name, String value, boolean isHuffmanEncoding, boolean isVerbose) {
+	public static void encodeWithIncrementalIndexing(HPACK_Data data, byte[] nameBytes, String value, boolean isHuffmanEncoding, boolean isVerbose) throws IOException {
 		
 		if(isVerbose) {
 			System.out.print("[HPACK_Encoding] Literal Header Field with Incremental Indexing (literal name) \n");
@@ -108,7 +112,7 @@ public class Encodings {
 		
 		data.putByte((byte) 0x40);
 		
-		data.putString(name, isHuffmanEncoding);
+		data.putString(nameBytes, isHuffmanEncoding);
 		
 		data.putString(value, isHuffmanEncoding);
 		
@@ -136,8 +140,9 @@ public class Encodings {
 	 * @param nameIndex
 	 * @param value
 	 * @param isHuffmanEncoding
+	 * @throws IOException 
 	 */
-	public static void encodeWithoutIndexing(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding) {
+	public static void encodeWithoutIndexing(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding) throws IOException {
 		
 		//data.putInteger((byte) 0x10, 4, nameIndex);
 		data.putInteger((byte) 0x00, 4, nameIndex);
@@ -176,12 +181,13 @@ public class Encodings {
 	 * @param name
 	 * @param value
 	 * @param isHuffmanEncoding
+	 * @throws IOException 
 	 */
-	public static void encodeWithoutIndexing(HPACK_Data data, String name, String value, boolean isHuffmanEncoding) {
+	public static void encodeWithoutIndexing(HPACK_Data data, byte[] nameBytes, String value, boolean isHuffmanEncoding) throws IOException {
 		
 		data.putByte((byte) 0x00);
 		
-		data.putString(name, isHuffmanEncoding);
+		data.putString(nameBytes, isHuffmanEncoding);
 		
 		data.putString(value, isHuffmanEncoding);
 	}
@@ -211,8 +217,9 @@ public class Encodings {
 	 * @param nameIndex
 	 * @param value
 	 * @param isHuffmanEncoding
+	 * @throws IOException 
 	 */
-	public static void encodeAsNeverIndexed(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding) {
+	public static void encodeAsNeverIndexed(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding) throws IOException {
 		
 		//data.putInteger((byte) 0x10, 4, nameIndex);
 		data.putInteger((byte) 0x00, 4, nameIndex);
@@ -249,12 +256,13 @@ public class Encodings {
 	 * @param nameIndex
 	 * @param value
 	 * @param isHuffmanEncoding
+	 * @throws IOException 
 	 */
-	public static void encodeAsNeverIndexed(HPACK_Data data, String name, String value, boolean isHuffmanEncoding) {
+	public static void encodeAsNeverIndexed(HPACK_Data data, byte[] nameBytes, String value, boolean isHuffmanEncoding) throws IOException {
 		
 		data.putByte((byte) 0x10);
 		
-		data.putString(name, isHuffmanEncoding);
+		data.putString(nameBytes, isHuffmanEncoding);
 		
 		data.putString(value, isHuffmanEncoding);
 	}

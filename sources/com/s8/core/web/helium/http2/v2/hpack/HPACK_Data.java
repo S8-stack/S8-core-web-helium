@@ -333,6 +333,17 @@ public class HPACK_Data {
 
 	
 	
+	/**
+	 * 
+	 * @param str
+	 * @param isHuffmanEncoded
+	 * @return a flag indicating if the writing has been successful
+	 * @throws IOException 
+	 */
+	public void putString(String str, boolean isHuffmanEncoded) throws IOException {
+		putString(str != null ? str.getBytes(CHARSET) : null, isHuffmanEncoded);
+	}
+	
 	
 
 	/**
@@ -340,15 +351,15 @@ public class HPACK_Data {
 	 * @param str
 	 * @param isHuffmanEncoded
 	 * @return a flag indicating if the writing has been successful
+	 * @throws IOException 
 	 */
-	public void putString(String str, boolean isHuffmanEncoded) {
+	public void putString(byte[] strBytes, boolean isHuffmanEncoded) throws IOException {
 		
-		if(str==null) {
-			throw new RuntimeException("[HPACH_Data] null string");
+		if(strBytes == null) {
+			throw new IOException("[HPACH_Data] null string");
 		}
-		byte[] strBytes = str.getBytes(CHARSET);
 		if(strBytes.length==0) {
-			throw new RuntimeException("[HPACH_Data] empty string");
+			throw new IOException("[HPACH_Data] empty string");
 		}
 
 		if(isHuffmanEncoded) {

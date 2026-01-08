@@ -1,6 +1,6 @@
-package com.s8.core.web.helium.http2.v2.out.headers;
+package com.s8.core.web.helium.http2.v2.out.hpack;
 
-import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
 
 /**
  * RFC 7541 (HPACK)/4.1
@@ -30,16 +30,16 @@ public class Entry {
 	 */
 	public final int position;
 	
-	public final Http2Header header;
+	public final Http2ResponseHeader header;
 
 	public final int size;
 	
 	public boolean hasBeenDropped = false;	
 	
-	public Entry(boolean isStatic, int position, Http2Header header) {
+	public Entry(int position, boolean isStatic, Http2ResponseHeader header) {
 		super();
-		this.isStatic = isStatic;
 		this.position = position;
+		this.isStatic = isStatic;
 		this.header = header;
 		this.size = header.getSize();
 	}

@@ -11,34 +11,34 @@ import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.v2.headers.Http2Header;
 import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.messages.Http2Response;
+import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 
 public class Http2Request {
-	
+
 
 
 	public final List<Http2RequestHeader> headers = new ArrayList<Http2RequestHeader>();
-	
+
 	/* <automatically parsed headers> */
 	public String path;
-	
+
 	private HTTP2_Method method = null;
-	
+
 	public String authority;
-	
+
 	//public String authorisation;	
 	private long contentLength = -1;
 	private String contentType;
-	
+
 	/* </automatically parsed headers> */
-	
+
 
 	public HTTP2_Method getMethod() {
 		return method;
 	}
-	
-	
+
+
 	public long getContentLength() {
 		return contentLength;
 	}
@@ -88,23 +88,39 @@ public class Http2Request {
 	public void setHeader(Http2RequestHeader header) {		
 		headers.add(header);
 	}
-	
-	
-	public Http2RequestHeader getFirstMatchingHeader(Http2HeaderField field) {
-		String 
-	}
-	
-	public Http2RequestHeader getFirstMatchingHeader(String name) {
+
+
+	public Http2RequestHeader concataneMatchingHeaders(String name) {
 		if(name != null) {
 			byte[] nameBytes = name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1);
 			int n = headers.size();
 			Http2RequestHeader header;
 			for(int i = 0; i<n; i++) {
-				if((header = headers.get(i)).matchName(nameBytes)) { return header; }
+				if((header = headers.get(i)).matchName(nameBytes)) { return header.value; }
 			}
 		}
 		return null;
 	}
+
+
+	public String getFirstMatchingHeaderValue(String name) {
+		return name != null ? 
+				getFirstMatchingHeaderValue(name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1)) : 
+					null;
+	}
+
+
+	public String getFirstMatchingHeaderValue(byte[] nameBytes) {
+		if(nameBytes != null) {
+			int n = headers.size();
+			Http2RequestHeader header;
+			for(int i = 0; i<n; i++) {
+				if((header = headers.get(i)).matchName(nameBytes)) { return header.value; }
+			}
+		}
+		return null;
+	}
+
 
 
 	public boolean isWaitingForData() {
@@ -126,7 +142,7 @@ public class Http2Request {
 			}	
 		}
 	}
-	
+
 
 
 
@@ -157,16 +173,16 @@ public class Http2Request {
 		return dataFragmentHead;
 	}
 
-	
+
 	public void onHeaders(Consumer<Http2Header> consumer) {
 		headers.forEach(consumer);
 	}
 
 
-	
-	
-	
-	
+
+
+
+
 
 
 	@Override
@@ -179,7 +195,7 @@ public class Http2Request {
 		for(Http2Header header : headers) {
 			builder.append("\t"+header+"\n");
 		}
-		
+
 		// </headers>
 
 		// <payload>
