@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
+import com.s8.core.web.helium.http2.v2.headers.Http2Header;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 /**
@@ -17,7 +18,7 @@ import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 public class HTTP2_Message {
 	
 	
-	public final List<Http2RequestHeader> headers = new ArrayList<Http2RequestHeader>();
+	public final List<Http2Header> headers = new ArrayList<Http2Header>();
 
 	
 	private HTTP2_Method method = null;
@@ -80,7 +81,7 @@ public class HTTP2_Message {
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2RequestHeader header) {
+	public void setHeader(Http2Header header) {
 		
 		if(header.field == Http2HeaderPresets.Method) { this.method = HTTP2_Method.get(header.value); }
 		if(header.field == Http2HeaderPresets.ContentLength) { this.contentLength = Long.parseLong(header.value); } 
@@ -150,7 +151,7 @@ public class HTTP2_Message {
 	}
 
 	
-	public void onHeaders(Consumer<Http2RequestHeader> consumer) {
+	public void onHeaders(Consumer<Http2Header> consumer) {
 		headers.forEach(consumer);
 	}
 

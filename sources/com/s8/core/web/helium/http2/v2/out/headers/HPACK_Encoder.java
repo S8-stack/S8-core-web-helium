@@ -3,18 +3,16 @@ package com.s8.core.web.helium.http2.v2.out.headers;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.headers.Http2Header;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Data;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_DynamicTable;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_HeaderEntry;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_StaticTable;
-import com.s8.core.web.helium.http2.v2.hpack.HPACK_DynamicTable.Entry;
-import com.s8.core.web.helium.http2.v2.messages.Http2HeaderIndexing;
 import com.s8.core.web.helium.http2.v2.messages.Http2HeaderRefresh;
-import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
 
 public class HPACK_Encoder {
-	
+
 
 	private boolean isVerbose;
 
@@ -22,50 +20,23 @@ public class HPACK_Encoder {
 
 
 	public final static int NB_MAP_BUCKETS = 256;
-	
-	private final HPACK_DynamicTable dynamicTable;
-	
-	private final Map<String, HPACK_DynamicTable.Entry> byNameMap = new HashMap<>();
-	
-	private final Map<String, HPACK_DynamicTable.Entry> byReadingMap = new HashMap<>();
+
+	private final HPACK_Table table;
+
 
 	public HPACK_Encoder(HPACK_Context context, int dynamicTableMaxSize, boolean isHuffmanEncoding, boolean isVerbose) {
 		super();
-		
+
 		clear();
-		
-		
-		dynamicTable = new HPACK_DynamicTable(dynamicTableMaxSize) {
-			public @Override void onClearEntries() {
-				clear();
-			}
 
-			public @Override void onEntryInserted(Entry entry) {
-				Http2ResponseHeader header = (Http2ResponseHeader) entry.object;
-				byNameMap.put(header.getName(), entry);
-				byReadingMap.put(header.getReading(), entry);
-			}
+		table = new HPACK_Table(dynamicTableMaxSize);
 
-			public @Override void onEntryDropped(Entry entry) {
-				Http2ResponseHeader header = (Http2ResponseHeader) entry.object;
-				
-				String name = header.getName();
-				Entry storedEntry = byNameMap.get(name);
-				if(storedEntry!= null && storedEntry.hasBeenDropped) { byNameMap.remove(name); }
-				
-				String reading = header.getName();
-				storedEntry = byReadingMap.get(name);
-				if(storedEntry!= null && storedEntry.hasBeenDropped) { byReadingMap.remove(reading); }
-			}
-			
-		};		
-		
 		this.isVerbose = isVerbose;
 		this.isHuffmanEncoding = isHuffmanEncoding;
 	}
 
-	public void encode(HPACK_Data data, Http2RequestHeader... headers) {
-		for(Http2RequestHeader header : headers) {
+	public void encode(HPACK_Data data, Http2Header... headers) {
+		for(Http2Header header : headers) {
 			encode(data, header);
 		}
 	}
@@ -75,160 +46,90 @@ public class HPACK_Encoder {
 	 * @param header
 	 * @return is writing successful
 	 */
-	public void encode(HPACK_Data data, Http2ResponseHeader header) {
+	public void encode(HPACK_Data data, Http2Header header) {
 
 		if(isVerbose) {
 			System.out.println("[HPACK] EncodingTable: start to encode "+header+" ...");
 		}
-		
 
-		Http2HeaderField type = header.field;
-		int index;
-		if((index = findMatchingReading(header)) >= 0) {
-			if(isVerbose) {
-				System.out.println("\tchoose IndexedHeader with index = "+index);
-			}
-			Encodings.encodeIndexedHeader(data, index);
+
+
+		/* encode */
+		int fullIndex = table.findMatchingReading(header);
+		if(fullIndex >= 0) {
+			Encodings.encodeIndexedHeader(data, fullIndex, isVerbose);
 		}
 		else if(type.behavior == Http2HeaderIndexing.FULL) {
-			index = findMatchingName(header);
-			
-						/* <name> */
-						if(index >= 0) {
-							if(isVerbose) {
-								System.out.print("[HPACK_Encoding] indexed name with index=" + index + "\n");
-							}
-							
-							/*
-							 * Literal Header Field with Indexing (Incremental Indexing).
-							 * This adds the header to the decoded list and inserts it into the dynamic table (for future indexing).
-							 * 
-							 * Indexed Name (name from table):
-							 * 
-							 * 0   1   2   3   4   5   6   7
-							 * +---+---+---+---+---+---+---+---+
-							 * | 0 | 1 |      Index (6+)       |
-							 * +---+---+-----------------------+
-							 * | H |     Value Length (7+)     |
-							 * +---+---------------------------+
-							 * | Value String (Length octets)  |
-							 * +-------------------------------+
-							 */
-							
-							/* intermediate : only sharing header's name index */
-							data.putInteger((byte) 0x40, 6, index);
-							
-							data.putString(header.getValue(), isHuffmanEncoding);
-						}
-						else {
-							if(isVerbose) {
-								System.out.print("[HPACK_Encoding] new name \n");
-							}
-							
-							/**
-							 * Literal Name (new name):
-							 * 
-							 * 0   1   2   3   4   5   6   7
-							 * +---+---+---+---+---+---+---+---+
-							 * | 0 | 1 |           0           |
-							 * +---+---+-----------------------+
-							 * | H |     Name Length (7+)      |
-							 * +---+---------------------------+
-							 * |  Name String (Length octets)  |
-							 * +---+---------------------------+
-							 * | H |     Value Length (7+)     |
-							 * +---+---------------------------+
-							 * | Value String (Length octets)  |
-							 * +-------------------------------+
-							 */
-							/* least favourable: complete encoding */
-							data.putByte((byte) 0x40);
-							
-							data.putString(header.getName(), isHuffmanEncoding);
-							
-							data.putString(header.getValue(), isHuffmanEncoding);
-						}
-		}
-		else if(type.behavior == Http2HeaderIndexing.NAME) {
-			index = findMatchingName(header);
-			
+			int nameIndex = table.findMatchingName(header);
+
 			/* <name> */
-			if(index >= 0) {
-				/*
-				 * Literal Header Field without Indexing
-				 * 
-				 * 0   1   2   3   4   5   6   7
-				 * +---+---+---+---+---+---+---+---+
-				 * | 0 | 0 | 0 | 0 |  Index (4+)   |
-				 * +---+---+-----------------------+
-				 * | H |     Value Length (7+)     |
-				 * +---+---------------------------+
-				 * | Value String (Length octets)  |
-				 * +-------------------------------+
-				 * 
-				 */
-				data.putInteger((byte) 0x10, 4, index);
-				
-				data.putString(header.getValue(), isHuffmanEncoding);
+			if(nameIndex >= 0) {
+				Encodings.encodeWithIncrementalIndexing(data, nameIndex, header.getValue(), isHuffmanEncoding, isVerbose);
 			}
 			else {
-				
+				Encodings.encodeWithIncrementalIndexing(data, header.getName(), header.getValue(), isHuffmanEncoding, isVerbose);
 			}
-			
-		}
-						
-
-						
-
-						/* </value> */
-						
-						// THEN store (order is significant)
-						addHeader(header);
-			
 		}
 		else if(type.behavior == Http2HeaderIndexing.NAME) {
-			
-			
-		}
+			int nameIndex = findMatchingName(header);
 
-		/* most favorable: direct index */
-		switch(type.behavior) {
-		case FULL:
-		
-			
-			
-		case FEW_STATES:
-
-			
-			else if((index = findMatchingName(header)) >= 0) {
-				if(isVerbose) {
-					System.out.println("\tchoose IndexedHeader with index = "+index);
-				}
-				return enco
+			/* <name> */
+			if(nameIndex >= 0) {
+				/* Do not pollute table with another instance which would have the same name */
+				Encodings.encodeWithoutIndexing(data, nameIndex, header.getValue(), isHuffmanEncoding);
 			}
-
-		case ALWAYS_RENEWED:
-		default:
-
-			/* At this point, we can only go for literal encoding */			
-			return forkLiteralEncoding(header, data);
-			
+			else {
+				/* add one instance of an header with this specific name */
+				Encodings.encodeWithIncrementalIndexing(data, header.getName(), header.getValue(), isHuffmanEncoding, isVerbose);
+			}
 		}
+		else if(type.behavior == Http2HeaderIndexing.NOT) {
+			int nameIndex = findMatchingName(header);
+
+			/* <name> */
+			if(nameIndex >= 0) {
+				/* Do not pollute table with another instance which would have the same name */
+				Encodings.encodeWithoutIndexing(data, nameIndex, header.getValue(), isHuffmanEncoding);
+			}
+			else {
+				/* add one instance of an header with this specific name */
+				Encodings.encodeWithoutIndexing(data, header.getName(), header.getValue(), isHuffmanEncoding);
+			}
+		}
+		else {
+			int nameIndex = findMatchingName(header);
+
+			/* <name> */
+			if(nameIndex >= 0) {
+				/* Do not pollute table with another instance which would have the same name */
+				Encodings.encodeAsNeverIndexed(data, nameIndex, header.getValue(), isHuffmanEncoding);
+			}
+			else {
+				/* add one instance of an header with this specific name */
+				Encodings.encodeAsNeverIndexed(data, header.getName(), header.getValue(), isHuffmanEncoding);
+			}
+		}
+
+		/* </encode> */
+
+		// THEN store (order is significant)
+		addHeader(header);
+
 	}
 
-	
+
 
 
 	private void encodeIndexedHeader(HPACK_Data data, int index) {
 		data.putInteger((byte) 0x80, 7, index);
 	}
-	
-	
+
+
 	private void encodeLiteralHeader(HPACK_Data data, int index) {
 		// encode
 		encodeLiteralHeader(data, (byte) 0x40, 6, index);
 	}
-	
+
 	/**
 	 * 
 	 * @param header
@@ -236,13 +137,13 @@ public class HPACK_Encoder {
 	 */
 	private void encodeLiteralHeader(HPACK_Data data, byte b, int prefixLength, int index) {
 
-	
-			if(isVerbose) {
-				System.out.print("[HPACK_Encoding] indexed name with index=" + index + "\n");
-			}
-			/* intermediate : only sharing header's name index */
-			data.putInteger(b, prefixLength, index);
-		
+
+		if(isVerbose) {
+			System.out.print("[HPACK_Encoding] indexed name with index=" + index + "\n");
+		}
+		/* intermediate : only sharing header's name index */
+		data.putInteger(b, prefixLength, index);
+
 	}
 
 
@@ -254,10 +155,10 @@ public class HPACK_Encoder {
 			if(isVerbose) {
 				System.out.print("\tchoose IncrementalIndexing with ");
 			}
-			
-			
+
+
 			return true;
-			
+
 		case Http2HeaderRefresh.ALWAYS_RENEWED:
 			if(isVerbose) {
 				System.out.print("\tchoose NeverIndexed with ");
@@ -278,11 +179,11 @@ public class HPACK_Encoder {
 	 */
 	private void encodeLiteralHeader(byte b, int prefixLength, Http2ResponseHeader header, HPACK_Data data) {
 
-	
-		
+
+
 	}
 
-	
+
 
 	public static class Bucket {
 
@@ -312,7 +213,7 @@ public class HPACK_Encoder {
 				tail = entry.previous;
 			}
 		}
-		
+
 		public int getFirstIndex() {
 			if(head!=null) {
 				return head.getIndex();
@@ -321,7 +222,7 @@ public class HPACK_Encoder {
 				return -1;
 			}
 		}
-		
+
 		public int getMatchingIndex(String value) {
 			HPACK_HeaderEntry entry = head;
 			while(entry!=null) {
@@ -339,19 +240,19 @@ public class HPACK_Encoder {
 
 	private Bucket[] buckets;
 
-	
+
 	public void addHeader(Http2ResponseHeader header) {
 		dynamicTable.add(header);
 	}
 
-	
+
 	/**
 	 * Not used (for legacy)
 	 * 
 	 * @param index
 	 * @return
 	 */
-	public Http2RequestHeader getHeader(int index) {
+	public Http2Header getHeader(int index) {
 		if(index < HPACK_StaticTable.OFFSET) {
 			return HPACK_StaticTable.TABLE.get(index);
 		}
@@ -365,39 +266,8 @@ public class HPACK_Encoder {
 		dynamicTable.resize(dynamicTableMaxSize);
 	}
 
-	
-	private void append(HPACK_HeaderEntry entry) {
-		Bucket bucket = buckets[entry.getCode()];
-		bucket.append(entry);
-	}
 
-	private void remove(HPACK_HeaderEntry entry) {
-		Bucket bucket = buckets[entry.getCode()];
-		bucket.remove(entry);
-	}
-	
-	
-	public int findMatchingName(Http2ResponseHeader header) {
-		HPACK_DynamicTable.Entry entry = byNameMap.get(header.getName());
-		if(entry != null && !entry.hasBeenDropped) {
-			return dynamicTable.getIndexForPosition(entry.position) + HPACK_StaticTable.OFFSET;
-		}
-		else {
-			return -1;
-		}
-	}
-	
-	public int findMatchingReading(Http2ResponseHeader header) {
-		HPACK_DynamicTable.Entry entry = byReadingMap.get(header.getReading());
-		if(entry != null && !entry.hasBeenDropped) {
-			return dynamicTable.getIndexForPosition(entry.position) + HPACK_StaticTable.OFFSET;
-		}
-		else {
-			return -1;
-		}
-	}
-	
-	
+
 	/**
 	 * Clear internal map by rebuilding buckets array
 	 * 
@@ -408,7 +278,7 @@ public class HPACK_Encoder {
 			buckets[i] = new Bucket();
 		}
 	}
-	
-	
-	
+
+
+
 }

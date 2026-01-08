@@ -4,7 +4,9 @@ package com.s8.core.web.helium.http2.v2.messages;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderIndexing;
+import com.s8.core.web.helium.http2.v2.out.headers.HttpHeaderTarget;
 
 /**
  * 

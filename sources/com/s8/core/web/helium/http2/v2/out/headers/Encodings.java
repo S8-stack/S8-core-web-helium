@@ -25,7 +25,10 @@ public class Encodings {
 	 * @param data
 	 * @param index
 	 */
-	public static void encodeIndexedHeader(HPACK_Data data, int index) {
+	public static void encodeIndexedHeader(HPACK_Data data, int index, boolean isVerbose) {
+		if(isVerbose) {
+			System.out.print("[HPACK_Encoding] ecode fully indexed header with index=" + index + "\n");
+		}
 		data.putInteger((byte) 0x80, 7, index);
 	}
 	
@@ -52,9 +55,12 @@ public class Encodings {
 	 * 
 	 * Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name
 	 */
-	public static void encodeWithIncrementalIndexing(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding) {
+	public static void encodeWithIncrementalIndexing(HPACK_Data data, int nameIndex, String value, boolean isHuffmanEncoding, boolean isVerbose) {
 		
-
+		if(isVerbose) {
+			System.out.print("[HPACK_Encoding] Literal Header Field with Incremental Indexing (indexed name) \n");
+		}
+		
 		data.putInteger((byte) 0x40, 6, nameIndex);
 		
 		data.putString(value, isHuffmanEncoding);
@@ -94,7 +100,11 @@ public class Encodings {
 	 * @param value
 	 * @param isHuffmanEncoding
 	 */
-	public static void encodeWithIncrementalIndexing(HPACK_Data data, String name, String value, boolean isHuffmanEncoding) {
+	public static void encodeWithIncrementalIndexing(HPACK_Data data, String name, String value, boolean isHuffmanEncoding, boolean isVerbose) {
+		
+		if(isVerbose) {
+			System.out.print("[HPACK_Encoding] Literal Header Field with Incremental Indexing (literal name) \n");
+		}
 		
 		data.putByte((byte) 0x40);
 		

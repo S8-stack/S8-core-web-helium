@@ -1,0 +1,107 @@
+package com.s8.core.web.helium.http2.v2.out.headers;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.hpack.HPACK_StaticTable;
+
+public class HPACK_Table {
+	
+	private final HPACK_DynamicTable dynamicTable;
+	
+	private final Map<String, Entry> byNameMap = new HashMap<>();
+
+	private final Map<String, Entry> byReadingMap = new HashMap<>();
+
+
+	public HPACK_Table(int dynamicTableMaxSize) {
+		super();
+
+		dynamicTable = new HPACK_DynamicTable(this, dynamicTableMaxSize);
+		
+		onClearEntries();
+		
+		
+	}
+	
+	
+
+	void onClearEntries() {
+		byNameMap.clear();
+		byReadingMap.clear();
+		
+		List<Http2Header> staticHeaders = HPACK_StaticTable.TABLE.entries;
+		int n = staticHeaders.size();
+		for(int i = 0; i<n; i++) {
+			Http2Header header = staticHeaders.get(i);
+			byNameMap.put(header.name, new Entry(true, i, header));
+			
+			if(header.value != null) {
+				byReadingMap.put(header.getReading(), new Entry(true, i, header));	
+			}
+		}
+	}
+
+	void onEntryInserted(Entry entry) {
+		Http2Header header = entry.header;
+		byNameMap.put(header.name, entry);
+		byReadingMap.put(header.getReading(), entry);
+	}
+
+	
+	/**
+	 * 
+	 * @param entry
+	 */
+	void onEntryDropped(Entry entry) {
+		Http2Header header = entry.header;
+
+		String name = header.name;
+		Entry storedEntry = byNameMap.get(name);
+		if(storedEntry!= null && storedEntry.hasBeenDropped && !storedEntry.isStatic) { 
+			byNameMap.remove(name); 
+		}
+
+		String reading = header.getReading();
+		storedEntry = byReadingMap.get(reading);
+		if(storedEntry!= null && storedEntry.hasBeenDropped && !storedEntry.isStatic) { 
+			byReadingMap.remove(reading);
+		}
+	}
+	
+	
+
+	public int findMatchingName(Http2Header header) {
+		Entry entry = byNameMap.get(header.name);
+		if(entry == null) {
+			return -1;
+		}
+		else if(entry.isStatic) {
+			return entry.position + 1;
+		}
+		else if(!entry.hasBeenDropped) {
+			return dynamicTable.getIndexForPosition(entry.position) + HPACK_StaticTable.OFFSET;
+		}
+		else {
+			return -1;
+		}
+	}
+
+	public int findMatchingReading(Http2Header header) {
+		Entry entry = byReadingMap.get(header.getReading());
+		if(entry == null) {
+			return -1;
+		}
+		else if(entry.isStatic) {
+			return entry.position + 1;
+		}
+		else if(!entry.hasBeenDropped) {
+			return dynamicTable.getIndexForPosition(entry.position) + HPACK_StaticTable.OFFSET;
+		}
+		else {
+			return -1;
+		}
+	}
+}

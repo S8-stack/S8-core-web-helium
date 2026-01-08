@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
+import com.s8.core.web.helium.http2.v2.headers.Http2Header;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 
@@ -13,7 +14,7 @@ public class Http2Request {
 	
 
 
-	public final List<Http2RequestHeader> headers = new ArrayList<Http2RequestHeader>();
+	public final List<Http2Header> headers = new ArrayList<Http2Header>();
 	
 	/* <automatically parsed headers> */
 	public String path;
@@ -80,7 +81,7 @@ public class Http2Request {
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2RequestHeader header) {
+	public void setHeader(Http2Header header) {
 		
 		/* <automatically parsed headers> */
 		switch(header.name) {
@@ -148,7 +149,7 @@ public class Http2Request {
 	}
 
 	
-	public void onHeaders(Consumer<Http2RequestHeader> consumer) {
+	public void onHeaders(Consumer<Http2Header> consumer) {
 		headers.forEach(consumer);
 	}
 
@@ -166,7 +167,7 @@ public class Http2Request {
 		builder.append("HTTP2:{ stream-id="+stream.getIdentifier()+"\n");
 
 		// <headers>
-		for(Http2RequestHeader header : headers) {
+		for(Http2Header header : headers) {
 			builder.append("\t"+header+"\n");
 		}
 		

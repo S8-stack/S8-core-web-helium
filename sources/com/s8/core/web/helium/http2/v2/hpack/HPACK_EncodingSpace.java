@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http2.v2.hpack;
 
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v2.messages.Http2RequestHeader;
+import com.s8.core.web.helium.http2.v2.headers.Http2Header;
 
 /**
  * <p>
