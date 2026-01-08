@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.http2.v2.headers;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -10,7 +12,7 @@ import java.util.Locale;
 public class Http2Header {
 	
 	
-	public static Http2Header fromNetwork(String name, String value) {
+	public static Http2Header fromNetwork(byte[] name, String value) {
 		
 		/**
 		 * name of the header field. This name is US_ASCII in lower case.
@@ -37,14 +39,16 @@ public class Http2Header {
 	}
 	
 	public static Http2Header create(String name, String value) {
-		return new Http2Header(name.toLowerCase(Locale.ROOT), value);
+		return new Http2Header(
+				name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1),
+				value);
 	}
 
 	
 	/**
 	 * Lower case guaranteed
 	 */
-	public final String name;
+	public final byte[] name;
 	
 	public final String value;
 	
@@ -56,10 +60,21 @@ public class Http2Header {
 	 * @param name
 	 * @param value
 	 */
-	private Http2Header(String name, String value) {
+	private Http2Header(byte[] name, String value) {
 		super();
 		this.name = name;
 		this.value = value;
+	}
+	
+	
+	/**
+	 * 
+	 * @param name
+	 */
+	public boolean matchName(byte[] name) {
+		
+		/** accelerated with intrinsic support (vectorized operation) */
+		return Arrays.mismatch(this.name, name) == -1;
 	}
 	
 
@@ -101,7 +116,7 @@ public class Http2Header {
 	 * 
 	 */
 	public int getSize() {
-		return name.length() + value.length() + 32;
+		return name.length + value.length() + 32;
 	}
 	
 	

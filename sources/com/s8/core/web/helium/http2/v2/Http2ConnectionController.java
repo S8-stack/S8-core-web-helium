@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2;
 
-import com.s8.core.web.helium.http2.v2.messages.Http2Request;
+import com.s8.core.web.helium.http2.v2.request.Http2Request;
 
 public abstract class Http2ConnectionController {
 

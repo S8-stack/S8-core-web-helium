@@ -1,7 +1,10 @@
-package com.s8.core.web.helium.http2.v2.out.headers;
+package com.s8.core.web.helium.http2.v2.headers;
 
 import static com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderIndexing.*;
 import static com.s8.core.web.helium.http2.v2.out.headers.HttpHeaderTarget.*;
+
+import com.s8.core.web.helium.http2.v2.out.headers.Http2HeaderIndexing;
+import com.s8.core.web.helium.http2.v2.out.headers.HttpHeaderTarget;
 
 
 

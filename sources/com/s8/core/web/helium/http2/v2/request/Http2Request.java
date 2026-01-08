@@ -1,20 +1,24 @@
-package com.s8.core.web.helium.http2.v2.messages;
+package com.s8.core.web.helium.http2.v2.request;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.v2.headers.Http2Header;
+import com.s8.core.web.helium.http2.v2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.v2.messages.Http2Response;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_Stream;
 
 public class Http2Request {
 	
 
 
-	public final List<Http2Header> headers = new ArrayList<Http2Header>();
+	public final List<Http2RequestHeader> headers = new ArrayList<Http2RequestHeader>();
 	
 	/* <automatically parsed headers> */
 	public String path;
@@ -81,20 +85,25 @@ public class Http2Request {
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2Header header) {
-		
-		/* <automatically parsed headers> */
-		switch(header.name) {
-		case ":path" : path = header.value; break;
-		case ":method" : method = HTTP2_Method.get(header.value); break;
-		case ":authority" : authority = header.value; break;
-		case "content-length" : contentLength = Long.parseLong(header.value); break;
-		case "content-type" : contentType = header.value; break;
-		//case "authorization" : authorisation = header.value; break;
-		}
-		/* </automatically parsed headers> */
-		
+	public void setHeader(Http2RequestHeader header) {		
 		headers.add(header);
+	}
+	
+	
+	public Http2RequestHeader getFirstMatchingHeader(Http2HeaderField field) {
+		String 
+	}
+	
+	public Http2RequestHeader getFirstMatchingHeader(String name) {
+		if(name != null) {
+			byte[] nameBytes = name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1);
+			int n = headers.size();
+			Http2RequestHeader header;
+			for(int i = 0; i<n; i++) {
+				if((header = headers.get(i)).matchName(nameBytes)) { return header; }
+			}
+		}
+		return null;
 	}
 
 
