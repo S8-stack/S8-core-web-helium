@@ -9,9 +9,8 @@ import com.s8.core.web.helium.http2.v2.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.out.hpack.HPACK_Encoder;
-import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamMapping;
-import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
@@ -29,7 +28,6 @@ public class Http2Connection implements SslConnectionHandler {
 	
 	private Http2ConnectionController controller;
 
-	private HPACK_Context hpackContext;
 
 	public final Http2Inbound inbound;
 
@@ -67,12 +65,11 @@ public class Http2Connection implements SslConnectionHandler {
 	 * @param hpackContext
 	 * @param configuration
 	 */
-	public Http2Connection(SslConnection sslConnection, String name, boolean isServerSide, HPACK_Context hpackContext, Http2Configuration config) {
+	public Http2Connection(SslConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
 		super();
 		
 		this.sslConnection = sslConnection;
 		this.isServerSide = isServerSide;
-		this.hpackContext = hpackContext;
 		
 		
 		isVerbose = config.isHTTP2Verbose;
@@ -83,7 +80,6 @@ public class Http2Connection implements SslConnectionHandler {
 				config.isHPACKVerbose);
 
 		encoder = new HPACK_Encoder(
-				hpackContext, 
 				settings.headerTableSize, 
 				config.isHuffmanEncoding, 
 				config.isHPACKVerbose);
@@ -234,9 +230,6 @@ public class Http2Connection implements SslConnectionHandler {
 
 
 
-	public HPACK_Context HPACK_getContext() {
-		return hpackContext;
-	}
 
 	@Override
 	public void onBound() {

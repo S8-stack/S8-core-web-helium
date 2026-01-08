@@ -10,7 +10,6 @@ import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
-import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
 
 public class Http2Request {
 
@@ -48,13 +47,6 @@ public class Http2Request {
 	 */
 	public final Http2Stream stream;
 
-	/**
-	 * Inner mechanism field
-	 */
-	public final HPACK_Context context; 
-
-
-
 
 	/**
 	 * content of the response
@@ -66,15 +58,14 @@ public class Http2Request {
 	 * @param context
 	 * @param streamIdentifier
 	 */
-	public Http2Request(HPACK_Context context, Http2Stream stream) {
+	public Http2Request(Http2Stream stream) {
 		super();
-		this.context = context;
 		this.stream = stream;
 	}
 
 
 	public Http2Response respond() {
-		return new Http2Response(context, stream);
+		return new Http2Response(stream);
 	}
 
 

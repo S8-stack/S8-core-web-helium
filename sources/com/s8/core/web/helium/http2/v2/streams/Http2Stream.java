@@ -92,7 +92,7 @@ public class Http2Stream {
 		}
 
 		if(receivedMessage==null) {
-			receivedMessage = new Http2Request(endpoint.HPACK_getContext(), this);
+			receivedMessage = new Http2Request(this);
 		}
 
 		// decode and push headers

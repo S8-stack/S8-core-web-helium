@@ -6,7 +6,6 @@ import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.out.response.Http2HeaderIndexing;
 import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
-import com.s8.core.web.helium.http2.v2.trash.hpack.HPACK_Context;
 
 public class HPACK_Encoder {
 
@@ -21,7 +20,7 @@ public class HPACK_Encoder {
 	private final HPACK_Table table;
 
 
-	public HPACK_Encoder(HPACK_Context context, int dynamicTableMaxSize, boolean isHuffmanEncoding, boolean isVerbose) {
+	public HPACK_Encoder(int dynamicTableMaxSize, boolean isHuffmanEncoding, boolean isVerbose) {
 		super();
 
 		table = new HPACK_Table(dynamicTableMaxSize);
