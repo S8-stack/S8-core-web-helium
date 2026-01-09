@@ -107,10 +107,6 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 	public boolean isEndOfStream;
 
 
-	public int payloadLength;
-
-	public int streamIdentifier;
-
 	public LinkedBytes fragment;
 
 	
