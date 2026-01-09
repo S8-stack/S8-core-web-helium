@@ -13,9 +13,6 @@ import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.out.ProcessResponse;
-import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_CONTINUATION;
-import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_DATA;
-import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_HEADERS;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 
 public class Http2Stream {
@@ -71,7 +68,7 @@ public class Http2Stream {
 		return identifier;
 	}
 
-	public void setState(HTTP2_StreamState state) {
+	public synchronized void setState(HTTP2_StreamState state) {
 		this.state = state;
 	}
 
@@ -145,7 +142,7 @@ public class Http2Stream {
 
 
 
-	public boolean isClosed() {
+	public synchronized boolean isClosed() {
 		return state == HTTP2_StreamState.CLOSED;
 	}
 
@@ -153,7 +150,7 @@ public class Http2Stream {
 
 	}
 
-	public void remoteClose() {
+	public synchronized void remoteClose() {
 		state = HTTP2_StreamState.REMOTE_HALF_CLOSED;
 	}
 
@@ -170,24 +167,5 @@ public class Http2Stream {
 		// TODO implement priority queue in HTTP2_Outbound and use priority information
 	}
 	
-	
-	
-	public void sendFrame_HEADERS(HPACK_Data data, int padding, boolean isEndOfHeaders) {
-		SendFrame_HEADERS task = new SendFrame_HEADERS(outbound, identifier, data);
-		task.setPadding(4);
-		task.isEndOfHeaders = isEndOfHeaders;
-		outbound.pushOp(task);
-	}
-	
-	
-	public void sendFrame_CONTINUATION(HPACK_Data data, boolean isEndOfHeaders) {
-		SendFrame_CONTINUATION task = new SendFrame_CONTINUATION(outbound, identifier, data, isEndOfHeaders);
-		outbound.pushOp(task);
-	}
-	
-
-	public void sendFrame_DATA(LinkedBytes fragment, boolean isEndOfStream) {
-		outbound.pushOp(new SendFrame_DATA(outbound, identifier, fragment, isEndOfStream));
-	}
 	
 }

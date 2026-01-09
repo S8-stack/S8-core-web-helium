@@ -179,9 +179,10 @@ public class HPACK_DynamicTable {
 	 */
 	public void addHeader(Http2ResponseHeader header) {
 
-		Entry entry = new Entry(insert, false, header);
 		
-		size += entry.size;
+		int entrySize = header.getSize();
+		
+		size += entrySize;
 		length += 1;
 		
 		
@@ -199,6 +200,8 @@ public class HPACK_DynamicTable {
 			
 			// eventually add new header
 			insert = (insert + 1) % capacity;
+			
+			Entry entry = new Entry(insert, false, header, entrySize);
 			entries[insert] = entry;
 			//entry.position = insert;
 			table.onEntryInserted(entry);
@@ -208,6 +211,7 @@ public class HPACK_DynamicTable {
 			insert = 0;
 			drop = 0;
 			
+			Entry entry = new Entry(insert, false, header, entrySize);
 			entries[insert] = entry;
 			table.onEntryInserted(entry);
 			isEmpty = false;
@@ -233,7 +237,7 @@ public class HPACK_DynamicTable {
 				ri = (resizedInsert-k)%resizedCapacity;
 				entry = entries[i];
 				
-				Entry rEntry = new Entry(ri, false, entry.header);
+				Entry rEntry = new Entry(ri, false, entry.header, entry.size);
 				resizedEntries[ri] = rEntry;
 				table.onEntryInserted(rEntry);
 			}
@@ -247,6 +251,17 @@ public class HPACK_DynamicTable {
 		}
 		entries = resizedEntries;
 		capacity = resizedCapacity;
+	}
+	
+	
+	public void DEBUG_print() {
+		System.out.println("<dynamic-table>");
+		int i = drop;
+		while(i <= insert) {
+			System.out.println("\t["+i+"] entry = "+entries[i].header);
+			i = i+1;
+		}
+		System.out.println("</dynamic-table>");
 	}
 	
 

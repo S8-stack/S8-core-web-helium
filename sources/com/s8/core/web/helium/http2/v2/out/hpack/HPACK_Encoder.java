@@ -46,6 +46,11 @@ public class HPACK_Encoder {
 		if(isVerbose) {
 			System.out.println("[HPACK] EncodingTable: start to encode "+header+" ...");
 		}
+		
+
+		/* DEBUG short-circuit */
+		//Encodings.encodeWithoutIndexing(data, header.field.nameBytes, header.value, isHuffmanEncoding);
+	
 
 		/* encode */
 		int fullIndex = table.findMatchingReading(header);

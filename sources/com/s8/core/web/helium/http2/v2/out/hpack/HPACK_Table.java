@@ -35,10 +35,11 @@ public class HPACK_Table {
 		int n = staticHeaders.size();
 		for(int i = 0; i<n; i++) {
 			Http2ResponseHeader header = staticHeaders.get(i);
-			byNameMap.put(header.getNormalizedName(), new Entry(i, true, header));
+			int entrySize = header.getSize();
+			byNameMap.put(header.getNormalizedName(), new Entry(i, true, header, entrySize));
 			
 			if(header.value != null) {
-				byReadingMap.put(header.getReading(), new Entry(i, true, header));	
+				byReadingMap.put(header.getReading(), new Entry(i, true, header, entrySize));	
 			}
 		}
 	}
@@ -47,6 +48,8 @@ public class HPACK_Table {
 		Http2ResponseHeader header = entry.header;
 		byNameMap.put(header.getNormalizedName(), entry);
 		byReadingMap.put(header.getReading(), entry);
+		
+		dynamicTable.DEBUG_print();
 	}
 
 	

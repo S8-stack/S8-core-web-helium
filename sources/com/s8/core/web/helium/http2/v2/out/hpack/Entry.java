@@ -36,11 +36,11 @@ public class Entry {
 	
 	public boolean hasBeenDropped = false;	
 	
-	public Entry(int position, boolean isStatic, Http2ResponseHeader header) {
+	public Entry(int position, boolean isStatic, Http2ResponseHeader header, int size) {
 		super();
 		this.position = position;
 		this.isStatic = isStatic;
 		this.header = header;
-		this.size = header.getSize();
+		this.size = size;
 	}
 }

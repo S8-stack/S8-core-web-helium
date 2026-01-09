@@ -115,6 +115,8 @@ public class ProcessResponse extends Http2OutboundOperation {
 		/* </payload> */
 		
 		
+		outbound.connection.resumeSending();
+		
 		return InternalMessage.MOVE_NEXT;
 	}
 
