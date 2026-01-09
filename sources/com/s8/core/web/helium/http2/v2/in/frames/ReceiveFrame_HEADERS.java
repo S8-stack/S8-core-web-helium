@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.http2.v2.in.frames;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
@@ -151,7 +152,7 @@ public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 	
 
 	@Override
-	public int read(ByteBuffer buffer) {
+	public int read(ByteBuffer buffer) throws IOException {
 		if(!isHeaderConsumed) {
 			
 			/*

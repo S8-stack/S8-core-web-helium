@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.http2.v2.in.hpack;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
@@ -26,7 +27,7 @@ import com.s8.core.web.helium.http2.v2.in.request.Http2RequestHeader;
 public class HPACK_Decoder {
 	
 	
-	private HPACK_DynamicTable dynamicTable;
+	private final HPACK_Table table;
 	
 	protected boolean isVerbose;
 	
@@ -38,69 +39,52 @@ public class HPACK_Decoder {
 	public HPACK_Decoder(int dynamicTableMaxSize, boolean isVerbose) {
 		super();
 		
-		dynamicTable = new HPACK_DynamicTable(dynamicTableMaxSize);
+		table = new HPACK_Table(dynamicTableMaxSize);
 		this.isVerbose = isVerbose;
 	}
 
 	
-	public void addHeader(Http2RequestHeader header) {
-		dynamicTable.addHeader(header);
-	}
+	
 
 	
-	/**
-	 * 
-	 * @param index
-	 * @return
-	 */
-	public Http2RequestHeader getHeader(int index) {
-		if(index < HPACK_StaticTable.OFFSET) {
-			return HPACK_StaticTable.TABLE.get(index);
-		}
-		else {
-			return dynamicTable.getByIndex(index - HPACK_StaticTable.OFFSET);
-		}
-	}
-
-
-	public void resize(int dynamicTableMaxSize) {
-		dynamicTable.resize(dynamicTableMaxSize);
-	}
-	
-	
+	@FunctionalInterface
 	public interface Callback {
 		
 		public void onDecoded(Http2RequestHeader header);
 	}
 
 	
-	public void decode(HPACK_Data data, Callback callback) {
+	public void decode(HPACK_Data data, Callback callback) throws IOException {
 		while(data.isLimitNotReached()) {
-			forkHeader(data, callback);
+			decodeHeader(data, callback);
 		}
 	}
 
-	private void forkHeader(HPACK_Data data, Callback callback) {
+	private void decodeHeader(HPACK_Data data, Callback callback) throws IOException {
 
 		byte b = data.getByte();
 
 		if((b & 0x80)==0x80) { // bits-pattern: 1*******
-			decodeIndexedHeader(b, data, callback);
+			callback.onDecoded(decodeIndexedHeader(b, data));
 		}
-		else if((b & 0xc0)==0x40) { // bits-pattern: 01******
-			decodeIncrementalIndexingLiteralHeader(b, data, callback);
+		/**
+		 * decode with incremental indexing
+		 */
+		else if((b & 0b11000000) == 0b01000000) { // bits-pattern: 01******
+			callback.onDecoded(decodeLiteralHeaderWithIncrementalIndexing(b, data));
+			
 		}
-		else if((b & 0xf0)==0x00) { // bits-pattern: 0000****
-			decodeWithoutIndexingLiteralHeader(b, data, callback);
+		else if((b & 0b11110000) == 0b00000000) { // bits-pattern: 0000****
+			callback.onDecoded(decodeLiteralHeaderWithoutIndexing(b, data));
 		}
-		else if((b & 0xf0)==0x10) { // bits-pattern: 0001****
-			decodeNeverIndexedLiteralHeader(b, data, callback);
+		else if((b & 0b11110000) == 0b00010000) { // bits-pattern: 0001****
+			callback.onDecoded(decodeNeverIndexedLiteralHeader(b, data));
 		}
-		else if((b & 0xe0)==0x20) { // bits-pattern: 001*****
+		else if((b & 0b11100000) == 0b00100000) { // bits-pattern: 001*****
 			onTableSizeUpdate(b, data);
 		}
 		else {
-			throw new RuntimeException("[HPACK_Decoder] Unsupported bit-pattern at forking");
+			throw new IOException("[HPACK_Decoder] Unsupported bit-pattern at forking");
 		}
 	}	
 
@@ -132,57 +116,12 @@ public class HPACK_Decoder {
 	 * @author pc
 	 *
 	 */
-	private void decodeIndexedHeader(byte b, HPACK_Data data, Callback callback) {
+	private Http2RequestHeader decodeIndexedHeader(byte b, HPACK_Data data) {
 		int index = data.getInteger(b, 7, 28);
-		Http2RequestHeader header = getHeader(index);
-		callback.onDecoded(header);
+		return table.getHeader(index);
 	}
 
-
-	/**
-	 * <h1> [RFC-7541/6.2.]  Literal Header Field Representation </h1>
-	 * <p>
-	 * A literal header field representation contains a literal header field value. 
-	 * Header field names are provided either as a literal or by reference to an 
-	 * existing table entry, either from the static table or the dynamic table 
-	 * (see Section 2.3).
-	 * This specification defines three forms of literal header field 
-	 * representations: with indexing, without indexing, and never indexed.
-	 * </p>
-	 */
-
-	private Http2RequestHeader decodeLiteralHeader(byte b, int prefixLength, HPACK_Data data){
-
-		int index = data.getInteger(b, prefixLength, 28);
-
-		// build header from index/name
-		Http2RequestHeader header = null;
-
-		/* Figure 7: Literal Header Field with Incremental Indexing -- New Name */
-		if(index==0) {
-
-			// reading name literal
-			byte[] nameBytes = data.getStringBytes();
-			
-			// get header value
-			String value =  new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
-			
-			header = new Http2RequestHeader(nameBytes, value);
-			
-		}
-		/* Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name */
-		else {
-			Http2RequestHeader referencedHeader = getHeader(index);
-			
-			// get header value
-			String value = new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
-						
-			header = referencedHeader.createFromTemplate(value);
-		}
-
-		return header;
-	}
-
+	
 
 	/** 
 	 * <h1>  Literal Header Field with Incremental Indexing </h1>
@@ -233,18 +172,43 @@ public class HPACK_Decoder {
 	 * @param b : forking byte
 	 * @param data : headers data
 	 */
-	private void decodeIncrementalIndexingLiteralHeader(byte b, HPACK_Data data, Callback callback) {
+	private Http2RequestHeader decodeLiteralHeaderWithIncrementalIndexing(byte b, HPACK_Data data) {
 
-		Http2RequestHeader header = decodeLiteralHeader(b, 6, data);
-		
-		if(header!=null) {
-			// store in the space
-			addHeader(header);
+		int nameIndex = data.getInteger(b, 6, 28);
 
-			callback.onDecoded(header);	
-		}		
+		/* Figure 7: Literal Header Field with Incremental Indexing -- New Name */
+		if(nameIndex==0) {
+
+			// reading name literal
+			byte[] nameBytes = data.getStringBytes();
+				
+			// get header value
+			String value =  new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
+				
+			Http2RequestHeader header = new Http2RequestHeader(nameBytes, value);
+			
+			table.add(header);
+			
+			return header;
+				
+		}
+		/* Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name */
+		else {
+			Http2RequestHeader referencedHeader = table.getHeader(nameIndex);
+				
+			// get header value
+			String value = new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
+						
+			Http2RequestHeader header = referencedHeader.createFromTemplate(value);
+			
+			table.add(header);
+			
+			return header;
+		}
 	}
-
+	
+	
+	
 
 	/**
 	 * <h1>[RFC-7541/6.2.2.] Literal Header Field without Indexing</h1>
@@ -296,13 +260,31 @@ public class HPACK_Decoder {
 	 * @param b : forking byte
 	 * @param data : headers data
 	 */
-	private void decodeWithoutIndexingLiteralHeader(byte b, HPACK_Data data, Callback callback) {
+	private Http2RequestHeader decodeLiteralHeaderWithoutIndexing(byte b, HPACK_Data data) {
 
-		Http2RequestHeader header = decodeLiteralHeader(b, 4, data);
+		int nameIndex = data.getInteger(b, 4, 28);
 
-		// no store in the context
+		/* Figure 7: Literal Header Field with Incremental Indexing -- New Name */
+		if(nameIndex==0) {
 
-		callback.onDecoded(header);
+			// reading name literal
+			byte[] nameBytes = data.getStringBytes();
+				
+			// get header value
+			String value =  new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
+				
+			return new Http2RequestHeader(nameBytes, value);
+				
+		}
+		/* Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name */
+		else {
+			Http2RequestHeader referencedHeader = table.getHeader(nameIndex);
+				
+			// get header value
+			String value = new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
+						
+			return referencedHeader.createFromTemplate(value);
+		}
 	}
 
 	/**
@@ -318,13 +300,31 @@ public class HPACK_Decoder {
 	 * @param b : forking byte
 	 * @param data : headers data
 	 */
-	private void decodeNeverIndexedLiteralHeader(byte b, HPACK_Data data, Callback callback) {
+	private Http2RequestHeader decodeNeverIndexedLiteralHeader(byte b, HPACK_Data data) {
 
-		Http2RequestHeader header = decodeLiteralHeader(b, 4, data);
+		int nameIndex = data.getInteger(b, 4, 28);
 
-		// no store in the context
+		/* Figure 7: Literal Header Field with Incremental Indexing -- New Name */
+		if(nameIndex==0) {
 
-		callback.onDecoded(header);
+			// reading name literal
+			byte[] nameBytes = data.getStringBytes();
+				
+			// get header value
+			String value =  new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
+				
+			return new Http2RequestHeader(nameBytes, value);
+				
+		}
+		/* Figure 6: Literal Header Field with Incremental Indexing -- Indexed Name */
+		else {
+			Http2RequestHeader referencedHeader = table.getHeader(nameIndex);
+				
+			// get header value
+			String value = new String(data.getStringBytes(), StandardCharsets.ISO_8859_1);
+						
+			return referencedHeader.createFromTemplate(value);
+		}
 	}
 
 
@@ -339,7 +339,7 @@ public class HPACK_Decoder {
 		if(isVerbose) {
 			System.out.println("[HPACK_Decoder]: table size update request to "+newSize+", performed");	
 		}
-		resize(newSize);
+		table.resize(newSize);
 	}
 	
 }

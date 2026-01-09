@@ -33,7 +33,7 @@ public class HPACK_Table {
 	
 	public Http2RequestHeader getHeader(int index) {
 		if(index<HPACK_StaticTable.OFFSET) {
-			return HPACK_StaticTable.TABLE.get(index);
+			return HPACK_StaticTable.TABLE.getByIndex(index);
 		}
 		else {
 			return dynamicTable.get(index - HPACK_StaticTable.OFFSET);
@@ -46,5 +46,12 @@ public class HPACK_Table {
 	public void add(Http2RequestHeader header) {
 		dynamicTable.addHeader(header);
 	}
+	
+
+
+	public void resize(int dynamicTableMaxSize) {
+		dynamicTable.resize(dynamicTableMaxSize);
+	}
+	
 
 }

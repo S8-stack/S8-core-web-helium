@@ -28,8 +28,9 @@ public abstract class ReceiveFunction {
 	 * 
 	 * @param buffer the byte buffer to be consumed
 	 * @return the next ReactiveFunction to be play
+	 * @throws IOException 
 	 */
-	public abstract int read(ByteBuffer buffer);
+	public abstract int read(ByteBuffer buffer) throws IOException;
 	
 	
 	public abstract ReceiveFunction getNextFunction() throws IOException;

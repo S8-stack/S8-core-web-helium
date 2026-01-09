@@ -41,7 +41,7 @@ public class HPACK_StaticTable {
 	}
 	
 
-	public Http2RequestHeader get(int index) {
+	public Http2RequestHeader getByIndex(int index) {
 		return entries.get(index - 1);
 	}
 

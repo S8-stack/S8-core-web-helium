@@ -4,6 +4,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
@@ -64,7 +65,7 @@ public class ReceiveFrame_CONTINUATION extends ReceiveFramePayload {
 	}
 	
 	
-	public int read(ByteBuffer buffer) {
+	public int read(ByteBuffer buffer) throws IOException {
 		
 		/* frame header */
 		if(!isHeaderConsumed) {

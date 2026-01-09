@@ -85,7 +85,7 @@ public class Http2Stream {
 
 	
 	
-	public int pushHeaders(HPACK_Data data, boolean isEndOfHeaders) {
+	public int pushHeaders(HPACK_Data data, boolean isEndOfHeaders) throws IOException {
 
 		if(!isWaitingForHeaders) {
 			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
