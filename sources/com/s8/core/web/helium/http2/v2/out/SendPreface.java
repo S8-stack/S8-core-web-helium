@@ -20,7 +20,7 @@ import com.s8.core.web.helium.http2.HTTP2_Protocol;
  * @author pc
  *
  */
-class SendPreface extends SendFunction {
+class SendPreface extends Http2OutboundOperation {
 	
 	private int index = 0;
 	
@@ -31,7 +31,7 @@ class SendPreface extends SendFunction {
 	}
 
 	@Override
-	public int write(ByteBuffer buffer) {
+	public int process(ByteBuffer buffer) {
 		if(!isPrefaceSent) {
 			while(buffer.hasRemaining() && index < HTTP2_Protocol.PREFACE_LENGTH) {
 				buffer.put(HTTP2_Protocol.PREFACE_BYTES[index]);

@@ -35,6 +35,7 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http1.pre;
 	
 	exports com.s8.core.web.helium.http2;
+	
 	exports com.s8.core.web.helium.http2.v1;
 	exports com.s8.core.web.helium.http2.v1.in;
 	exports com.s8.core.web.helium.http2.v1.out;
@@ -46,9 +47,27 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http2.v1.streams;
 	exports com.s8.core.web.helium.http2.v1.bytes;
 	
+
+	exports com.s8.core.web.helium.http2.v2;
+	exports com.s8.core.web.helium.http2.v2.streams;
+
+	exports com.s8.core.web.helium.http2.v2.arch.frames;
+	exports com.s8.core.web.helium.http2.v2.arch.headers;
+	exports com.s8.core.web.helium.http2.v2.arch.hpack;
+	
+	exports com.s8.core.web.helium.http2.v2.in;
+	exports com.s8.core.web.helium.http2.v2.in.frames;
+	exports com.s8.core.web.helium.http2.v2.in.hpack;
+	exports com.s8.core.web.helium.http2.v2.in.request;
+	
+	exports com.s8.core.web.helium.http2.v2.out;
+	exports com.s8.core.web.helium.http2.v2.out.frames;
+	exports com.s8.core.web.helium.http2.v2.out.hpack;
+	exports com.s8.core.web.helium.http2.v2.out.response;
+	
 	
 
-	requires com.s8.meta;
+	requires transitive com.s8.meta;
 	requires transitive com.s8.api;
 	requires transitive com.s8.base.io.bytes;
 	requires transitive com.s8.base.io.xml;

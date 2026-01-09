@@ -1,17 +1,20 @@
 package com.s8.core.web.helium.http2.v2.out;
 
 
-import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_BUFFER_SPACE;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
 
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
-import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.out.frames.SendFrame;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_PING;
+import com.s8.core.web.helium.http2.v2.out.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
@@ -27,18 +30,23 @@ public class Http2Outbound implements SslOutboundHandler {
 
 	/** direct cache of the othe side of the connection (managed by connection) */
 	public Http2Inbound inbound;
+	
+
+	public final HPACK_Encoder encoder;
+	
 
 	private boolean isVerbose;
 
-	private SendFunction reactFunc;
+	private Http2OutboundOperation reactFunc;
 
-	private final Queue<SendFrame> queue;
+	private final Queue<Http2OutboundOperation> queue;
 
 
-	public Http2Outbound(String name, Http2ConnectionV2 connection, SslOutbound outbound, boolean isVerbose) {
+	public Http2Outbound(String name, Http2ConnectionV2 connection, SslOutbound outbound, HPACK_Encoder encoder, boolean isVerbose) {
 		super();
 		this.connection = connection;
 		this.sslOutbound = outbound;
+		this.encoder = encoder;
 		this.isVerbose = isVerbose;
 		/*
 		 * Lock free queue implementing Atomic control new algos
@@ -81,7 +89,7 @@ public class Http2Outbound implements SslOutboundHandler {
 			while (isRunning && reactFunc != null && buffer.hasRemaining() /* && DEBUG_bundled */) {
 
 				/* react func */
-				int result = reactFunc.write(buffer);
+				int result = reactFunc.process(buffer);
 
 				switch(result & 0xff) {
 
@@ -132,7 +140,7 @@ public class Http2Outbound implements SslOutboundHandler {
 	 * 
 	 * @param frame
 	 */
-	public void push(SendFrame frame) {
+	public void pushOp(Http2OutboundOperation frame) {
 		queue.add(frame);
 
 		// notify that there is data to be sent and start asynchronously
@@ -154,7 +162,7 @@ public class Http2Outbound implements SslOutboundHandler {
 	 * @param data
 	 */
 	public void sendFrame_PING(int streamIdentifier, boolean isAcknoledging, byte[] data) {
-		push(new SendFrame_PING(this, streamIdentifier, isAcknoledging, data));
+		pushOp(new SendFrame_PING(this, streamIdentifier, isAcknoledging, data));
 	}
 
 

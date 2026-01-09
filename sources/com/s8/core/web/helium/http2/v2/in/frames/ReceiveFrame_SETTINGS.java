@@ -194,7 +194,7 @@ public class ReceiveFrame_SETTINGS extends ReceiveFramePayload {
 				//inbound.connection.send(acknowledgingFrame);
 				*/
 				Http2Outbound outbound = inbound.outbound;
-				outbound.push(SendFrame_SETTINGS.acknoledge(outbound, streamIdentifier));
+				outbound.pushOp(SendFrame_SETTINGS.acknoledge(outbound, streamIdentifier));
 			}
 			
 			isPayloadReceived = true;

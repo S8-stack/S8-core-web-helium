@@ -244,7 +244,7 @@ public class Http2SettingsV2 {
 		 * frames that apply to the entire connection (e.g., SETTINGS, PING, GOAWAY,
 		 * WINDOW_UPDATE on the connection).
 		 */
-		outbound.push(SendFrame_SETTINGS.transmit(outbound, Http2Stream.CONNECTION_LEVEL_ID, 
+		outbound.pushOp(SendFrame_SETTINGS.transmit(outbound, Http2Stream.CONNECTION_LEVEL_ID, 
 				new Http2SettingsV2.Entry[] {
 						new Entry(0x4, initialWindowSize), 
 						new Entry(0x3, maxConcurrentStreams) }));

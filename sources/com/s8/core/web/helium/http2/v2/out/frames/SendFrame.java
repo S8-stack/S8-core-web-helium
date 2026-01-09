@@ -7,7 +7,7 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
-import com.s8.core.web.helium.http2.v2.out.SendFunction;
+import com.s8.core.web.helium.http2.v2.out.Http2OutboundOperation;
 
 
 /** 
@@ -59,7 +59,7 @@ import com.s8.core.web.helium.http2.v2.out.SendFunction;
  * @author pc
  * 
  */
-public abstract class SendFrame extends SendFunction {
+public abstract class SendFrame extends Http2OutboundOperation {
 
 
 
@@ -91,7 +91,7 @@ public abstract class SendFrame extends SendFunction {
 
 
 	@Override
-	public int write(ByteBuffer buffer) {
+	public int process(ByteBuffer buffer) {
 		
 		if(!isHeaderSent) {
 			

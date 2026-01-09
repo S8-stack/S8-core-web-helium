@@ -7,7 +7,9 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
+import com.s8.base.io.files.mime.MimeType;
 import com.s8.core.web.helium.http2.HTTP2_Method;
+import com.s8.core.web.helium.http2.HTTP2_Status;
 import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 /**
@@ -109,8 +111,14 @@ public class Http2Response {
 	 * Fire the response
 	 * @throws IOException 
 	 */
-	public void send() throws IOException {
-		stream.sendMessage(this);
+	public void send() {
+		try {
+			stream.sendMessage(this);
+		} 
+		catch (IOException e) {
+			e.printStackTrace();
+			stream.endpoint.close();
+		}
 	}
 
 
@@ -182,6 +190,22 @@ public class Http2Response {
 	}
 
 
+	/*
+	 * Utilities
+	 */
+	
+	public void setStatus(HTTP2_Status status) {
+		if(status != null) { appendHeader(Http2HeaderField.STATUS, Integer.toString(status.code)); }
+	}
+	
+	public void setContentType(MimeType type) {
+		if(type != null) { appendHeader(Http2HeaderField.CONTENT_TYPE, type.template); }
+	}
+	
+	public void setContentLength(long length) {
+		if(length >= 0) { appendHeader(Http2HeaderField.CONTENT_LENGTH, Long.toString(length)); }
+	}
+	
 
 
 

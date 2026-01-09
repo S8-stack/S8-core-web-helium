@@ -3,7 +3,7 @@ package com.s8.core.web.helium.http2.v1.headers;
 import static com.s8.core.web.helium.http2.v1.headers.HTTP2_HeaderRefresh.FEW_STATES;
 import static com.s8.core.web.helium.http2.v1.headers.HTTP2_HeaderTarget.RESPONSE;
 
-import com.s8.core.web.helium.http2.HTTP_Status;
+import com.s8.core.web.helium.http2.HTTP2_Status;
 import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
 
 /**
@@ -38,7 +38,7 @@ public class Status extends HTTP2_Header {
 
 	
 
-	public HTTP_Status value;
+	public HTTP2_Status value;
 
 	
 	/**
@@ -53,7 +53,7 @@ public class Status extends HTTP2_Header {
 	 * 
 	 * @param value
 	 */
-	public Status(HTTP_Status value) {
+	public Status(HTTP2_Status value) {
 		super();
 		this.value = value;
 	}
@@ -65,7 +65,7 @@ public class Status extends HTTP2_Header {
 	 */
 	public Status(int code) {
 		super();
-		this.value = HTTP_Status.byCode(code);
+		this.value = HTTP2_Status.byCode(code);
 	}
 
 	
@@ -86,7 +86,7 @@ public class Status extends HTTP2_Header {
 	
 	@Override
 	public void setValue(String value) {
-		this.value = HTTP_Status.valueOf(value);
+		this.value = HTTP2_Status.valueOf(value);
 	}
 	
 }

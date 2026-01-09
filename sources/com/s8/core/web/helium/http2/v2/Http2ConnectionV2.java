@@ -43,9 +43,7 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 
 	public Http2SettingsV2 settings = new Http2SettingsV2();
 
-	private HPACK_Decoder decoder;
 
-	private HPACK_Encoder encoder;
 	
 	
 	/**
@@ -75,11 +73,11 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 		isVerbose = config.isHTTP2Verbose;
 
 		// save context
-		decoder = new HPACK_Decoder(
+		HPACK_Decoder decoder = new HPACK_Decoder(
 				settings.headerTableSize, 
 				config.isHPACKVerbose);
 
-		encoder = new HPACK_Encoder(
+		HPACK_Encoder encoder = new HPACK_Encoder(
 				settings.headerTableSize, 
 				config.isHuffmanEncoding, 
 				config.isHPACKVerbose);
@@ -87,8 +85,8 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 		streamMapping = new HTTP2_StreamMapping(this, isVerbose);
 		
 		
-		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), isVerbose);
-		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), isVerbose);
+		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), decoder, isVerbose);
+		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), encoder, isVerbose);
 		
 		/* cross referencing */
 		inbound.outbound = outbound;
@@ -125,15 +123,6 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 		
 	}
 	
-
-
-	public HPACK_Encoder getEncoder() {
-		return encoder;
-	}
-
-	public HPACK_Decoder getDecoder() {
-		return decoder;
-	}
 
 	public Http2SettingsV2 getSettings() {
 		return settings;

@@ -12,6 +12,7 @@ import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.in.frames.ReceiveFrameHeader;
+import com.s8.core.web.helium.http2.v2.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
@@ -25,16 +26,20 @@ public class Http2Inbound implements SslInboundHandler {
 	public Http2Outbound outbound;
 	
 	
+	public final HPACK_Decoder decoder;
+	
+	
 	private ReceiveFunction reactFunc;
 	
 	private boolean isVerbose;
 
 
 	
-	public Http2Inbound(String name, Http2ConnectionV2 connection, SslInbound sslInbound, boolean isVerbose) {
+	public Http2Inbound(String name, Http2ConnectionV2 connection, SslInbound sslInbound, HPACK_Decoder decoder, boolean isVerbose) {
 		super();
 		this.connection = connection;
 		this.sslInbound = sslInbound;
+		this.decoder = decoder;
 		this.isVerbose = isVerbose;
 	}
 	

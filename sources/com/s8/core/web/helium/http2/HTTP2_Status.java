@@ -7,7 +7,7 @@ package com.s8.core.web.helium.http2;
  * @author pc
  *
  */
-public enum HTTP_Status {
+public enum HTTP2_Status {
 	
 	
 	/**
@@ -436,17 +436,17 @@ public enum HTTP_Status {
 	public int code;
 	
 	
-	private HTTP_Status(int code) {
+	private HTTP2_Status(int code) {
 		this.code = code;
 	}
 	
-	private static HTTP_Status[] MAP;
+	private static HTTP2_Status[] MAP;
 	
-	public static HTTP_Status byCode(int code) {
+	public static HTTP2_Status byCode(int code) {
 		if(MAP==null) {
 			// build mapping
-			MAP = new HTTP_Status[512];
-			for(HTTP_Status status : HTTP_Status.values()) {
+			MAP = new HTTP2_Status[512];
+			for(HTTP2_Status status : HTTP2_Status.values()) {
 				MAP[status.code] = status;
 			}
 		}

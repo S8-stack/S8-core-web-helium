@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-public abstract class SendFunction {
+public abstract class Http2OutboundOperation {
 	
 
 
@@ -17,7 +17,7 @@ public abstract class SendFunction {
 	
 	
 
-	public SendFunction(Http2Outbound outbound) {
+	public Http2OutboundOperation(Http2Outbound outbound) {
 		super();
 		this.outbound = outbound;
 	}
@@ -27,7 +27,7 @@ public abstract class SendFunction {
 	 * @param buffer the byte buffer to be consumed
 	 * @return the next ReactiveFunction to be play
 	 */
-	public abstract int write(ByteBuffer buffer);
+	public abstract int process(ByteBuffer buffer);
 
 	
 }

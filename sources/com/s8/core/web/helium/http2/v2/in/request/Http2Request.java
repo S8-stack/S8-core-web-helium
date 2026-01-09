@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
+import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 
@@ -17,7 +18,7 @@ public class Http2Request {
 
 	public final List<Http2RequestHeader> headers = new ArrayList<Http2RequestHeader>();
 
-	/* <automatically parsed headers> */
+	/* <automatically parsed headers> 
 	public String path;
 
 	private HTTP2_Method method = null;
@@ -28,17 +29,8 @@ public class Http2Request {
 	private long contentLength = -1;
 	private String contentType;
 
-	/* </automatically parsed headers> */
+	 </automatically parsed headers> */
 
-
-	public HTTP2_Method getMethod() {
-		return method;
-	}
-
-
-	public long getContentLength() {
-		return contentLength;
-	}
 
 
 
@@ -126,6 +118,10 @@ public class Http2Request {
 				getFirstMatchingHeaderValue(name.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.ISO_8859_1)) : 
 					null;
 	}
+	
+	public String getFirstMatchingHeaderValue(Http2HeaderField field) {
+		return field != null ? getFirstMatchingHeaderValue(field.nameBytes) : null;
+	}
 
 
 	public String getFirstMatchingHeaderValue(byte[] nameBytes) {
@@ -139,27 +135,8 @@ public class Http2Request {
 		return null;
 	}
 
-
-
-	public boolean isWaitingForData() {
-		if(method==null) {
-			return false;
-		}
-		else {
-			//HTTP2_Method method = HTTP2_Method.get(methodHeaderValue);
-			if(!method.isRequiringData) {
-				return false;
-			}
-			else {
-				if(contentLength > -1 || contentType!=null) {
-					return true;
-				}
-				else {
-					return false;
-				}
-			}	
-		}
-	}
+	
+	
 
 
 
@@ -196,6 +173,25 @@ public class Http2Request {
 		headers.forEach(consumer);
 	}
 
+	
+	public String getPath() { return getFirstMatchingHeaderValue(Http2HeaderField.PATH); }
+
+	
+	public HTTP2_Method getMethod() {
+		return HTTP2_Method.get(getFirstMatchingHeaderValue(Http2HeaderField.METHOD));
+	}
+	
+	
+	public int getContentLength() {
+		String value = getFirstMatchingHeaderValue(Http2HeaderField.CONTENT_LENGTH);
+		return value != null ? Integer.parseInt(value) : -1;
+	}
+	
+	public String getContentType() {
+		return getFirstMatchingHeaderValue(Http2HeaderField.CONTENT_TYPE);
+	}
+
+	
 
 
 

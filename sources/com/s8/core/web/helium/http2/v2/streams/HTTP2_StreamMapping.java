@@ -62,7 +62,7 @@ public class HTTP2_StreamMapping {
 				}
 				*/
 				
-				Http2Stream newStream = new Http2Stream(endpoint, identifier, isVerbose);
+				Http2Stream newStream = new Http2Stream(endpoint, identifier);
 				stream.next = newStream;
 				newStream.previous = stream;
 				return newStream;
@@ -77,7 +77,7 @@ public class HTTP2_StreamMapping {
 				}
 				*/
 				
-				return (head = new Http2Stream(endpoint, identifier, isVerbose));
+				return (head = new Http2Stream(endpoint, identifier));
 			}
 		}
 	}
@@ -103,7 +103,7 @@ public class HTTP2_StreamMapping {
 	private int highestIdentifier;
 	
 	
-	private boolean isVerbose;
+	public boolean isVerbose;
 	
 	public HTTP2_StreamMapping(Http2ConnectionV2 endpoint, boolean isVerbose) {
 		super();
