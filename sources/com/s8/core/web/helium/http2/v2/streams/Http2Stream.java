@@ -8,7 +8,7 @@ import java.util.Iterator;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.Http2Connection;
+import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
@@ -28,7 +28,7 @@ public class Http2Stream {
 
 	private HTTP2_StreamState state;
 
-	public final Http2Connection endpoint;
+	public final Http2ConnectionV2 endpoint;
 
 	public final Http2Outbound outbound;
 	
@@ -56,7 +56,7 @@ public class Http2Stream {
 	 */
 	private boolean isWaitingForHeaders;
 
-	public Http2Stream(Http2Connection endpoint, int identifier, boolean isVerbose) {
+	public Http2Stream(Http2ConnectionV2 endpoint, int identifier, boolean isVerbose) {
 		super();
 		this.endpoint = endpoint;
 		this.outbound = endpoint.outbound;

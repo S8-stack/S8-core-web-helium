@@ -2,9 +2,9 @@ package com.s8.core.web.helium.http2.v2;
 
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 
-public abstract class Http2ConnectionController {
+public abstract class Http2ConnectionControllerV2 {
 
-	public Http2Connection connection;
+	public Http2ConnectionV2 connection;
 
 	public abstract void onBound();
 	
@@ -22,7 +22,7 @@ public abstract class Http2ConnectionController {
 	 * 
 	 * @param frame
 	 */
-	public abstract void onMessageReceived(Http2Request message);
+	public abstract void onMessageReceived(Http2Request request);
 	
 	
 }

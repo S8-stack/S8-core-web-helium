@@ -48,7 +48,7 @@ public class Http2RequestHeader {
 	/**
 	 * Lower case guaranteed
 	 */
-	public final byte[] name;
+	public final byte[] nameBytes;
 	
 	public final String value;
 	
@@ -62,26 +62,31 @@ public class Http2RequestHeader {
 	 */
 	public Http2RequestHeader(byte[] name, String value) {
 		super();
-		this.name = name;
+		this.nameBytes = name;
 		this.value = value;
+	}
+	
+	
+	public String getName() {
+		return new String(nameBytes, StandardCharsets.ISO_8859_1);
 	}
 	
 	
 	/**
 	 * 
-	 * @param name
+	 * @param bytes
 	 */
-	public boolean matchName(byte[] name) {
+	public boolean matchName(byte[] bytes) {
 		
 		/** accelerated with intrinsic support (vectorized operation) */
-		return Arrays.mismatch(this.name, name) == -1;
+		return Arrays.mismatch(this.nameBytes, bytes) == -1;
 	}
 	
 
 	
 	/**
 	 * 
-	 * @param name
+	 * @param nameBytes
 	 * @return true if header name is the same as argument
 	 */
 	public boolean isValueEqualTo(String value) {
@@ -116,7 +121,7 @@ public class Http2RequestHeader {
 	 * 
 	 */
 	public int getSize() {
-		return name.length + value.length() + 32;
+		return nameBytes.length + value.length() + 32;
 	}
 	
 	
@@ -127,7 +132,7 @@ public class Http2RequestHeader {
 	 * @return
 	 */
 	public Http2RequestHeader createFromTemplate(String value) {
-		return new Http2RequestHeader(name, value);
+		return new Http2RequestHeader(nameBytes, value);
 	}
 	
 	
@@ -135,14 +140,14 @@ public class Http2RequestHeader {
 	@Override
 	public String toString() {
 		StringBuilder builder = new StringBuilder();
-		builder.append(name);
+		builder.append(getName());
 		builder.append(": ");
 		builder.append(value);
 		return builder.toString();
 	}
 
 	public String getReading() {
-		return name + "=" + value;
+		return nameBytes + "=" + value;
 	}
 	
 

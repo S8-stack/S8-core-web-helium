@@ -176,7 +176,7 @@ public abstract class HTTP2_Header {
 	
 	/**
 	 * 
-	 * @param name
+	 * @param nameBytes
 	 * @return true if header name is the same as argument
 	 */
 	public boolean isValueEqualTo(String value) {

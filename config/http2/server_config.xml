@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<HeWebConfiguration xmlns="http://s8.com"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://s8.com schema.xsd">
+	<name>server</name>
+	<port>443</port>
+	<rx>
+		<isServer>true</isServer>
+	</rx>
+	<ssl>
+		<encryption-protocol>TLSv1.3</encryption-protocol>
+		<keystore-pathname>config/s2/keystore.jks</keystore-pathname>
+		<keystore-password>rDfe4_!xef</keystore-password>
+		<is-verbose>false</is-verbose>
+	</ssl>
+	<http2>
+		<HPACK-isVerbose>false</HPACK-isVerbose>
+		<is-verbose>true</is-verbose>
+	</http2>
+</HeWebConfiguration>

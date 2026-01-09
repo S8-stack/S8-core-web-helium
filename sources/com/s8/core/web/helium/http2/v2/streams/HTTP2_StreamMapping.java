@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2.v2.streams;
 
-import com.s8.core.web.helium.http2.v2.Http2Connection;
+import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 
 /**
  * 
@@ -84,7 +84,7 @@ public class HTTP2_StreamMapping {
 	
 	
 
-	private Http2Connection endpoint;
+	private Http2ConnectionV2 endpoint;
 
 	
 
@@ -105,7 +105,7 @@ public class HTTP2_StreamMapping {
 	
 	private boolean isVerbose;
 	
-	public HTTP2_StreamMapping(Http2Connection endpoint, boolean isVerbose) {
+	public HTTP2_StreamMapping(Http2ConnectionV2 endpoint, boolean isVerbose) {
 		super();
 		this.endpoint = endpoint;
 		this.isVerbose = isVerbose;

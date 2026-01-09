@@ -156,6 +156,12 @@ import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
  */
 public class SendFrame_GOAWAY extends SendFrame {
 
+	@Override
+	public int getType() {
+		return HTTP2_GOAWAY_Frame.CODE;
+	}
+	
+	
 
 	public final int lastStreamIdentifier;
 
@@ -189,11 +195,6 @@ public class SendFrame_GOAWAY extends SendFrame {
 		this.debugData = debugData;
 	}
 	
-
-	@Override
-	public int getType() {
-		return HTTP2_GOAWAY_Frame.CODE;
-	}
 	
 	@Override
 	public void initializeHeader() {

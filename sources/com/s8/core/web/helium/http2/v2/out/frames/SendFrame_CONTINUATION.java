@@ -29,7 +29,11 @@ import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
  */
 public class SendFrame_CONTINUATION extends SendFrame {
 
-	
+	@Override
+	public int getType() {
+		return HTTP2_CONTINUATION_Frame.CODE;
+	}
+
 	
 	public final HPACK_Data headersFragment;
 
@@ -55,11 +59,6 @@ public class SendFrame_CONTINUATION extends SendFrame {
 		super(outbound, streamIdentifier);
 		this.headersFragment = headersFragment;
 		this.isEndOfHeaders = isEndOfHeaders;
-	}
-
-	@Override
-	public int getType() {
-		return HTTP2_CONTINUATION_Frame.CODE;
 	}
 
 

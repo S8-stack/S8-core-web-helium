@@ -44,7 +44,7 @@ public class Http2ResponseHeader {
 	 * 
 	 */
 	public int getSize() {
-		return field.nameBytes.length + value.length() + 32;
+		return field.nameBytes.length + (value != null ? value.length() : 0) + 32;
 	}
 
 

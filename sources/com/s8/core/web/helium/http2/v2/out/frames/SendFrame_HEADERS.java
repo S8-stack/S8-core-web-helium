@@ -227,10 +227,20 @@ public class SendFrame_HEADERS extends SendFrame {
 
 			// priority
 			if(isPriorityDefined) {
-				byte[] bytes = new byte[4];
+				
+				byte[] bytes = new byte[5];
+				
+				/* stream dependency */
 				H2ByteUtilities.setUInt31(streamDependency, bytes, 0);
+				
+				/* is exclusive */
 				if(isExclusive) { bytes[0] = (byte) (bytes[0] | 0x80); }
+				
+				/* weight */
+				H2ByteUtilities.setUInt8(weight, bytes, 4);
+				
 				buffer.put(bytes);
+				
 			}
 
 			buffer.put(headersFragment.getBytes(), 0, headersFragment.getIndex());
@@ -238,6 +248,7 @@ public class SendFrame_HEADERS extends SendFrame {
 			if(isPadded) {
 				buffer.put(new byte[paddingLength]);
 			}
+			
 			
 			isPayloadSent = true;
 		}

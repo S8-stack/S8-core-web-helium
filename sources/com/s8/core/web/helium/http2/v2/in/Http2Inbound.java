@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.Http2Connection;
+import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.ssl.SslInbound;
@@ -17,7 +17,7 @@ import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
 public class Http2Inbound implements SslInboundHandler {
 
-	public final Http2Connection connection;
+	public final Http2ConnectionV2 connection;
 	
 	final SslInbound sslInbound;
 	
@@ -31,7 +31,7 @@ public class Http2Inbound implements SslInboundHandler {
 
 
 	
-	public Http2Inbound(String name, Http2Connection connection, SslInbound sslInbound, boolean isVerbose) {
+	public Http2Inbound(String name, Http2ConnectionV2 connection, SslInbound sslInbound, boolean isVerbose) {
 		super();
 		this.connection = connection;
 		this.sslInbound = sslInbound;
@@ -89,12 +89,6 @@ public class Http2Inbound implements SslInboundHandler {
 				
 				switch(result & 0xff) {
 				
-				case THROW_ERROR : {
-					connection.close();
-					if(isVerbose) {
-						System.out.println("[HTTP2 Inbound] Failed due to : "+HTTP2_Error.read(result >> 8));	
-					}
-				} break;
 				
 				case MOVE_NEXT : {
 					reactFunc = reactFunc.getNextFunction();
@@ -107,6 +101,14 @@ public class Http2Inbound implements SslInboundHandler {
 				case STOP_AND_GET_MORE_NETWORK_BYTES : {
 					isRunning = false;
 					// TODO sslInbound.receive();
+				} break;
+				
+				case THROW_ERROR : {
+					if(isVerbose) {
+						System.out.println("[HTTP2 Inbound] Failed due to : "+HTTP2_Error.read(result >> 8));	
+					}
+					isRunning = false;
+					connection.close();
 				} break;
 				
 				}
@@ -130,7 +132,7 @@ public class Http2Inbound implements SslInboundHandler {
 		return connection.settings;
 	}
 
-	public Http2Connection getEndpoint() {
+	public Http2ConnectionV2 getEndpoint() {
 		return connection;
 	}
 

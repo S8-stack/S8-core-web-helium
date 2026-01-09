@@ -7,7 +7,7 @@ import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import com.s8.core.web.helium.http2.v2.Http2Connection;
+import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame;
@@ -21,7 +21,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
  */
 public class Http2Outbound implements SslOutboundHandler {
 
-	final Http2Connection connection;
+	public final Http2ConnectionV2 connection;
 
 	final SslOutbound sslOutbound;
 
@@ -35,7 +35,7 @@ public class Http2Outbound implements SslOutboundHandler {
 	private final Queue<SendFrame> queue;
 
 
-	public Http2Outbound(String name, Http2Connection connection, SslOutbound outbound, boolean isVerbose) {
+	public Http2Outbound(String name, Http2ConnectionV2 connection, SslOutbound outbound, boolean isVerbose) {
 		super();
 		this.connection = connection;
 		this.sslOutbound = outbound;

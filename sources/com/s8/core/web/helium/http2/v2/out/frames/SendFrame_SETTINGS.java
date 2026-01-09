@@ -61,7 +61,13 @@ import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
  *
  */
 public class SendFrame_SETTINGS extends SendFrame {
+
+	@Override
+	public int getType() {
+		return HTTP2_SETTINGS_Frame.CODE;
+	}
 	
+
 	public static SendFrame_SETTINGS transmit(Http2Outbound outbound, int streamIdentifier, Http2SettingsV2.Entry[] entries) {
 		return new SendFrame_SETTINGS(outbound, streamIdentifier, entries, false);
 	}
@@ -73,8 +79,6 @@ public class SendFrame_SETTINGS extends SendFrame {
 
 	public boolean isAcknoledging;
 
-	public int payloadLength;
-
 	public final Http2SettingsV2.Entry[] entries;
 	
 	private boolean isPayloadSent = false;
@@ -85,12 +89,6 @@ public class SendFrame_SETTINGS extends SendFrame {
 		super(outbound, streamIdentifier);
 		this.entries = entries;
 		this.isAcknoledging = isAcknoledging;
-	}
-	
-
-	@Override
-	public int getType() {
-		return HTTP2_SETTINGS_Frame.CODE;
 	}
 	
 

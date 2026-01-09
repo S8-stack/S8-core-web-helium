@@ -64,13 +64,17 @@ public class Http2Response {
 	}
 
 
+	
+	public void appendHeader(Http2HeaderField field, String value) {
+		appendHeader(new Http2ResponseHeader(field, value));
+	}
 
 
 	/**
 	 * 
 	 * @param header
 	 */
-	public void setHeader(Http2ResponseHeader header) {
+	public void appendHeader(Http2ResponseHeader header) {
 		
 		if(header.field == Http2HeaderField.METHOD) { this.method = HTTP2_Method.get(header.value); }
 		if(header.field == Http2HeaderField.CONTENT_LENGTH) { this.contentLength = Long.parseLong(header.value); } 

@@ -174,8 +174,6 @@ public class ReceiveFrame_GOAWAY extends ReceiveFramePayload {
 	 * access.
 	 */
 	public String debugData;
-
-	public int payloadLength;
 	
 	
 	private boolean isHeaderConsumed = false;
@@ -217,6 +215,7 @@ public class ReceiveFrame_GOAWAY extends ReceiveFramePayload {
 			if(payloadLength > buffer.remaining()) { return STOP_AND_GET_MORE_NETWORK_BYTES; }
 
 			byte[] bytes = new byte[payloadLength];
+			buffer.get(bytes);
 			
 			
 			int offset = 0;

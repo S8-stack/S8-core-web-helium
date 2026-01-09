@@ -13,4 +13,8 @@
 		<initial-key>rDfe4_!xef_retjkqhl?azuiu8794759</initial-key>
 		<name>S3L-props</name>
 	</s3l>
+	<http2>
+		<HPACK-isVerbose>false</HPACK-isVerbose>
+		<is-verbose>true</is-verbose>
+	</http2>
 </HeWebConfiguration>

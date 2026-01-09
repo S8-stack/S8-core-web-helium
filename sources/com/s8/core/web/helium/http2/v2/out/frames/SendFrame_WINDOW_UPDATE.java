@@ -45,6 +45,11 @@ import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
  */
 public class SendFrame_WINDOW_UPDATE extends SendFrame {
 
+	@Override
+	public int getType() {
+		return HTTP2_WINDOW_UPDATE_Frame.CODE;
+	}
+	
 	
 	public final int windowSizeIncrement;
 	
@@ -56,11 +61,6 @@ public class SendFrame_WINDOW_UPDATE extends SendFrame {
 	}
 
 
-	@Override
-	public int getType() {
-		return HTTP2_WINDOW_UPDATE_Frame.CODE;
-	}
-	
 
 	@Override
 	public void initializeHeader() {

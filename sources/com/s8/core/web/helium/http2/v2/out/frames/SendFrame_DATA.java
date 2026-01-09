@@ -106,7 +106,6 @@ public class SendFrame_DATA extends SendFrame {
 	
 	private boolean isPayloadSent = false;
 	
-	private int position = 0;
 
 	public SendFrame_DATA(Http2Outbound outbound, int streamIdentifier, LinkedBytes fragment, boolean isEndOfStream) {
 		super(outbound, streamIdentifier);
@@ -145,7 +144,7 @@ public class SendFrame_DATA extends SendFrame {
 		 */
 		if(isPadded) {
 			flags |= 0x08;
-			payloadLength += paddingLength + 1;
+			payloadLength += (paddingLength + 1);
 		}
 		/* </flags> */
 	}
@@ -161,11 +160,9 @@ public class SendFrame_DATA extends SendFrame {
 			
 			if(buffer.remaining() < payloadLength) { return STOP_AND_GET_MORE_BUFFER_SPACE; }
 			
-			byte[] bytes = new byte[payloadLength];
 			
 			if(isPadded) {
-				H2ByteUtilities.setUInt8(paddingLength, bytes, position);
-				position += 1;
+				H2ByteUtilities.putUInt8(paddingLength, buffer);
 			}
 			
 			/*
@@ -176,6 +173,8 @@ public class SendFrame_DATA extends SendFrame {
 			 */
 		
 			buffer.put(fragment.bytes, fragment.offset, fragment.length);
+			
+			if(isPadded) { buffer.put(new byte[paddingLength]); }
 			
 		}
 		

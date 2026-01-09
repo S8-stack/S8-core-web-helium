@@ -45,6 +45,7 @@ class ReceivePreface extends ReceiveFunction {
 		
 			int retrievableBytecount = Math.min(HTTP2_Protocol.PREFACE_LENGTH - position, buffer.remaining());
 			byte[] bytes = new byte[retrievableBytecount];
+			buffer.get(bytes);
 			
 			for(int i=0; i<retrievableBytecount; i++) {
 				if(bytes[i] != HTTP2_Preface.BYTES[position + i]) {

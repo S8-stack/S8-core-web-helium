@@ -22,11 +22,11 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
  * @author pc
  *
  */
-public class Http2Connection implements SslConnectionHandler {
+public class Http2ConnectionV2 implements SslConnectionHandler {
 	
 	final SslConnection sslConnection;
 	
-	private Http2ConnectionController controller;
+	private Http2ConnectionControllerV2 controller;
 
 
 	public final Http2Inbound inbound;
@@ -65,7 +65,7 @@ public class Http2Connection implements SslConnectionHandler {
 	 * @param hpackContext
 	 * @param configuration
 	 */
-	public Http2Connection(SslConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
+	public Http2ConnectionV2(SslConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
 		super();
 		
 		this.sslConnection = sslConnection;
@@ -95,7 +95,7 @@ public class Http2Connection implements SslConnectionHandler {
 		outbound.inbound = inbound;
 	}
 
-	public void bind(Http2ConnectionController controller) {
+	public void bind(Http2ConnectionControllerV2 controller) {
 		
 		controller.connection = this;
 		this.controller = controller;
