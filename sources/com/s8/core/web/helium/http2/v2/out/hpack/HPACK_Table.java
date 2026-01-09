@@ -112,7 +112,7 @@ public class HPACK_Table {
 
 
 
-	public void add(Http2ResponseHeader header) {
+	public void addHeader(Http2ResponseHeader header) {
 		dynamicTable.addHeader(header);
 	}
 }

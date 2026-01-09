@@ -61,9 +61,18 @@ public class HPACK_Encoder {
 				/* <name> */
 				if(nameIndex >= 0) {
 					Encodings.encodeWithIncrementalIndexing(data, nameIndex, header.value, isHuffmanEncoding, isVerbose);
+
+					/*
+					 * THEN store (order is significant, Only after emitting it → your encoder can
+					 * update its local copy of the dynamic table (simulate what decoder will do))
+					 */
+					table.addHeader(header);
 				}
 				else {
 					Encodings.encodeWithIncrementalIndexing(data, field.nameBytes, header.value, isHuffmanEncoding, isVerbose);
+
+					// THEN store (order is significant)
+					table.addHeader(header);
 				}
 			}
 			else if(field.indexing == Http2HeaderIndexing.NAME) {
@@ -77,6 +86,9 @@ public class HPACK_Encoder {
 				else {
 					/* add one instance of an header with this specific name */
 					Encodings.encodeWithIncrementalIndexing(data, field.nameBytes, header.value, isHuffmanEncoding, isVerbose);
+
+					// THEN store (order is significant)
+					table.addHeader(header);
 				}
 			}
 			else if(header.field.indexing == Http2HeaderIndexing.NOT) {
@@ -109,8 +121,7 @@ public class HPACK_Encoder {
 
 		/* </encode> */
 
-		// THEN store (order is significant)
-		table.add(header);
+		
 
 	}
 
