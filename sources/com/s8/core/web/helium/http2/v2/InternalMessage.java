@@ -32,6 +32,11 @@ public class InternalMessage {
 	 */
 	public final static int STOP_AND_GET_MORE_BUFFER_SPACE = 0x12;
 	
+	/**
+	 * Flow control enters the game...
+	 */
+	public final static int STOP_ON_FLOW_CONTROL = 0x16;
+	
 	
 	/**
 	 * Move to next action

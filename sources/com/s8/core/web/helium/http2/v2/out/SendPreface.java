@@ -20,7 +20,7 @@ import com.s8.core.web.helium.http2.HTTP2_Protocol;
  * @author pc
  *
  */
-class SendPreface extends Http2OutboundOperation {
+class SendPreface extends OutboundOperation {
 	
 	private int index = 0;
 	

@@ -5,10 +5,8 @@ import java.nio.ByteBuffer;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
-import com.s8.core.web.helium.http2.v2.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
-import com.s8.core.web.helium.http2.v2.out.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamMapping;
 import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.ssl.SslConnection;
@@ -41,16 +39,9 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 
 	private HTTP2_StreamMapping streamMapping;
 
-	public Http2SettingsV2 settings = new Http2SettingsV2();
 
 
 	
-	
-	/**
-	 * the window size
-	 */
-	public long windowSize = 0;
-
 	private boolean isServerSide;
 	
 	private boolean isVerbose;
@@ -72,25 +63,19 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 		
 		isVerbose = config.isHTTP2Verbose;
 
-		// save context
-		HPACK_Decoder decoder = new HPACK_Decoder(
-				settings.headerTableSize, 
-				config.isHPACKVerbose);
+		
 
-		HPACK_Encoder encoder = new HPACK_Encoder(
-				settings.headerTableSize, 
-				config.isHuffmanEncoding, 
-				config.isHPACKVerbose);
+		
 
 		streamMapping = new HTTP2_StreamMapping(this, isVerbose);
 		
 		
-		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), decoder, isVerbose);
-		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), encoder, isVerbose);
+		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), config);
+		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), config);
 		
 		/* cross referencing */
-		inbound.outbound = outbound;
-		outbound.inbound = inbound;
+		inbound.bindOutbound(outbound);
+		outbound.bindInbound(inbound);
 	}
 
 	public void bind(Http2ConnectionControllerV2 controller) {
@@ -118,15 +103,9 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 		inbound.initialize();
 		outbound.initialize();		
 		
-		/* Initialize connection by sending SETTINGS Frame */
-		settings.transmit(outbound);
 		
 	}
 	
-
-	public Http2SettingsV2 getSettings() {
-		return settings;
-	}
 
 	public boolean parse(ByteBuffer buffer) {
 		return false;

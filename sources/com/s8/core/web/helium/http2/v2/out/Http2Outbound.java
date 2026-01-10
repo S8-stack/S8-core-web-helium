@@ -4,17 +4,23 @@ package com.s8.core.web.helium.http2.v2.out;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_BUFFER_SPACE;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_ON_FLOW_CONTROL;
 import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
 
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.v2.arch.settings.Http2ArchSettings;
+import com.s8.core.web.helium.http2.v2.arch.settings.Http2SettingsEntry;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_PING;
+import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_SETTINGS;
 import com.s8.core.web.helium.http2.v2.out.hpack.HPACK_Encoder;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
@@ -29,37 +35,78 @@ public class Http2Outbound implements SslOutboundHandler {
 	final SslOutbound sslOutbound;
 
 	/** direct cache of the othe side of the connection (managed by connection) */
-	public Http2Inbound inbound;
+	private Http2Inbound inbound;
 	
+	/**
+	 * inbound settings represent the settings of this endpoint
+	 */
+	public Http2ArchSettings settings;
 
 	public final HPACK_Encoder encoder;
 	
 
 	private boolean isVerbose;
 
-	private Http2OutboundOperation reactFunc;
+	private OutboundOperation reactFunc;
 
-	private final Queue<Http2OutboundOperation> queue;
+	private final Queue<OutboundOperation> queue;
 
 
-	public Http2Outbound(String name, Http2ConnectionV2 connection, SslOutbound outbound, HPACK_Encoder encoder, boolean isVerbose) {
+	public final OutboundFlowControl flowControl;
+
+	public Http2Outbound(String name, Http2ConnectionV2 connection, SslOutbound outbound, Http2Configuration config) {
 		super();
 		this.connection = connection;
 		this.sslOutbound = outbound;
-		this.encoder = encoder;
-		this.isVerbose = isVerbose;
+		
+		this.settings = new OutboundSettings(config.isHTTP2Verbose);
+		this.flowControl = new OutboundFlowControl(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);
+		this.encoder = new HPACK_Encoder(settings.getHeaderTableSize(), config.isHuffmanEncoding, config.isHPACKVerbose);
+		
+		this.isVerbose = config.isHTTP2Verbose;
 		/*
 		 * Lock free queue implementing Atomic control new algos
 		 */
 		queue = new ConcurrentLinkedQueue<>();
 	}
 
+	
+	public void bindInbound(Http2Inbound inbound) {
+		this.inbound = inbound;
+	}
+	
+	
+	public Http2Inbound getInbound() {
+		return inbound;
+	}
 
 	public void initialize() {
 
 		if (!connection.isServerSide()) {
 			reactFunc = new SendPreface(this);
 		}
+		
+
+		/* Initialize connection by sending SETTINGS Frame */
+			/*
+			 * Mac browser is behaving like this: INITIAL_WINDOW_SIZE is now set to 65535
+			 * MAX_CONCURRENT_STREAMS is now set to 100
+			 */
+
+			/**
+			 * In HTTP/2 (RFC 7540 / RFC 9113), the initial SETTINGS frame sent by each
+			 * endpoint as part of the connection preface (or immediately after) is a
+			 * connection-level frame.
+			 * 
+			 * It uses a stream identifier of 0. Stream ID 0 is reserved exclusively for
+			 * frames that apply to the entire connection (e.g., SETTINGS, PING, GOAWAY,
+			 * WINDOW_UPDATE on the connection).
+			 */
+			pushOp(SendFrame_SETTINGS.transmit(this, Http2Stream.CONNECTION_LEVEL_ID, 
+					new Http2SettingsEntry[] {
+							new Http2SettingsEntry(0x4, settings.getInitialWindowSize()), 
+							new Http2SettingsEntry(0x3, settings.getMaxConcurrentStreams()) }));
+		
 	}
 
 
@@ -104,6 +151,10 @@ public class Http2Outbound implements SslOutboundHandler {
 					isRunning = false;
 					connection.resumeSending();
 				} break;
+				
+				case STOP_ON_FLOW_CONTROL : { 
+					isRunning = false;
+				} break;
 
 				case THROW_ERROR : {
 					if (isVerbose) {
@@ -120,7 +171,7 @@ public class Http2Outbound implements SslOutboundHandler {
 				// DEBUG_bundled = false;
 			}
 			if (isVerbose) {
-				System.out.println("[HTTP2_Outbound] flush......");
+				//System.out.println("[HTTP2_Outbound] flush......");
 			}
 
 		} catch (Throwable throwable) {
@@ -140,7 +191,7 @@ public class Http2Outbound implements SslOutboundHandler {
 	 * 
 	 * @param frame
 	 */
-	public void pushOp(Http2OutboundOperation frame) {
+	public void pushOp(OutboundOperation frame) {
 		queue.add(frame);
 
 		// notify that there is data to be sent and start asynchronously

@@ -84,7 +84,7 @@ public class ReceiveFrameHeader extends ReceiveFunction {
 
 			/* validate */
 
-			if (header.length > inbound.getEndpointSettings().maxFrameSize) {
+			if (header.length > inbound.settings.getMaxFrameSize()) {
 
 				/*
 				 * An endpoint MUST send an error code of FRAME_SIZE_ERROR if a frame exceeds

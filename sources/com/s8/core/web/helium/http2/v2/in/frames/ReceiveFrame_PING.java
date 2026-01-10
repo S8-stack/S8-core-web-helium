@@ -126,7 +126,7 @@ public class ReceiveFrame_PING extends ReceiveFramePayload {
 			 * responses SHOULD be given higher priority than any other frame.
 			 */
 			if(!isAcknoledging) {
-				inbound.outbound.sendFrame_PING(streamIdentifier, true, data);
+				inbound.getOutbound().sendFrame_PING(streamIdentifier, true, data);
 			}
 			
 			isPayloadReceived = true;

@@ -9,82 +9,10 @@ import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
  */
 public class HTTP2_StreamMapping {
 
-	/**
-	 * Bucket of the internal map
-	 * @author pc
-	 *
-	 */
-	private class Bucket {
-		
-		private Http2Stream head;
-		
-		public Http2Stream get(int identifier) {
-			if(head!=null) {
-				
-				// start with head
-				Http2Stream stream = head;
-				
-				/*
-				 * remove all closed streams at the beginning
-				 * of the list
-				 */
-				boolean isMostRecentReached = false;
-				while(!isMostRecentReached) {
-					if(stream.getIdentifier()==identifier) {
-						return stream;
-					}
-					else if(stream.isClosed()) { // remove if closed
-						if(stream.previous==null) { // is head
-							head = stream.next;
-						}
-						else {
-							stream.previous.next = stream.next;
-						}
-						if(stream.next!=null) {
-							stream.next.previous = stream.previous;
-						}
-					}
-					
-					if(stream.next!=null) {
-						stream = stream.next;
-					}
-					else {
-						isMostRecentReached = true;
-					}
-				}
-				
-				// not found, so create it:
-
-				// check if violating ever increasing rule for stream ID
-				/*
-				if(identifier<=highestIdentifier) {
-					return null;
-				}
-				*/
-				
-				Http2Stream newStream = new Http2Stream(endpoint, identifier);
-				stream.next = newStream;
-				newStream.previous = stream;
-				return newStream;
-				
-			}
-			else {
-
-				// check if violating ever increasing rule for stream ID
-				/*
-				if(identifier<=highestIdentifier) {
-					return null;
-				}
-				*/
-				
-				return (head = new Http2Stream(endpoint, identifier));
-			}
-		}
-	}
 	
 	
 
-	private Http2ConnectionV2 endpoint;
+	private Http2ConnectionV2 connection;
 
 	
 
@@ -105,9 +33,9 @@ public class HTTP2_StreamMapping {
 	
 	public boolean isVerbose;
 	
-	public HTTP2_StreamMapping(Http2ConnectionV2 endpoint, boolean isVerbose) {
+	public HTTP2_StreamMapping(Http2ConnectionV2 connection, boolean isVerbose) {
 		super();
-		this.endpoint = endpoint;
+		this.connection = connection;
 		this.isVerbose = isVerbose;
 	}
 	
@@ -155,7 +83,7 @@ public class HTTP2_StreamMapping {
 		int i = identifier & 0xff;
 		Bucket bucket = buckets[i];
 		if(bucket==null) {
-			bucket = new Bucket();
+			bucket = new Bucket(connection);
 			buckets[i] = bucket;
 		}
 		

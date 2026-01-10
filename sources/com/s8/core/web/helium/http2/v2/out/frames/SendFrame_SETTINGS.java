@@ -1,12 +1,12 @@
 package com.s8.core.web.helium.http2.v2.out.frames;
 
-import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
-
+import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_BUFFER_SPACE;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_SETTINGS_Frame;
+import com.s8.core.web.helium.http2.v2.arch.settings.Http2SettingsEntry;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 
 /**
@@ -68,7 +68,7 @@ public class SendFrame_SETTINGS extends SendFrame {
 	}
 	
 
-	public static SendFrame_SETTINGS transmit(Http2Outbound outbound, int streamIdentifier, Http2SettingsV2.Entry[] entries) {
+	public static SendFrame_SETTINGS transmit(Http2Outbound outbound, int streamIdentifier, Http2SettingsEntry[] entries) {
 		return new SendFrame_SETTINGS(outbound, streamIdentifier, entries, false);
 	}
 	
@@ -79,13 +79,13 @@ public class SendFrame_SETTINGS extends SendFrame {
 
 	public boolean isAcknoledging;
 
-	public final Http2SettingsV2.Entry[] entries;
+	public final Http2SettingsEntry[] entries;
 	
 	private boolean isPayloadSent = false;
 	
 	
 	
-	private SendFrame_SETTINGS(Http2Outbound outbound, int streamIdentifier, Http2SettingsV2.Entry[] entries, boolean isAcknoledging) {
+	private SendFrame_SETTINGS(Http2Outbound outbound, int streamIdentifier, Http2SettingsEntry[] entries, boolean isAcknoledging) {
 		super(outbound, streamIdentifier);
 		this.entries = entries;
 		this.isAcknoledging = isAcknoledging;

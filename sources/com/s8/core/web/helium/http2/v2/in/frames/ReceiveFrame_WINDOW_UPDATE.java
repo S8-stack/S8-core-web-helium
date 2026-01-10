@@ -8,6 +8,7 @@ import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_WINDOW_UPDATE_Frame;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 
 import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
@@ -129,11 +130,20 @@ public class ReceiveFrame_WINDOW_UPDATE extends ReceiveFramePayload {
 			 */
 			
 			if(inbound.isVerbose()) {
-				System.out.println("[HTTP2_WINDOW_UPDATE_Frame] windowSizeIncrement: "+windowSizeIncrement);
+				System.out.println("[HTTP2_WINDOW_UPDATE_Frame] windowSizeIncrement: " + windowSizeIncrement + " for stream="+ streamIdentifier);
 			}
 			
 			/* update value */
-			inbound.connection.windowSize += windowSizeIncrement;
+			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID) {
+				inbound.getOutbound().flowControl.updateWindowSize(windowSizeIncrement);	
+			}
+			else {
+				Http2Stream stream = inbound.getEndpoint().getStream(streamIdentifier);
+				if(stream != null) { 
+					stream.updateWindowSize(windowSizeIncrement);
+					
+				}
+			}
 			
 			isPayloadReceived = true;
 		}

@@ -12,6 +12,7 @@ import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
+import com.s8.core.web.helium.http2.v2.out.OutboundFlowControl;
 import com.s8.core.web.helium.http2.v2.out.ProcessResponse;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 
@@ -23,9 +24,11 @@ public class Http2Stream {
 
 	private HTTP2_StreamState state;
 
-	public final Http2ConnectionV2 endpoint;
+	public final Http2ConnectionV2 connection;
 
 	public final Http2Outbound outbound;
+	
+	public final OutboundFlowControl flowControl;
 	
 	public Http2Stream previous;
 
@@ -50,10 +53,12 @@ public class Http2Stream {
 	 */
 	private boolean isWaitingForHeaders;
 
-	public Http2Stream(Http2ConnectionV2 endpoint, int identifier) {
+	public Http2Stream(Http2ConnectionV2 connection, int identifier, int initialWindowSize) {
 		super();
-		this.endpoint = endpoint;
-		this.outbound = endpoint.outbound;
+		this.connection = connection;
+		this.outbound = connection.outbound;
+		
+		this.flowControl = new OutboundFlowControl(identifier, initialWindowSize, connection.HTTP2_isVerbose());
 		
 		this.identifier = identifier;
 
@@ -89,7 +94,7 @@ public class Http2Stream {
 		}
 
 		// decode and push headers
-		endpoint.inbound.decoder.decode(data, header -> {
+		connection.inbound.decoder.decode(data, header -> {
 
 			/*
 			if(isVerbose) {
@@ -133,7 +138,7 @@ public class Http2Stream {
 
 
 	private void notifyMessage() {
-		endpoint.onMessageReceived(receivedMessage);
+		connection.onMessageReceived(receivedMessage);
 		receivedMessage = null;
 		isWaitingForHeaders = true;
 	}
@@ -165,6 +170,19 @@ public class Http2Stream {
 
 	public void setPriority(boolean isExclusive, int streamDependency, int weight) {
 		// TODO implement priority queue in HTTP2_Outbound and use priority information
+	}
+
+	/**
+	 * 
+	 * @param windowSizeIncrement
+	 */
+	public void updateWindowSize(int windowSizeIncrement) {
+		
+		/* notify flow control for this stream */
+		flowControl.updateWindowSize(windowSizeIncrement);
+		
+		/* try to resume sending */
+		connection.resumeSending();
 	}
 	
 	

@@ -117,7 +117,7 @@ public class Http2Response {
 		} 
 		catch (IOException e) {
 			e.printStackTrace();
-			stream.endpoint.close();
+			stream.connection.close();
 		}
 	}
 

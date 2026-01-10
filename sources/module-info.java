@@ -54,6 +54,7 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http2.v2.arch.frames;
 	exports com.s8.core.web.helium.http2.v2.arch.headers;
 	exports com.s8.core.web.helium.http2.v2.arch.hpack;
+	exports com.s8.core.web.helium.http2.v2.arch.settings;
 	
 	exports com.s8.core.web.helium.http2.v2.in;
 	exports com.s8.core.web.helium.http2.v2.in.frames;

@@ -6,9 +6,9 @@ import java.util.Iterator;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.InternalMessage;
 import com.s8.core.web.helium.http2.v2.arch.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.v2.arch.settings.Http2ArchSettings;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_CONTINUATION;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_DATA;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_HEADERS;
@@ -16,7 +16,7 @@ import com.s8.core.web.helium.http2.v2.out.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
 import com.s8.core.web.helium.http2.v2.out.response.Http2ResponseHeader;
 
-public class ProcessResponse extends Http2OutboundOperation {
+public class ProcessResponse extends OutboundOperation {
 	
 
 	public final static int OUTFLOW_DATA_BUFFER_SIZE = 16384;
@@ -89,7 +89,7 @@ public class ProcessResponse extends Http2OutboundOperation {
 		
 		
 		
-		Http2SettingsV2 settings = outbound.connection.getSettings();
+		Http2ArchSettings settings = outbound.settings;
 		LinkedBytes fragment = response.getDataFragmentHead();
 		
 		/*
@@ -103,7 +103,7 @@ public class ProcessResponse extends Http2OutboundOperation {
 		*/
 		
 		// recut to match max frame size (with safety margin)
-		fragment = fragment.recut(settings.maxFrameSize - 256);
+		fragment = fragment.recut(settings.getMaxFrameSize() - 256);
 		
 		while(fragment!=null) {
 			

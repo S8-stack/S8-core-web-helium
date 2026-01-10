@@ -1,16 +1,20 @@
 package com.s8.core.web.helium.http2.v2.in.frames;
 
+import static com.s8.core.web.helium.http2.v2.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
+import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
+
 import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
-import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
+import com.s8.core.web.helium.http2.v2.InternalMessage;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_SETTINGS_Frame;
+import com.s8.core.web.helium.http2.v2.arch.settings.Http2SettingsEntry;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.http2.v2.out.frames.SendFrame_SETTINGS;
-
-import static com.s8.core.web.helium.http2.v2.InternalMessage.*;
 
 
 /**
@@ -68,7 +72,7 @@ public class ReceiveFrame_SETTINGS extends ReceiveFramePayload {
 
 	private boolean isAcknoledging;
 
-	public Http2SettingsV2.Entry[] entries;
+	public Http2SettingsEntry[] entries;
 	
 	
 
@@ -166,26 +170,40 @@ public class ReceiveFrame_SETTINGS extends ReceiveFramePayload {
 				 */
 				
 				int nbSettings = payloadLength / HTTP2_SETTINGS_Frame.PARAMETER_LENGTH;
-				entries = new Http2SettingsV2.Entry[nbSettings];
+				entries = new Http2SettingsEntry[nbSettings];
 				int offset=0;
 				for(int index=0; index<nbSettings; index++) {
-					Http2SettingsV2.Entry entry = new Http2SettingsV2.Entry();
-					entry.parse(bytes, offset);
-					entries[index] = entry;
+					
+					
+
+					/**
+					 * /!\ Implementation restriction on the norm: only support 15-bits int rather
+					 * than uint16 as specified. Since settings code do not exceed 8-bits
+					 * capabilities, not a problem.
+					 */
+					short code = H2ByteUtilities.getUInt15(bytes, offset);
+
+					/**
+					 * /!\ Implementation restriction on the norm: only support 31-bits int rather
+					 * than uint32 as specified. Since settings values tends do not exceed 16-bits
+					 * capabilities, not seen as a problem.
+					 */
+					int value = H2ByteUtilities.getUInt31(bytes, offset + 2);
+
+					
+					/**
+					 * inbound settings represent the settings of the other endpoint
+					 */
+					if(!isAcknoledging) {
+						int result = inbound.settings.set(code, value);
+						if(result != HTTP2_Error.NO_ERROR) { return InternalMessage.THROW_ERROR | (result << 8); }
+					}
+					
 					offset += HTTP2_SETTINGS_Frame.PARAMETER_LENGTH;
 				}
 			}
 			
-			int error;
 			if(!isAcknoledging) {
-				boolean isVerbose = inbound.isVerbose();
-				Http2SettingsV2 settings = inbound.connection.getSettings();
-				for(Http2SettingsV2.Entry setting : entries) {
-					error = settings.set(setting, isVerbose);
-					if(error != HTTP2_Error.NO_ERROR) {
-						return error;
-					}
-				}
 				
 				// acknowledge
 				/*
@@ -193,7 +211,7 @@ public class ReceiveFrame_SETTINGS extends ReceiveFramePayload {
 				acknowledgingFrame.isAcknoledging = true;
 				//inbound.connection.send(acknowledgingFrame);
 				*/
-				Http2Outbound outbound = inbound.outbound;
+				Http2Outbound outbound = inbound.getOutbound();
 				outbound.pushOp(SendFrame_SETTINGS.acknoledge(outbound, streamIdentifier));
 			}
 			

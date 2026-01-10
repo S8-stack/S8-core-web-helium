@@ -9,6 +9,7 @@ import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_DATA_Frame;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
+import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 
 /**
  * <h1>6.1. DATA</h1>
@@ -160,6 +161,16 @@ public class SendFrame_DATA extends SendFrame {
 			
 			if(buffer.remaining() < payloadLength) { return STOP_AND_GET_MORE_BUFFER_SPACE; }
 			
+			/* update value */
+			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID && !outbound.flowControl.isSendingAllowed(payloadLength)) { 
+					return STOP_ON_FLOW_CONTROL;
+			}
+			else if(streamIdentifier != Http2Stream.CONNECTION_LEVEL_ID){
+				Http2Stream stream = outbound.connection.getStream(streamIdentifier);
+				if(stream != null && !stream.flowControl.isSendingAllowed(payloadLength)) { return STOP_ON_FLOW_CONTROL; }
+			}
+			
+			
 			
 			if(isPadded) {
 				H2ByteUtilities.putUInt8(paddingLength, buffer);
@@ -176,6 +187,17 @@ public class SendFrame_DATA extends SendFrame {
 			
 			if(isPadded) { buffer.put(new byte[paddingLength]); }
 			
+			
+			/* reporting to flow control */
+			
+			/* update value */
+			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID) {
+				outbound.flowControl.reportSending(payloadLength);
+			}
+			else {
+				Http2Stream stream = outbound.connection.getStream(streamIdentifier);
+				if(stream != null) { stream.flowControl.reportSending(payloadLength); }
+			}
 		}
 		
 		return MOVE_NEXT;

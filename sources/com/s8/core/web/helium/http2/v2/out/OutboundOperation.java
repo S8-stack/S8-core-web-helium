@@ -8,7 +8,7 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-public abstract class Http2OutboundOperation {
+public abstract class OutboundOperation {
 	
 
 
@@ -17,7 +17,7 @@ public abstract class Http2OutboundOperation {
 	
 	
 
-	public Http2OutboundOperation(Http2Outbound outbound) {
+	public OutboundOperation(Http2Outbound outbound) {
 		super();
 		this.outbound = outbound;
 	}

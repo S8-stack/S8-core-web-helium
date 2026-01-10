@@ -7,12 +7,12 @@ import static com.s8.core.web.helium.http2.v2.InternalMessage.THROW_ERROR;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
+import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v2.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
-import com.s8.core.web.helium.http2.v2.Http2SettingsV2;
 import com.s8.core.web.helium.http2.v2.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.v2.in.hpack.HPACK_Decoder;
+import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
@@ -23,8 +23,14 @@ public class Http2Inbound implements SslInboundHandler {
 	final SslInbound sslInbound;
 	
 	/** direct cache of the other side of the connection (managed by connection) */
-	public Http2Outbound outbound;
+	private Http2Outbound outbound;
 	
+	
+
+	/**
+	 * inbound settings represent the settings of the other endpoint
+	 */
+	public final InboundSettings settings;
 	
 	public final HPACK_Decoder decoder;
 	
@@ -35,12 +41,25 @@ public class Http2Inbound implements SslInboundHandler {
 
 
 	
-	public Http2Inbound(String name, Http2ConnectionV2 connection, SslInbound sslInbound, HPACK_Decoder decoder, boolean isVerbose) {
+	public Http2Inbound(String name, Http2ConnectionV2 connection, SslInbound sslInbound, Http2Configuration config) {
 		super();
 		this.connection = connection;
 		this.sslInbound = sslInbound;
-		this.decoder = decoder;
-		this.isVerbose = isVerbose;
+		// save context
+		
+		this.settings = new InboundSettings(config.isHTTP2Verbose);
+		this.decoder = new HPACK_Decoder(settings.getHeaderTableSize(), config.isHPACKVerbose);
+		this.isVerbose = config.isHTTP2Verbose;
+	}
+	
+	
+	public void bindOutbound(Http2Outbound outbound) {
+		this.outbound = outbound;
+	}
+	
+	
+	public Http2Outbound getOutbound() {
+		return outbound;
 	}
 	
 	
@@ -133,9 +152,6 @@ public class Http2Inbound implements SslInboundHandler {
 		return isVerbose;
 	}
 	
-	public Http2SettingsV2 getEndpointSettings() {
-		return connection.settings;
-	}
 
 	public Http2ConnectionV2 getEndpoint() {
 		return connection;
