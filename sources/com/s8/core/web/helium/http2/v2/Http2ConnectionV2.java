@@ -1,13 +1,14 @@
 package com.s8.core.web.helium.http2.v2;
 
 import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.Map;
 
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
 import com.s8.core.web.helium.http2.v2.out.Http2Outbound;
-import com.s8.core.web.helium.http2.v2.streams.HTTP2_StreamMapping;
 import com.s8.core.web.helium.http2.v2.streams.Http2Stream;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
@@ -37,7 +38,7 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 	 */
 	public HTTP2_Error error = HTTP2_Error.NO_ERROR;
 
-	private HTTP2_StreamMapping streamMapping;
+	private final Map<Integer, Http2Stream> streamMap;
 
 
 
@@ -67,7 +68,7 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 
 		
 
-		streamMapping = new HTTP2_StreamMapping(this, isVerbose);
+		streamMap = new HashMap<Integer, Http2Stream>();
 		
 		
 		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), config);
@@ -112,7 +113,8 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 	}
 
 	public Http2Stream getStream(int identifier) {
-		return streamMapping.get(identifier);
+		return streamMap.computeIfAbsent(identifier, 
+				id -> new Http2Stream(this, id, inbound.settings.getInitialWindowSize()));
 	}
 
 
