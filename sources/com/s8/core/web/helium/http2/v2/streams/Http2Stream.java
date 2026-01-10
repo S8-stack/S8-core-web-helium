@@ -198,6 +198,7 @@ public class Http2Stream {
 
 	public synchronized void remoteClose() {
 		state = HTTP2_StreamState.REMOTE_HALF_CLOSED;
+		connection.removeStream(identifier);
 	}
 
 

@@ -112,12 +112,19 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 		return false;
 	}
 
+	
+	/* <streams> */
+	
 	public Http2Stream getStream(int identifier) {
 		return streamMap.computeIfAbsent(identifier, 
 				id -> new Http2Stream(this, id, inbound.settings.getInitialWindowSize()));
 	}
+	
+	public void removeStream(int identifier) {
+		streamMap.remove(identifier);
+	}
 
-
+	/* </streams> */
 
 	/**
 	 *  <h1>Connection Error Handling</h1>
@@ -224,6 +231,8 @@ public class Http2ConnectionV2 implements SslConnectionHandler {
 	public SslConnection getSslConnection() {
 		return sslConnection;
 	}
+
+	
 
 	
 }
