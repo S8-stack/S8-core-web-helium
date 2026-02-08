@@ -5,7 +5,7 @@
  */
 
 import com.s8.core.web.helium.S8CoreWebHelium;
-import com.s8.meta.modular.S8ModuleDescriptor;
+import com.s8.meta.env.modular.S8ModuleDescriptor;
 
 
 @S8ModuleDescriptor(def = S8CoreWebHelium.class)
@@ -68,8 +68,8 @@ module com.s8.core.web.helium {
 	
 	
 
-	requires transitive com.s8.meta;
-	requires transitive com.s8.api;
+	requires transitive com.s8.meta.env;
+	requires transitive com.s8.meta.api;
 	requires transitive com.s8.base.io.bytes;
 	requires transitive com.s8.base.io.xml;
 	requires transitive com.s8.base.io.files;
