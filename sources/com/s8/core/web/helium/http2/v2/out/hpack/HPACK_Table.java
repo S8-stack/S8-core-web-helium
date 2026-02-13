@@ -15,13 +15,16 @@ public class HPACK_Table {
 
 	private final Map<String, Entry> byReadingMap = new HashMap<>();
 
+	private final boolean isVerbose;
 
-	public HPACK_Table(int dynamicTableMaxSize) {
+	public HPACK_Table(int dynamicTableMaxSize, boolean isVerbose) {
 		super();
 
 		dynamicTable = new HPACK_DynamicTable(this, dynamicTableMaxSize);
 		
 		onClearEntries();
+		
+		this.isVerbose = isVerbose;
 			
 	}
 	
@@ -49,7 +52,9 @@ public class HPACK_Table {
 		byNameMap.put(header.getNormalizedName(), entry);
 		byReadingMap.put(header.getReading(), entry);
 		
-		dynamicTable.DEBUG_print();
+		if(isVerbose) {
+			dynamicTable.DEBUG_print();	
+		}
 	}
 
 	

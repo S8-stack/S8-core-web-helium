@@ -23,7 +23,7 @@ public class HPACK_Encoder {
 	public HPACK_Encoder(int dynamicTableMaxSize, boolean isHuffmanEncoding, boolean isVerbose) {
 		super();
 
-		table = new HPACK_Table(dynamicTableMaxSize);
+		table = new HPACK_Table(dynamicTableMaxSize, isVerbose);
 
 		this.isVerbose = isVerbose;
 		this.isHuffmanEncoding = isHuffmanEncoding;
