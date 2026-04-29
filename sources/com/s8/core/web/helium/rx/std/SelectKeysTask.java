@@ -27,9 +27,14 @@ public class SelectKeysTask implements WatchSiTask {
 
 		
 		/*
-		 * WHATEVER happened, we push a new SelectKeys task to re-iterate
+		 * WHATEVER happened - if running, we push a new SelectKeys task to re-iterate
 		 */
-		return new SelectKeysTask(server);
+		if(server.isRunning.get()) {
+			return new SelectKeysTask(server);	
+		}
+		else {
+			return null;
+		}
 	}
 
 	

@@ -44,7 +44,7 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 
 	Selector selector;
 
-	AtomicBoolean isRunning;
+	final AtomicBoolean isRunning = new AtomicBoolean(false);
 
 	AtomicBoolean isSelecting;
 
@@ -133,7 +133,6 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 
 		isSelecting = new AtomicBoolean(false);
 
-		isRunning = new AtomicBoolean(false);
 
 
 		// open selector
@@ -152,6 +151,7 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 		serverSocketChannel.register(selector, SelectionKey.OP_ACCEPT);
 
 		// start the system
+		isRunning.set(true);
 		getSiliconEngine().pushWatchTask(new SelectKeysTask(this));
 	}
 
@@ -288,6 +288,8 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 
 	@Override
 	public void stop() throws Exception {
+		isRunning.set(false);
+		selector.wakeup();
 		//getApp().stopProcessingUnits(); --> MUST now be external
 	}
 
