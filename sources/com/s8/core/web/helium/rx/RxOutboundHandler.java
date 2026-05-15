@@ -16,14 +16,21 @@ import java.io.IOException;
  * @author pc
  *
  */
-public interface RxOutboundHandler {
+public abstract class RxOutboundHandler {
 
 
 	
-	public RxOutbound getOutbound();
+	public final RxOutbound rxOutbound;
 	
+	
+	
+	public RxOutboundHandler(RxOutbound rxOutbound) {
+		super();
+		this.rxOutbound = rxOutbound;
+	}
 
-	public int getRequiredInitialNetworkBufferCapacity();
+
+	public abstract int getRequiredInitialNetworkBufferCapacity();
 	
 
 	/**

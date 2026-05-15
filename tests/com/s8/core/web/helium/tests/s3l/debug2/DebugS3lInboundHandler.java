@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.tests.s3l;
+package com.s8.core.web.helium.tests.s3l.debug2;
 
 import com.s8.core.web.helium.s3l.S3lInbound;
 import com.s8.core.web.helium.s3l.S3lInboundHandler;
@@ -8,20 +8,14 @@ import com.s8.core.web.helium.s3l.S3lProtocol;
 /**
  * 
  */
-public abstract class DebugS3lInboundHandler implements S3lInboundHandler {
+public abstract class DebugS3lInboundHandler extends S3lInboundHandler {
 
 	
-	public final S3lInbound inbound;
 	
 	public DebugS3lInboundHandler(S3lInbound inbound) {
-		super();
-		this.inbound = inbound;
+		super(inbound);
 	}
 
-	@Override
-	public S3lInbound getS3lInbound() {
-		return inbound;
-	}
 
 	
 	@Override

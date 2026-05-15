@@ -30,7 +30,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
+public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -50,7 +50,6 @@ public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
 
 	final StandardSslConnection sslConnection;
 	
-	final RxOutbound rxOutbound;
 
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
@@ -90,10 +89,9 @@ public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
 	 * @param channel
 	 */
 	public StdSslOutbound(StandardSslConnection connection, RxOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
-		super();
+		super(outbound);
 
 		this.sslConnection = connection;
-		this.rxOutbound = outbound;
 		this.engine = connection.engine;
 
 		this.networkBufferSize = networkBufferSize;
@@ -109,15 +107,7 @@ public class StdSslOutbound implements RxOutboundHandler, SslOutbound {
 		//handler.sslOutbound = this;
 	}
 	
-
-
-	@Override
-	public RxOutbound getOutbound() {
-		return rxOutbound;
-	}
-
-
-
+	
 	@Override
 	public int getRequiredInitialNetworkBufferCapacity() {
 		return networkBufferSize;

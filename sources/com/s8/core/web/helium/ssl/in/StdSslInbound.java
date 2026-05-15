@@ -25,7 +25,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslInbound implements RxInboundHandler, SslInbound {
+public class StdSslInbound extends RxInboundHandler implements SslInbound {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -37,7 +37,6 @@ public class StdSslInbound implements RxInboundHandler, SslInbound {
 
 	final StandardSslConnection sslConnection;
 	
-	final RxInbound rxInbound;
 
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
@@ -82,10 +81,10 @@ public class StdSslInbound implements RxInboundHandler, SslInbound {
 	 * @param isVerbose
 	 * @param ctrl
 	 */
-	public StdSslInbound(StandardSslConnection connection, RxInbound inbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
-		super();
+	public StdSslInbound(StandardSslConnection connection, RxInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+		super(rxInbound);
+		
 		this.sslConnection = connection;
-		this.rxInbound = inbound;
 		this.engine = connection.engine;
 
 		this.networkBufferSize = networkBufferSize;
@@ -411,12 +410,6 @@ public class StdSslInbound implements RxInboundHandler, SslInbound {
 
 	public void receive() {
 		steps.add(new Receive(this));
-	}
-
-	@Override
-	public RxInbound getInbound() {
-		// TODO Auto-generated method stub
-		return null;
 	}
 
 

@@ -9,6 +9,9 @@ import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.S3lConnectionHandler;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
+import com.s8.core.web.helium.tests.s3l.debug1.DebugS3lConnectionHandler;
+import com.s8.core.web.helium.tests.s3l.debug2.DebugS3lInboundHandler;
+import com.s8.core.web.helium.tests.s3l.debug2.DebugS3lOutboundHandler;
 
 public class S3L_RoundTrip02 {
 

@@ -41,9 +41,9 @@ public class TestRx03 {
 
 							@Override
 							public void onReceived(int nBytes) {
-								byte[] bytes = inbound.readNetworkBuffer();
+								byte[] bytes = rxInbound.readNetworkBuffer();
 								System.out.println("Server > "+new String(bytes));
-								inbound.receive(); // always reading
+								rxInbound.receive(); // always reading
 							}
 						},
 						new DebugRxOutboundController(connection.getOutbound()) {
@@ -128,7 +128,7 @@ public class TestRx03 {
 
 							if(bytes!=null) {
 
-								outbound.writeNetworkBuffer(bytes);
+								rxOutbound.writeNetworkBuffer(bytes);
 								if(index==bytes.length) {
 									pullDemoBytes();
 								}

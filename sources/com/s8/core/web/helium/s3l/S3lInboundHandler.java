@@ -3,12 +3,20 @@ package com.s8.core.web.helium.s3l;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-public interface S3lInboundHandler {
+public abstract class S3lInboundHandler {
 	
 	
-	public S3lInbound getS3lInbound();
+	public final S3lInbound s3lInbound;
 	
-	public int getRequiredInitialS3lBufferCapacity();
+	
+	public S3lInboundHandler(S3lInbound s3lInbound) {
+		super();
+		this.s3lInbound = s3lInbound;
+	}
+
+
+
+	public abstract int getRequiredInitialS3lBufferCapacity();
 	
 	
 
@@ -17,7 +25,7 @@ public interface S3lInboundHandler {
 	 * @param nBytes
 	 * @throws IOException
 	 */
-	public void onReceived(ByteBuffer buffer) throws IOException;
+	public abstract void onReceived(ByteBuffer buffer) throws IOException;
 
 
 

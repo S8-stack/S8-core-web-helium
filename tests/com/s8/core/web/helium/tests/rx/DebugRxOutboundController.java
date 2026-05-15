@@ -5,23 +5,15 @@ import java.io.IOException;
 import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public abstract class DebugRxOutboundController implements RxOutboundHandler {
+public abstract class DebugRxOutboundController extends RxOutboundHandler {
 	
-	
-
-	public final RxOutbound outbound;
 	
 	
 	
 	public DebugRxOutboundController(RxOutbound outbound) {
-		super();
-		this.outbound = outbound;
+		super(outbound);
 	}
 
-	@Override
-	public RxOutbound getOutbound() {
-		return outbound;
-	}
 
 	@Override
 	public int getRequiredInitialNetworkBufferCapacity() {

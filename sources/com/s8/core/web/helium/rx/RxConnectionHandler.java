@@ -3,19 +3,27 @@ package com.s8.core.web.helium.rx;
 /**
  * 
  */
-public interface RxConnectionHandler {
+public abstract class RxConnectionHandler {
 	
 
 
 	
+	
+
+	public final RxConnection rxConnection;
+	
+	
+	public RxConnectionHandler(RxConnection rxConnection) {
+		super();
+		this.rxConnection = rxConnection;
+	}
+	
+
 	public abstract void initialize();
 	
-
-	public RxConnection getRxConnection();
+	public abstract RxInboundHandler getRxInboundHandler();
 	
-	public RxInboundHandler getRxInboundHandler();
-	
-	public RxOutboundHandler getRxOutboundHandler();
+	public abstract RxOutboundHandler getRxOutboundHandler();
 
 	
 	

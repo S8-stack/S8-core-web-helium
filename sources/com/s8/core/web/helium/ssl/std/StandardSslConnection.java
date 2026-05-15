@@ -24,15 +24,11 @@ import com.s8.core.web.helium.ssl.out.StdSslOutbound;
  * 
  * @author pc
  */
-public class StandardSslConnection implements RxConnectionHandler, SslConnection {
+public class StandardSslConnection extends RxConnectionHandler implements SslConnection {
 
 
 	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
 
-	//private RxWebEndpoint base;
-	
-	
-	final RxConnection rxConnection;
 
 	private boolean isServerSide;
 
@@ -63,11 +59,9 @@ public class StandardSslConnection implements RxConnectionHandler, SslConnection
 	 * 
 	 * 
 	 */
-	public StandardSslConnection(RxConnection connection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
-		super();
+	public StandardSslConnection(RxConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
+		super(rxConnection);
 		
-		
-		this.rxConnection = connection;
 		
 		this.engine = engine;
 		
@@ -78,8 +72,8 @@ public class StandardSslConnection implements RxConnectionHandler, SslConnection
 		// configuration
 		this.isServerSide = isServerSide;
 		
-		inbound = new StdSslInbound(this, connection.getInbound(), networkBufferSize, applicationBufferSize, isVerbose);
-		outbound = new StdSslOutbound(this, connection.getOutbound(), networkBufferSize, applicationBufferSize, isVerbose);
+		inbound = new StdSslInbound(this, rxConnection.getInbound(), networkBufferSize, applicationBufferSize, isVerbose);
+		outbound = new StdSslOutbound(this, rxConnection.getOutbound(), networkBufferSize, applicationBufferSize, isVerbose);
 		
 		/* mutual linking */
 		inbound.sslOutbound = outbound;
@@ -197,12 +191,6 @@ public class StandardSslConnection implements RxConnectionHandler, SslConnection
 	@Override
 	public RxOutboundHandler getRxOutboundHandler() {
 		return outbound;
-	}
-
-
-	@Override
-	public RxConnection getRxConnection() {
-		return rxConnection;
 	}
 
 

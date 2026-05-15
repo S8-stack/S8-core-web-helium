@@ -5,7 +5,7 @@ import java.io.IOException;
 /**
  * 
  */
-public interface RxInboundHandler {
+public abstract class RxInboundHandler {
 
 
 	
@@ -13,15 +13,28 @@ public interface RxInboundHandler {
 	 * the underlying
 	 * @return
 	 */
-	public RxInbound getInbound();
+	public final RxInbound rxInbound;
+	
+	
 	
 	
 	
 	/**
 	 * 
+	 * @param rxInbound
+	 */
+	public RxInboundHandler(RxInbound rxInbound) {
+		super();
+		this.rxInbound = rxInbound;
+	}
+
+
+
+	/**
+	 * 
 	 * @return initial buffer capacity
 	 */
-	public int getRequiredInitialNetworkBufferCapacity();
+	public abstract int getRequiredInitialNetworkBufferCapacity();
 
 	
 

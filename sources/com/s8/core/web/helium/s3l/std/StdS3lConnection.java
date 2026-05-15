@@ -15,11 +15,10 @@ import com.s8.core.web.helium.s3l.std.out.StdS3lOutbound;
 /**
  * 
  */
-public class StdS3lConnection implements S3lConnection {
+public class StdS3lConnection extends S3lConnection {
 
 
 	
-	private final RxConnection rxConnection;
 	
 	private final StdS3lInbound inbound;
 	
@@ -28,10 +27,8 @@ public class StdS3lConnection implements S3lConnection {
 	
 	
 	public StdS3lConnection(RxConnection rxConnection) throws HeException {
-		super();
+		super(rxConnection);
 		
-		//this.handler = handler;
-		this.rxConnection = rxConnection;
 		
 		// StdS3lConnection s3lConnection, RxInbound rxInbound, S3lInboundHandler handler, SecretKey initialKey
 		inbound = new StdS3lInbound(this, rxConnection.getInbound());
@@ -58,12 +55,6 @@ public class StdS3lConnection implements S3lConnection {
 		
 	}
 
-
-
-	@Override
-	public RxConnection getRxConnection() {
-		return rxConnection;
-	}
 
 
 

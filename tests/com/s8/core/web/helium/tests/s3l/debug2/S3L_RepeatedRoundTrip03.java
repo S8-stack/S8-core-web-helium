@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.tests.s3l;
+package com.s8.core.web.helium.tests.s3l.debug2;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -12,7 +12,8 @@ import com.s8.core.web.helium.s3l.S3lConnectionHandler;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
 
-public class S3L_RoundTrip03 {
+
+public class S3L_RepeatedRoundTrip03 {
 
 
 	private final static byte[] REQUEST_HEADER = "This is a PING request: ping=".getBytes(StandardCharsets.US_ASCII);

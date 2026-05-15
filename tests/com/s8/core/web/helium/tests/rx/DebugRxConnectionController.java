@@ -9,9 +9,8 @@ import com.s8.core.web.helium.rx.RxOutboundHandler;
 /**
  * 
  */
-public class DebugRxConnectionController implements RxConnectionHandler {
+public class DebugRxConnectionController extends RxConnectionHandler {
 	
-	public final RxConnection connection;
 	
 	public final RxInboundHandler inboundController;
 	
@@ -19,21 +18,18 @@ public class DebugRxConnectionController implements RxConnectionHandler {
 	
 	/**
 	 * 
-	 * @param connection
+	 * @param rxConnection
 	 */
-	public DebugRxConnectionController(RxConnection connection,
+	public DebugRxConnectionController(RxConnection rxConnection,
 			RxInboundHandler inboundController,
 			RxOutboundHandler outboundController) {
-		super();
-		this.connection = connection;
+		super(rxConnection);
+		
 		this.inboundController = inboundController;
 		this.outboundController = outboundController;
 	}
 
-	@Override
-	public RxConnection getRxConnection() {
-		return connection;
-	}
+	
 
 	@Override
 	public void initialize() {

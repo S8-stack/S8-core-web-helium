@@ -37,10 +37,10 @@ public class TestRx02 {
 					@Override
 					public void onReceived(int nBytes) throws IOException {
 
-						byte[] bytes = inbound.readNetworkBuffer();
+						byte[] bytes = rxInbound.readNetworkBuffer();
 						System.out.println("Server > "+new String(bytes));
 
-						inbound.receive(); // always reading
+						rxInbound.receive(); // always reading
 					}
 				},
 						new DebugRxOutboundController(connection.getOutbound()) {
@@ -83,7 +83,7 @@ public class TestRx02 {
 					public @Override void onRemotelyClosed() { /* ... */ }
 
 					public @Override void onPreSending() throws IOException {
-						outbound.writeNetworkBuffer(bytes);
+						rxOutbound.writeNetworkBuffer(bytes);
 						connection.send();
 					}
 				});

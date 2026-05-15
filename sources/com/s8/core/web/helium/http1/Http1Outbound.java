@@ -9,7 +9,7 @@ import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public class Http1Outbound implements RxOutboundHandler {
+public class Http1Outbound extends RxOutboundHandler {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -19,7 +19,6 @@ public class Http1Outbound implements RxOutboundHandler {
 
 	private final Http1Connection connection;
 	
-	private final RxOutbound rxOutbound;
 
 	private Queue<HTTP1_Response> queue;
 
@@ -28,8 +27,7 @@ public class Http1Outbound implements RxOutboundHandler {
 	Http1ConnectionController controller;
 
 	public Http1Outbound(RxOutbound rxOutbound, String name, Http1Connection connection, Http1Configuration configuration) {
-		super();
-		this.rxOutbound = rxOutbound;
+		super(rxOutbound);
 		this.connection = connection;
 		queue = new ConcurrentLinkedDeque<>();
 	}
@@ -102,11 +100,6 @@ public class Http1Outbound implements RxOutboundHandler {
 
 	public void send() {
 		rxOutbound.send();
-	}
-
-	@Override
-	public RxOutbound getOutbound() {
-		return rxOutbound;
 	}
 
 	@Override

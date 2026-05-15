@@ -1,40 +1,46 @@
 package com.s8.core.web.helium.s3l;
 
+import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionHandler;
 
 /**
  * 
  */
-public interface S3lConnection extends RxConnectionHandler {
+public abstract class S3lConnection extends RxConnectionHandler {
 	
 	
 	
 	
-	public void close();
+	public S3lConnection(RxConnection rxConnection) {
+		super(rxConnection);
+	}
+
+
+	public abstract void close();
 
 	
 	@Override
-	public default S3lInbound getRxInboundHandler() { return getS3lInbound(); }	
+	public S3lInbound getRxInboundHandler() { return getS3lInbound(); }	
 
-	public S3lInbound getS3lInbound();
+	public abstract S3lInbound getS3lInbound();
 	
 
 
 	@Override
-	public default S3lOutbound getRxOutboundHandler() { return getS3lOutbound(); }
+	public S3lOutbound getRxOutboundHandler() { return getS3lOutbound(); }
 
-	public S3lOutbound getS3lOutbound();
+	public abstract S3lOutbound getS3lOutbound();
 
 
 	/**
 	 * send
 	 */
-	public void send();
+	public abstract void send();
 	
 	
 	/**
 	 * receive
 	 */
-	public void receive();
+	public abstract void receive();
 	
 }

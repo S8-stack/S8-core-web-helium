@@ -5,20 +5,13 @@ import java.io.IOException;
 import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.rx.RxInboundHandler;
 
-public abstract class DebugRxInboundController implements RxInboundHandler {
-	
-	public final RxInbound inbound;
+public abstract class DebugRxInboundController extends RxInboundHandler {
 	
 	
 	public DebugRxInboundController(RxInbound inbound) {
-		super();
-		this.inbound = inbound;
+		super(inbound);
 	}
 
-	@Override
-	public RxInbound getInbound() {
-		return inbound;
-	}
 	
 
 	@Override

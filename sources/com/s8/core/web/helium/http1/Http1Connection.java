@@ -11,9 +11,8 @@ import com.s8.core.web.helium.rx.RxOutboundHandler;
  * @author pierreconvert
  *
  */
-public class Http1Connection implements RxConnectionHandler {
+public class Http1Connection extends RxConnectionHandler {
 
-	private final RxConnection rxConnection;
 	
 	private final Http1Inbound inbound;
 
@@ -22,11 +21,11 @@ public class Http1Connection implements RxConnectionHandler {
 	private Http1ConnectionController controller;
 
 	public Http1Connection(RxConnection rxConnection, Http1Configuration configuration) {
-		super();
-		this.rxConnection = rxConnection;
+		super(rxConnection);
 		inbound = new Http1Inbound(rxConnection.getInbound(), "server", this, configuration);
 		outbound = new Http1Outbound(rxConnection.getOutbound(), "server", this, configuration);
 	}
+	
 
 	public void bind(Http1ConnectionController controller) {
 		this.controller = controller;
@@ -66,10 +65,6 @@ public class Http1Connection implements RxConnectionHandler {
 	}
 	
 
-	@Override
-	public RxConnection getRxConnection() {
-		return rxConnection;
-	}
 
 	@Override
 	public RxInboundHandler getRxInboundHandler() {

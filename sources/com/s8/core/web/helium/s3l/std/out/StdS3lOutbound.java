@@ -22,7 +22,7 @@ import com.s8.core.web.helium.s3l.std.StdS3lConnection;
 /**
  * 
  */
-public class StdS3lOutbound implements S3lOutbound {
+public class StdS3lOutbound extends S3lOutbound {
 
 
 	/**
@@ -40,8 +40,6 @@ public class StdS3lOutbound implements S3lOutbound {
 
 
 	private final StdS3lConnection s3lConnection;
-
-	private final RxOutbound rxOutbound;
 
 	private S3lOutboundHandler handler;
 
@@ -79,9 +77,8 @@ public class StdS3lOutbound implements S3lOutbound {
 	 * @throws NoSuchPaddingException
 	 */
 	public StdS3lOutbound(StdS3lConnection s3lConnection, RxOutbound rxOutbound) throws HeException {
-		super();
+		super(rxOutbound);
 		this.s3lConnection = s3lConnection;
-		this.rxOutbound = rxOutbound;
 
 
 		try {
@@ -118,11 +115,6 @@ public class StdS3lOutbound implements S3lOutbound {
 		sameKeyBytecount = 0;
 	}
 
-
-	@Override
-	public RxOutbound getOutbound() {
-		return rxOutbound;
-	}
 
 
 	@Override

@@ -20,7 +20,7 @@ import com.s8.core.web.helium.utilities.ByteBufferFunction;
 /**
  * 
  */
-public class StdS3lInbound implements S3lInbound {
+public class StdS3lInbound extends S3lInbound {
 
 
 	/**
@@ -33,7 +33,7 @@ public class StdS3lInbound implements S3lInbound {
 
 	private final StdS3lConnection s3lConnection;
 
-	private final RxInbound rxInbound;
+
 
 	private S3lInboundHandler handler;
 
@@ -68,9 +68,8 @@ public class StdS3lInbound implements S3lInbound {
 	 * @throws NoSuchPaddingException
 	 */
 	public StdS3lInbound(StdS3lConnection s3lConnection, RxInbound rxInbound) throws HeException {
-		super();
+		super(rxInbound);
 		this.s3lConnection = s3lConnection;
-		this.rxInbound = rxInbound;
 		
 		try {
 			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
@@ -100,11 +99,6 @@ public class StdS3lInbound implements S3lInbound {
 	}
 
 
-
-	@Override
-	public RxInbound getInbound() {
-		return rxInbound;
-	}
 
 
 	@Override
