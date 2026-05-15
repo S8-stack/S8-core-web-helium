@@ -6,7 +6,7 @@ import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Server;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
-import com.s8.core.web.helium.http2.std.Http2ConnectionControllerV2;
+import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
 
@@ -30,8 +30,8 @@ public class Http2DemoServer {
 			}
 
 			@Override
-			public Http2ConnectionControllerV2 createHttp2Controller() {
-				return new Http2ConnectionControllerV2() {
+			public StdHttp2ConnectionController createHttp2Controller() {
+				return new StdHttp2ConnectionController() {
 
 					@Override
 					public void onMessageReceived(Http2Request request) {

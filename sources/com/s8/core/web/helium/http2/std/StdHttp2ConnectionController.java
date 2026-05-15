@@ -2,9 +2,9 @@ package com.s8.core.web.helium.http2.std;
 
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 
-public abstract class Http2ConnectionControllerV2 {
+public abstract class StdHttp2ConnectionController {
 
-	public Http2ConnectionV2 connection;
+	public StdHttp2Connection connection;
 
 	public abstract void onBound();
 	

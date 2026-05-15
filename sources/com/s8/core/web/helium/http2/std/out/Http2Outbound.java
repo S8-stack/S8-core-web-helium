@@ -15,7 +15,7 @@ import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.settings.Http2ArchSettings;
 import com.s8.core.web.helium.http2.settings.Http2SettingsEntry;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
-import com.s8.core.web.helium.http2.std.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 import com.s8.core.web.helium.http2.std.out.frames.SendFrame_PING;
 import com.s8.core.web.helium.http2.std.out.frames.SendFrame_SETTINGS;
@@ -30,7 +30,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
  */
 public class Http2Outbound implements SslOutboundHandler {
 
-	public final Http2ConnectionV2 connection;
+	public final StdHttp2Connection connection;
 
 	final SslOutbound sslOutbound;
 
@@ -54,7 +54,7 @@ public class Http2Outbound implements SslOutboundHandler {
 
 	public final OutboundFlowControl flowControl;
 
-	public Http2Outbound(String name, Http2ConnectionV2 connection, SslOutbound outbound, Http2Configuration config) {
+	public Http2Outbound(String name, StdHttp2Connection connection, SslOutbound outbound, Http2Configuration config) {
 		super();
 		this.connection = connection;
 		this.sslOutbound = outbound;

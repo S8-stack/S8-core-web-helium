@@ -9,7 +9,7 @@ import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
-import com.s8.core.web.helium.http2.std.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
@@ -18,7 +18,7 @@ import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
 public class Http2Inbound implements SslInboundHandler {
 
-	public final Http2ConnectionV2 connection;
+	public final StdHttp2Connection connection;
 	
 	final SslInbound sslInbound;
 	
@@ -41,7 +41,7 @@ public class Http2Inbound implements SslInboundHandler {
 
 
 	
-	public Http2Inbound(String name, Http2ConnectionV2 connection, SslInbound sslInbound, Http2Configuration config) {
+	public Http2Inbound(String name, StdHttp2Connection connection, SslInbound sslInbound, Http2Configuration config) {
 		super();
 		this.connection = connection;
 		this.sslInbound = sslInbound;
@@ -153,7 +153,7 @@ public class Http2Inbound implements SslInboundHandler {
 	}
 	
 
-	public Http2ConnectionV2 getEndpoint() {
+	public StdHttp2Connection getEndpoint() {
 		return connection;
 	}
 

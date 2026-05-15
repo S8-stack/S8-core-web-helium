@@ -1,8 +1,8 @@
 package com.s8.core.web.helium.http2;
 
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.http2.std.Http2ConnectionControllerV2;
-import com.s8.core.web.helium.http2.std.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
+import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslServer;
 
@@ -35,8 +35,8 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 
 
 	@Override
-	public Http2ConnectionV2 createSslController(SslConnection sslConnection) { 
-		Http2ConnectionV2 connection = new Http2ConnectionV2(sslConnection, name, 
+	public StdHttp2Connection createSslController(SslConnection sslConnection) { 
+		StdHttp2Connection connection = new StdHttp2Connection(sslConnection, name, 
 				true, /* is server side */
 				configuration);
 		connection.bind(createHttp2Controller());
@@ -48,6 +48,6 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 	 * 
 	 * @return
 	 */
-	public abstract Http2ConnectionControllerV2 createHttp2Controller();
+	public abstract StdHttp2ConnectionController createHttp2Controller();
 
 }

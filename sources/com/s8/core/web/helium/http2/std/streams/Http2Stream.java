@@ -8,7 +8,7 @@ import java.io.IOException;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
-import com.s8.core.web.helium.http2.std.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.out.OutboundFlowControl;
@@ -21,7 +21,7 @@ public class Http2Stream {
 	public final static int CONNECTION_LEVEL_ID = 0x00;
 	
 
-	public final Http2ConnectionV2 connection;
+	public final StdHttp2Connection connection;
 	
 	/**
 	 * 
@@ -93,7 +93,7 @@ public class Http2Stream {
 	 */
 	private boolean isWaitingForHeaders;
 
-	public Http2Stream(Http2ConnectionV2 connection, int identifier, int initialWindowSize) {
+	public Http2Stream(StdHttp2Connection connection, int identifier, int initialWindowSize) {
 		super();
 		this.connection = connection;
 		this.identifier = identifier;
