@@ -36,35 +36,23 @@ module com.s8.core.web.helium {
 	
 	exports com.s8.core.web.helium.http2;
 	
-	exports com.s8.core.web.helium.http2.v1;
-	exports com.s8.core.web.helium.http2.v1.in;
-	exports com.s8.core.web.helium.http2.v1.out;
-	exports com.s8.core.web.helium.http2.v1.frames;
-	exports com.s8.core.web.helium.http2.v1.headers;
-	exports com.s8.core.web.helium.http2.hpack;
-	exports com.s8.core.web.helium.http2.v1.messages;
-	exports com.s8.core.web.helium.http2.v1.settings;
-	exports com.s8.core.web.helium.http2.v1.streams;
-	exports com.s8.core.web.helium.http2.v1.bytes;
-	
+	exports com.s8.core.web.helium.http2.std;
+	exports com.s8.core.web.helium.http2.std.streams;
 
-	exports com.s8.core.web.helium.http2.v2;
-	exports com.s8.core.web.helium.http2.v2.streams;
-
-	exports com.s8.core.web.helium.http2.v2.arch.frames;
-	exports com.s8.core.web.helium.http2.v2.arch.headers;
-	exports com.s8.core.web.helium.http2.v2.arch.hpack;
-	exports com.s8.core.web.helium.http2.v2.arch.settings;
+	exports com.s8.core.web.helium.http2.frames;
+	exports com.s8.core.web.helium.http2.headers;
+	exports com.s8.core.web.helium.http2.std.utilities.hpack;
+	exports com.s8.core.web.helium.http2.settings;
 	
-	exports com.s8.core.web.helium.http2.v2.in;
-	exports com.s8.core.web.helium.http2.v2.in.frames;
-	exports com.s8.core.web.helium.http2.v2.in.hpack;
-	exports com.s8.core.web.helium.http2.v2.in.request;
+	exports com.s8.core.web.helium.http2.std.in;
+	exports com.s8.core.web.helium.http2.std.in.frames;
+	exports com.s8.core.web.helium.http2.std.in.hpack;
+	exports com.s8.core.web.helium.http2.std.in.request;
 	
-	exports com.s8.core.web.helium.http2.v2.out;
-	exports com.s8.core.web.helium.http2.v2.out.frames;
-	exports com.s8.core.web.helium.http2.v2.out.hpack;
-	exports com.s8.core.web.helium.http2.v2.out.response;
+	exports com.s8.core.web.helium.http2.std.out;
+	exports com.s8.core.web.helium.http2.std.out.frames;
+	exports com.s8.core.web.helium.http2.std.out.hpack;
+	exports com.s8.core.web.helium.http2.std.out.response;
 	
 	
 

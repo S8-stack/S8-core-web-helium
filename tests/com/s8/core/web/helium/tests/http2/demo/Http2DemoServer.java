@@ -5,10 +5,10 @@ import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Server;
-import com.s8.core.web.helium.http2.v2.Http2ConnectionControllerV2;
-import com.s8.core.web.helium.http2.v2.arch.headers.Http2HeaderField;
-import com.s8.core.web.helium.http2.v2.in.request.Http2Request;
-import com.s8.core.web.helium.http2.v2.out.response.Http2Response;
+import com.s8.core.web.helium.http2.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.std.Http2ConnectionControllerV2;
+import com.s8.core.web.helium.http2.std.in.request.Http2Request;
+import com.s8.core.web.helium.http2.std.out.response.Http2Response;
 
 public class Http2DemoServer {
 

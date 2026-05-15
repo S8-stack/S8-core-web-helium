@@ -1,9 +1,8 @@
 package com.s8.core.web.helium.http2;
 
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.http2.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v2.Http2ConnectionControllerV2;
-import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.std.Http2ConnectionControllerV2;
+import com.s8.core.web.helium.http2.std.Http2ConnectionV2;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslServer;
 
@@ -14,10 +13,6 @@ import com.s8.core.web.helium.ssl.SslServer;
  */
 public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 
-	/**
-	 * HPACK context
-	 */
-	private HPACK_Context hpackContext;
 
 	private Http2Configuration configuration;
 
@@ -25,9 +20,6 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 		super(webConfiguration);
 
 		configuration = webConfiguration.http2Layer;
-
-		// initialize
-		hpackContext = new HPACK_Context(configuration.isHPACKVerbose);
 	}
 
 	@Override
@@ -41,10 +33,6 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 
 	}
 
-	@Override
-	public HPACK_Context HPACK_getContext() {
-		return hpackContext;
-	}
 
 	@Override
 	public Http2ConnectionV2 createSslController(SslConnection sslConnection) { 

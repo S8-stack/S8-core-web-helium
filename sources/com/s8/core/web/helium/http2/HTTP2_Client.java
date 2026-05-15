@@ -1,22 +1,15 @@
 package com.s8.core.web.helium.http2;
 
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.http2.hpack.HPACK_Context;
 import com.s8.core.web.helium.ssl.SslClient;
 
 public abstract class HTTP2_Client extends SslClient implements HTTP2_Endpoint {
 	
-	/**
-	 * HPACK context
-	 */
-	private HPACK_Context HPACK_context;
 	
 
 	public HTTP2_Client(HeWebConfiguration configuration) throws Exception {
 		super(configuration);
 		
-		// initialize
-		HPACK_context = new HPACK_Context(configuration.http2Layer.isHPACKVerbose);
 	}
 	
 
@@ -32,12 +25,6 @@ public abstract class HTTP2_Client extends SslClient implements HTTP2_Endpoint {
 		
 	}
 
-	
-	@Override
-	public HPACK_Context HPACK_getContext() {
-		return HPACK_context;
-	}
-	
 	
 
 }

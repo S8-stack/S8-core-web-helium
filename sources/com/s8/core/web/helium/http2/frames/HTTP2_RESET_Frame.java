@@ -1,0 +1,57 @@
+package com.s8.core.web.helium.http2.frames;
+
+/**
+ * <h1>RST_STREAM</h1>
+ * <p>
+ * [from RFC-7540 / 6.4]
+ * </p>
+ * <p>
+ * The RST_STREAM frame (type=0x3) allows for immediate termination of a stream.
+ * RST_STREAM is sent to request cancellation of a stream or to indicate that an
+ * error condition has occurred.
+ * </p>
+ * <pre>
+  +---------------------------------------------------------------+
+  |                        Error Code (32)                        |
+  +---------------------------------------------------------------+
+
+                  Figure 9: RST_STREAM Frame Payload
+ * </pre>
+ * <p>
+ * The RST_STREAM frame contains a single unsigned, 32-bit integer identifying
+ * the error code (Section 7). The error code indicates why the stream is being
+ * terminated.
+ * 
+ * The RST_STREAM frame does not define any flags.
+ * 
+ * The RST_STREAM frame fully terminates the referenced stream and causes it to
+ * enter the "closed" state. After receiving a RST_STREAM on a stream, the
+ * receiver MUST NOT send additional frames for that stream, with the exception
+ * of PRIORITY. However, after sending the RST_STREAM, the sending endpoint MUST
+ * be prepared to receive and process additional frames sent on the stream that
+ * might have been sent by the peer prior to the arrival of the RST_STREAM.
+ * 
+ * RST_STREAM frames MUST be associated with a stream. If a RST_STREAM frame is
+ * received with a stream identifier of 0x0, the recipient MUST treat this as a
+ * connection error (Section 5.4.1) of type PROTOCOL_ERROR.
+ * 
+ * RST_STREAM frames MUST NOT be sent for a stream in the "idle" state. If a
+ * RST_STREAM frame identifying an idle stream is received, the recipient MUST
+ * treat this as a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
+ * 
+ * A RST_STREAM frame with a length other than 4 octets MUST be treated as a
+ * connection error (Section 5.4.1) of type FRAME_SIZE_ERROR.
+ * </p>
+ * 
+ * @author pc
+ *
+ */
+public class HTTP2_RESET_Frame extends HTTP2_Frame {
+
+	public final static byte CODE = 0x03;
+	
+
+	public final static int PAYLOAD_LENGTH = 4;
+	
+	
+}

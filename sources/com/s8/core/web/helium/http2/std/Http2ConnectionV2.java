@@ -1,0 +1,238 @@
+package com.s8.core.web.helium.http2.std;
+
+import java.nio.ByteBuffer;
+import java.util.HashMap;
+import java.util.Map;
+
+import com.s8.core.web.helium.http2.HTTP2_Error;
+import com.s8.core.web.helium.http2.Http2Configuration;
+import com.s8.core.web.helium.http2.std.in.Http2Inbound;
+import com.s8.core.web.helium.http2.std.in.request.Http2Request;
+import com.s8.core.web.helium.http2.std.out.Http2Outbound;
+import com.s8.core.web.helium.http2.std.streams.Http2Stream;
+import com.s8.core.web.helium.ssl.SslConnection;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
+
+
+/**
+ * 
+ * @author pc
+ *
+ */
+public class Http2ConnectionV2 implements SslConnectionHandler {
+	
+	final SslConnection sslConnection;
+	
+	private Http2ConnectionControllerV2 controller;
+
+
+	public final Http2Inbound inbound;
+
+	public final Http2Outbound outbound;
+
+
+	/**
+	 * connection level error
+	 */
+	public HTTP2_Error error = HTTP2_Error.NO_ERROR;
+
+	private final Map<Integer, Http2Stream> streamMap;
+
+
+
+	
+	private boolean isServerSide;
+	
+	private boolean isVerbose;
+
+	
+	/**
+	 * 
+	 * @param name
+	 * @param isServerSide
+	 * @param hpackContext
+	 * @param configuration
+	 */
+	public Http2ConnectionV2(SslConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
+		super();
+		
+		this.sslConnection = sslConnection;
+		this.isServerSide = isServerSide;
+		
+		
+		isVerbose = config.isHTTP2Verbose;
+
+		
+
+		
+
+		streamMap = new HashMap<Integer, Http2Stream>();
+		
+		
+		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), config);
+		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), config);
+		
+		/* cross referencing */
+		inbound.bindOutbound(outbound);
+		outbound.bindInbound(inbound);
+	}
+
+	public void bind(Http2ConnectionControllerV2 controller) {
+		
+		controller.connection = this;
+		this.controller = controller;
+		controller.onBound();
+		
+	}
+	
+	
+
+	/*
+	@Override
+	public abstract HTTP2_Endpoint getEndpoint();
+	*/
+	@Override
+	public void initialize() {
+		
+		/** Initialize controller first to allow settings override */
+		controller.initialize();
+		
+	
+		/* bind HTTP2_level of inbound/outbound */
+		inbound.initialize();
+		outbound.initialize();		
+		
+		
+	}
+	
+
+	public boolean parse(ByteBuffer buffer) {
+		return false;
+	}
+
+	
+	/* <streams> */
+	
+	public Http2Stream getStream(int identifier) {
+		return streamMap.computeIfAbsent(identifier, 
+				id -> new Http2Stream(this, id, inbound.settings.getInitialWindowSize()));
+	}
+	
+	public void removeStream(int identifier) {
+		streamMap.remove(identifier);
+	}
+
+	/* </streams> */
+
+	/**
+	 *  <h1>Connection Error Handling</h1>
+	 *  <p>
+	 *  A connection error is any error that prevents further processing of 
+	 *  the frame layer or corrupts any connection state.
+	 *  </p>
+	 *  <p>
+	 *  An endpoint that encounters a connection error SHOULD first send a 
+	 *  GOAWAY frame (Section 6.8) with the stream identifier of the last
+	 *  stream that it successfully received from its peer. The GOAWAY frame 
+	 *  includes an error code that indicates why the connection is 
+	 *  terminating. <b>After sending the GOAWAY frame for an error condition, 
+	 *  the endpoint MUST close the TCP connection.</b>
+	 *  </p>
+	 *  <p>
+	 *  It is possible that the GOAWAY will not be reliably received by the 
+	 *  receiving endpoint ([RFC7230], Section 6.6 describes how an immediate 
+	 *  connection close can result in data loss). In the event of a connection 
+	 *  error, GOAWAY only provides a best-effort attempt to communicate with 
+	 *  the peer about why the connection is being terminated.
+	 *  </p>
+	 *  <p>
+	 *  An endpoint can end a connection at any time. In particular, an endpoint 
+	 *  MAY choose to treat a stream error as a connection error. Endpoints SHOULD 
+	 *  send a GOAWAY frame when ending a connection, providing that circumstances 
+	 *  permit it.
+	 *  </p>
+	 * @param error
+	 * @return a flag indicating if the I/O is stopped
+	 */
+	public boolean onError(HTTP2_Error error) {
+
+		// report error
+		this.error = error;
+
+		//parsing is altered, so stop it (see above)
+		return true;
+	}
+
+
+
+	/**
+	 * <p>
+	 * This method MUST NOT be made thread-safe since encapsulated into thread-safe
+	 * code at <code>RxConnection</code> level, thanks to Rx pull/pushOps internal
+	 * blocks (where <code>HTTP2_onMessageReceived</code> is called) methods are
+	 * thread-safe thanks to CAS
+	 * </p>
+	 * 
+	 * @param frame
+	 */
+	public void onMessageReceived(Http2Request message) {
+		controller.onMessageReceived(message);
+	}
+
+
+
+	
+	public void close() {
+
+		// close SSL
+		sslConnection.ssl_close();
+
+		if(HTTP2_isVerbose()) {
+			System.out.println("[HTTP2_Connection] A close has been notified");
+		}
+	}
+
+
+	
+	public boolean HTTP2_isVerbose() {
+		return isVerbose;
+	}
+
+
+	public void resumeSending() {
+		sslConnection.resume();
+	}
+
+
+
+
+	@Override
+	public void onBound() {
+		/* not used */
+	}
+
+	@Override
+	public SslInboundHandler getSslInboundHandler() {
+		return inbound;
+	}
+
+	@Override
+	public SslOutboundHandler getSslOutboundHandler() {
+		return outbound;
+	}
+
+	public boolean isServerSide() {
+		return isServerSide;
+	}
+
+	@Override
+	public SslConnection getSslConnection() {
+		return sslConnection;
+	}
+
+	
+
+	
+}

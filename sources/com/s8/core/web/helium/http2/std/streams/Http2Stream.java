@@ -1,0 +1,231 @@
+package com.s8.core.web.helium.http2.std.streams;
+
+import static com.s8.core.web.helium.http2.std.InternalMessage.OK;
+import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
+
+import java.io.IOException;
+
+import com.s8.base.io.bytes.linked.LinkedBytes;
+import com.s8.core.web.helium.http2.headers.Http2HeaderField;
+import com.s8.core.web.helium.http2.std.HTTP2_Error;
+import com.s8.core.web.helium.http2.std.Http2ConnectionV2;
+import com.s8.core.web.helium.http2.std.in.request.Http2Request;
+import com.s8.core.web.helium.http2.std.out.Http2Outbound;
+import com.s8.core.web.helium.http2.std.out.OutboundFlowControl;
+import com.s8.core.web.helium.http2.std.out.ProcessResponse;
+import com.s8.core.web.helium.http2.std.out.response.Http2Response;
+import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
+
+public class Http2Stream {
+	
+	public final static int CONNECTION_LEVEL_ID = 0x00;
+	
+
+	public final Http2ConnectionV2 connection;
+	
+	/**
+	 * 
+	 * <h1>5.1.1. Stream Identifiers</h1>
+	 * <p>
+	 * Streams are identified with an unsigned 31-bit integer. Streams initiated by
+	 * a client MUST use odd-numbered stream identifiers; those initiated by the
+	 * server MUST use even-numbered stream identifiers. A stream identifier of zero
+	 * (0x0) is used for connection control messages; the stream identifier of zero
+	 * cannot be used to establish a new stream.
+	 * 
+	 * HTTP/1.1 requests that are upgraded to HTTP/2 (see Section 3.2) are responded
+	 * to with a stream identifier of one (0x1). After the upgrade completes, stream
+	 * 0x1 is "half-closed (local)" to the client. Therefore, stream 0x1 cannot be
+	 * selected as a new stream identifier by a client that upgrades from HTTP/1.1.
+	 * 
+	 * The identifier of a newly established stream MUST be numerically greater than
+	 * all streams that the initiating endpoint has opened or reserved. This governs
+	 * streams that are opened using a HEADERS frame and streams that are reserved
+	 * using PUSH_PROMISE. An endpoint that receives an unexpected stream identifier
+	 * MUST respond with a connection error (Section 5.4.1) of type PROTOCOL_ERROR.
+	 * 
+	 * The first use of a new stream identifier implicitly closes all streams in the
+	 * "idle" state that might have been initiated by that peer with a lower-valued
+	 * stream identifier. For example, if a client sends a HEADERS frame on stream 7
+	 * without ever sending a frame on stream 5, then stream 5 transitions to the
+	 * "closed" state when the first frame for stream 7 is sent or received.
+	 * 
+	 * Stream identifiers cannot be reused. Long-lived connections can result in an
+	 * endpoint exhausting the available range of stream identifiers. A client that
+	 * is unable to establish a new stream identifier can establish a new connection
+	 * for new streams. A server that is unable to establish a new stream identifier
+	 * can send a GOAWAY frame so that the client is forced to open a new connection
+	 * for new streams.
+	 * </p>
+	 * @param identifer
+	 * @return
+	 * @throws HTTP2_ProtocolException 
+	 */
+	public final int identifier;
+
+	private HTTP2_StreamState state;
+
+
+	public final Http2Outbound outbound;
+	
+	public final OutboundFlowControl flowControl;
+	
+	public Http2Stream previous;
+
+	public Http2Stream next;
+
+	/**
+	 * message in the process of being received
+	 */
+	private Http2Request receivedMessage;
+
+
+	private int awaitedDataLength;
+
+
+	/**
+	 * Status flag:
+	 * <ul>
+	 * <li><b>true</b>: wait for headers</li>
+	 * <li><b>false</b>: wait for data</li>
+	 * </ul>
+	 * 
+	 */
+	private boolean isWaitingForHeaders;
+
+	public Http2Stream(Http2ConnectionV2 connection, int identifier, int initialWindowSize) {
+		super();
+		this.connection = connection;
+		this.identifier = identifier;
+		
+		this.outbound = connection.outbound;
+		
+		this.flowControl = new OutboundFlowControl(identifier, initialWindowSize, connection.HTTP2_isVerbose());
+		
+
+		/* 
+		 * [RFC-7540] All streams start in the "idle" state.
+		 */
+		state = HTTP2_StreamState.IDLE;
+		isWaitingForHeaders = true;
+	}
+
+	public int getIdentifier() {
+		return identifier;
+	}
+
+	public synchronized void setState(HTTP2_StreamState state) {
+		this.state = state;
+	}
+
+	public HTTP2_StreamState getState() {
+		return state;
+	}
+
+	
+	
+	public int pushHeaders(HPACK_Data data, boolean isEndOfHeaders) throws IOException {
+
+		if(!isWaitingForHeaders) {
+			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
+		}
+
+		if(receivedMessage==null) {
+			receivedMessage = new Http2Request(this);
+		}
+
+		// decode and push headers
+		connection.inbound.decoder.decode(data, header -> {
+
+			/*
+			if(isVerbose) {
+				System.out.println("[HTTP2_HEADERS_Frame] > "+header);	
+			}
+			*/
+
+			if(header.matchName(Http2HeaderField.CONTENT_LENGTH.nameBytes)) {
+				awaitedDataLength = Integer.parseInt(header.value);
+			}
+
+			receivedMessage.setHeader(header);	
+		});
+
+		if(isEndOfHeaders) {
+			// do not wait for data to release message
+			if(!Heuristics.isWaitingForData(receivedMessage)) {
+				notifyMessage();
+			}
+			else {
+				isWaitingForHeaders = false;
+			}
+		}
+		return OK;
+	}
+
+	
+	public int pushData(LinkedBytes fragment) {
+		if(receivedMessage==null || isWaitingForHeaders) {
+			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
+		}
+		receivedMessage.appendDataFragment(fragment);
+		awaitedDataLength-=fragment.length;
+
+		// fire message
+		if(awaitedDataLength==0) {
+			notifyMessage();
+		}
+		return OK;
+	}
+
+
+	private void notifyMessage() {
+		connection.onMessageReceived(receivedMessage);
+		receivedMessage = null;
+		isWaitingForHeaders = true;
+	}
+
+
+
+
+
+	public synchronized boolean isClosed() {
+		return state == HTTP2_StreamState.CLOSED;
+	}
+
+	public void close() {
+
+	}
+
+	public synchronized void remoteClose() {
+		state = HTTP2_StreamState.REMOTE_HALF_CLOSED;
+		connection.removeStream(identifier);
+	}
+
+
+	public final static int OUTFLOW_DATA_BUFFER_SIZE = 16384;
+
+
+	public void sendMessage(Http2Response response) throws IOException {
+		outbound.pushOp(new ProcessResponse(outbound, response));
+	}
+
+
+	public void setPriority(boolean isExclusive, int streamDependency, int weight) {
+		// TODO implement priority queue in HTTP2_Outbound and use priority information
+	}
+
+	/**
+	 * 
+	 * @param windowSizeIncrement
+	 */
+	public void updateWindowSize(int windowSizeIncrement) {
+		
+		/* notify flow control for this stream */
+		flowControl.updateWindowSize(windowSizeIncrement);
+		
+		/* try to resume sending */
+		connection.resumeSending();
+	}
+	
+	
+}
