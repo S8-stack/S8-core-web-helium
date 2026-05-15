@@ -42,8 +42,8 @@ public class SwitchFrameParsing implements Parsing {
 				return STOP | RECEIVE_NETWORK_BYTES;
 			}
 			
-			properties = (int) networkBuffer.get();
 			
+			/* <type> */
 			int typeCode = networkBuffer.get();
 			switch(typeCode) {
 			case S3lProtocol.DATA_CHUNK_FRAME_TYPE_CODE : next = new DataChunkFrameParsing(); break;
@@ -51,6 +51,12 @@ public class SwitchFrameParsing implements Parsing {
 			default : 
 				throw new IOException("Invalid frame type code: "+typeCode);
 			}
+			/* </type> */
+
+
+			/* <properties> */
+			properties = (int) networkBuffer.get();
+			/* </properties> */
 			
 			isParsed = true;
 		}

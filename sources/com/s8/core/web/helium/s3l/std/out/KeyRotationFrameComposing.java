@@ -21,6 +21,12 @@ import com.s8.core.web.helium.s3l.S3lUtilities;
  * 
  *
  * S3l = Symmetric Secure Socket Layer
+ * +--------+--------------+
+ * | type   | properties   |
+ * +--------+--------------+
+ * 
+ * 
+ * then,
  * 
  * +--------+--------------+----------------+-----------+-------------------------+------------------+
  * | props  | key-length   | 12-byte nonce  | key-index | key-value (any length)  | 16-byte tag      |
@@ -32,7 +38,8 @@ import com.s8.core.web.helium.s3l.S3lUtilities;
 public class KeyRotationFrameComposing implements Composing {
 
 	
-	
+
+	private boolean isSwitchWritten = false;
 	
 	private boolean isHeaderWritten = false;
 
@@ -67,11 +74,29 @@ public class KeyRotationFrameComposing implements Composing {
 	 */
 	@Override
 	public int compose(StdS3lOutbound outbound, ByteBuffer networkBuffer) throws IOException {
-		int networkBufferRemaining = networkBuffer.remaining();
+		
 
+		/* <switch> */
+		if(!isSwitchWritten) {
 
+			if(networkBuffer.remaining() < 2) { return SEND_NETWORK_BYTES; }
+
+			/* choose next frame type */
+			int typeCode = S3lProtocol.KEY_ROTATION_FRAME_TYPE_CODE;
+			networkBuffer.put((byte) typeCode);
+
+			/* send properties */
+			int properties = 0;
+			networkBuffer.put((byte) properties);
+
+			isSwitchWritten = true;
+		}
+		/* </switch> */
+		
+		
 		/* we already know network buffer is not containing enough bytes to read a full frame */
 		if(!isHeaderWritten) {
+			int networkBufferRemaining = networkBuffer.remaining();
 			if(networkBufferRemaining < S3lProtocol.KEY_ROTATION_HEADER_LENGTH) { return STOP | SEND_NETWORK_BYTES; }
 
 			byte[] headerBytes = new byte[6];
@@ -116,7 +141,7 @@ public class KeyRotationFrameComposing implements Composing {
 
 		
 
-		networkBufferRemaining = networkBuffer.remaining();
+		
 		if(payloadMode != PayloadState.COMPLETED) {
 			
 			if(payloadMode == PayloadState.UNTOUCHED) { 
@@ -130,6 +155,7 @@ public class KeyRotationFrameComposing implements Composing {
 			}
 			
 			int toBeProducedBytecount = outbound.cipher.getOutputSize(applicationBuffer.remaining());
+			int networkBufferRemaining = networkBuffer.remaining();
 			
 			if(toBeProducedBytecount < networkBufferRemaining) {
 								

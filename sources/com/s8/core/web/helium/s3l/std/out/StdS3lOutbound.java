@@ -36,7 +36,8 @@ public class StdS3lOutbound extends S3lOutbound {
 	/**
 	 * 2^28 [0x10000000]
 	 */
-	public final static int MAX_PACKET_SIZE_WITH_SAME_KEY = 268435456;
+	//public final static int MAX_PACKET_SIZE_WITH_SAME_KEY = 268435456;
+	public final static int MAX_BYTECOUNT_WITH_SAME_KEY = 2000;
 
 
 	private final StdS3lConnection s3lConnection;
@@ -109,7 +110,7 @@ public class StdS3lOutbound extends S3lOutbound {
 		
 		s3lBuffer.flip();
 
-		/* initial by stating with a parsing */
+		/* initial by starting with a parsing */
 		composingTask = new SwitchFrameComposing();
 
 		sameKeyBytecount = 0;
@@ -136,12 +137,14 @@ public class StdS3lOutbound extends S3lOutbound {
 
 			while(!isDrainingRequired) {
 
-				/* actually parse here */
+				/* actually compose here */
 				int output = composingTask.compose(this, rxOutbound.getNetworkBuffer());
 
+				/*
 				if((output & Composing.SEND_NETWORK_BYTES) != 0) { 
 					//isSendingRequired = true; -> always on
 				}
+				*/
 
 				if((output & Composing.MOVE_TO_NEXT_ACTION) != 0) { 
 					/* frame parsing went complete, so run a new one */
