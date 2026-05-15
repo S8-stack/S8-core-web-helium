@@ -1,8 +1,8 @@
 package com.s8.core.web.helium.tests.http2;
 
+import com.s8.core.web.helium.http2.hpack.HPACK_DynamicTable;
+import com.s8.core.web.helium.http2.hpack.HPACK_HeaderEntry;
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_HeaderMapping;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_DynamicTable;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_HeaderEntry;
 
 public class HPACK_DynamicTableTesting01 {
 

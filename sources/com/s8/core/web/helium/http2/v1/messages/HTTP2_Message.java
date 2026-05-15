@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.HTTP2_Method;
+import com.s8.core.web.helium.http2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v1.headers.Accept;
 import com.s8.core.web.helium.http2.v1.headers.AcceptCharset;
 import com.s8.core.web.helium.http2.v1.headers.AcceptEncoding;
@@ -67,7 +68,6 @@ import com.s8.core.web.helium.http2.v1.headers.Vary;
 import com.s8.core.web.helium.http2.v1.headers.Via;
 import com.s8.core.web.helium.http2.v1.headers.WWW_Authenticate;
 import com.s8.core.web.helium.http2.v1.headers.XSpecial;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v1.streams.HTTP2_Stream;
 /**
  * 

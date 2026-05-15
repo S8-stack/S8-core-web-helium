@@ -3,10 +3,10 @@ package com.s8.core.web.helium.http2.v1;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.Http2Configuration;
+import com.s8.core.web.helium.http2.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.hpack.HPACK_Decoder;
+import com.s8.core.web.helium.http2.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v1.frames.HTTP2_Frame;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Decoder;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.v1.in.Http2Inbound;
 import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
 import com.s8.core.web.helium.http2.v1.out.Http2Outbound;

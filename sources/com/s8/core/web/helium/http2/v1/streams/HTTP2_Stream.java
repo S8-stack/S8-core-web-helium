@@ -3,6 +3,7 @@ package com.s8.core.web.helium.http2.v1.streams;
 import java.util.Iterator;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
+import com.s8.core.web.helium.http2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v1.Http2Connection;
 import com.s8.core.web.helium.http2.v1.frames.HTTP2_CONTINUATION_Frame;
@@ -10,7 +11,6 @@ import com.s8.core.web.helium.http2.v1.frames.HTTP2_DATA_Frame;
 import com.s8.core.web.helium.http2.v1.frames.HTTP2_HEADERS_Frame;
 import com.s8.core.web.helium.http2.v1.headers.ContentLength;
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v1.messages.HTTP2_Message;
 import com.s8.core.web.helium.http2.v1.settings.Http2SettingsV1;
 

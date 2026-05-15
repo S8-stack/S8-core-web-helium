@@ -2,7 +2,7 @@ package com.s8.core.web.helium.http2.v2.in.frames;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v2.H2ByteUtilities;
 import com.s8.core.web.helium.http2.v2.arch.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.v2.in.Http2Inbound;

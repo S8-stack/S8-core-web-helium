@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v1.hpack;
+package com.s8.core.web.helium.http2.hpack;
 
 /**
  * <p>

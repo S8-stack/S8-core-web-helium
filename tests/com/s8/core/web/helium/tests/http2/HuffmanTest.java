@@ -3,7 +3,7 @@ package com.s8.core.web.helium.tests.http2;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 
-import com.s8.core.web.helium.http2.v1.hpack.Huffman;
+import com.s8.core.web.helium.http2.hpack.Huffman;
 
 
 public class HuffmanTest {

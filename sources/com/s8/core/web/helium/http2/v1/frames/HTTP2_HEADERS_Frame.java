@@ -1,10 +1,10 @@
 package com.s8.core.web.helium.http2.v1.frames;
 
 import com.s8.core.web.helium.http2.HTTP2_FrameType;
+import com.s8.core.web.helium.http2.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v1.HTTP2_Error;
 import com.s8.core.web.helium.http2.v1.Http2Connection;
 import com.s8.core.web.helium.http2.v1.bytes.BytesBlock;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
 import com.s8.core.web.helium.http2.v1.streams.HTTP2_Stream;
 import com.s8.core.web.helium.http2.v1.streams.HTTP2_StreamState;
 

@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.http2.v1.hpack;
+package com.s8.core.web.helium.http2.hpack;
 
 import com.s8.core.web.helium.http2.v1.headers.HTTP2_Header;
 

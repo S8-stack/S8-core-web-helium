@@ -1,9 +1,9 @@
 package com.s8.core.web.helium.tests.http2;
 
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Context;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Data;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Decoder;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Encoder;
+import com.s8.core.web.helium.http2.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.hpack.HPACK_Data;
+import com.s8.core.web.helium.http2.hpack.HPACK_Decoder;
+import com.s8.core.web.helium.http2.hpack.HPACK_Encoder;
 
 /**
  * 

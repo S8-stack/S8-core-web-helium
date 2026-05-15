@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http2;
 
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.http2.v1.hpack.HPACK_Context;
+import com.s8.core.web.helium.http2.hpack.HPACK_Context;
 import com.s8.core.web.helium.http2.v2.Http2ConnectionControllerV2;
 import com.s8.core.web.helium.http2.v2.Http2ConnectionV2;
 import com.s8.core.web.helium.ssl.SslConnection;
