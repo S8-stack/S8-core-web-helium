@@ -13,11 +13,11 @@ import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.s3l.S3lKey;
 import com.s8.core.web.helium.s3l.S3lOutbound;
-import com.s8.core.web.helium.s3l.S3lOutboundHandler;
 import com.s8.core.web.helium.s3l.S3lProtocol;
 import com.s8.core.web.helium.s3l.std.CircularAutoMap;
 import com.s8.core.web.helium.s3l.std.CypherUtilities;
 import com.s8.core.web.helium.s3l.std.StdS3lConnection;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 /**
  * 
@@ -42,7 +42,7 @@ public class StdS3lOutbound extends S3lOutbound {
 
 	private final StdS3lConnection s3lConnection;
 
-	private S3lOutboundHandler handler;
+	private SslOutboundHandler handler;
 
 
 	final Cipher cipher;
@@ -95,7 +95,7 @@ public class StdS3lOutbound extends S3lOutbound {
 	}
 
 	
-	public void setHandler(S3lOutboundHandler handler) {
+	public void setHandler(SslOutboundHandler handler) {
 		this.handler = handler;
 	}
 	
@@ -106,7 +106,7 @@ public class StdS3lOutbound extends S3lOutbound {
 		currentKey = initialKey;
 
 		s3lBuffer = ByteBuffer.allocateDirect(Math.max(
-				handler.getRequiredInitialS3lBufferCapacity(), S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY));
+				getRequiredInitialS3lBufferCapacity(), S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY));
 		
 		s3lBuffer.flip();
 
@@ -122,6 +122,12 @@ public class StdS3lOutbound extends S3lOutbound {
 	public int getRequiredInitialNetworkBufferCapacity() {
 		return S3lProtocol.DEFAULT_NETWORK_BUFFER_CAPACITY;
 	}
+	
+
+	public int getRequiredInitialS3lBufferCapacity() {
+		return S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY;
+	}
+
 
 
 	@Override
@@ -199,6 +205,12 @@ public class StdS3lOutbound extends S3lOutbound {
 	public void onPostSending(int nBytesWritten) throws IOException {
 		// TODO Auto-generated method stub
 
+	}
+
+
+	@Override
+	public void send() {
+		rxOutbound.send();
 	}
 
 

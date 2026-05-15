@@ -8,9 +8,11 @@ import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.s3l.S3lConnection;
-import com.s8.core.web.helium.s3l.S3lConnectionHandler;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 
 public class S3L_RepeatedRoundTrip03 {
@@ -44,10 +46,10 @@ public class S3L_RepeatedRoundTrip03 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public S3lConnectionHandler createS3lHandler(S3lConnection connection) {
+			public SslConnectionHandler createS3lHandler(S3lConnection connection) {
 				return new DebugS3lConnectionHandler(
 						connection, 
-						new DebugS3lInboundHandler(connection.getS3lInbound()) {
+						new SslInboundHandler(connection.getInbound()) {
 
 
 							@Override
@@ -62,9 +64,12 @@ public class S3L_RepeatedRoundTrip03 {
 								}
 							}
 
+							@Override
+							public void onReinitializing() {
+							}
 
 						},
-						new DebugS3lOutboundHandler(connection.getS3lOutbound()) {
+						new SslOutboundHandler(connection.getOutbound()) {
 
 							@Override
 							public void onSending(ByteBuffer buffer) {
@@ -73,6 +78,14 @@ public class S3L_RepeatedRoundTrip03 {
 									buffer.put(REQUEST_HEADER);
 									buffer.putInt(pingNumber);
 								}
+							}
+
+							@Override
+							public void onHandshakingCompleted() {
+							}
+
+							@Override
+							public void onReinitializing() {
 							}
 						});
 			}
@@ -98,10 +111,10 @@ public class S3L_RepeatedRoundTrip03 {
 
 
 			@Override
-			public S3lConnectionHandler createS3lHandler(S3lConnection connection) {
+			public SslConnectionHandler createS3lHandler(S3lConnection connection) {
 				return new DebugS3lConnectionHandler(
 						connection,
-						new DebugS3lInboundHandler(connection.getS3lInbound()) {
+						new SslInboundHandler(connection.getInbound()) {
 
 
 							@Override
@@ -116,8 +129,13 @@ public class S3L_RepeatedRoundTrip03 {
 								send();
 								
 							}
+
+							@Override
+							public void onReinitializing() {
+								
+							}
 						},
-						new DebugS3lOutboundHandler(connection.getS3lOutbound()) {
+						new SslOutboundHandler(connection.getOutbound()) {
 
 							@Override
 							public void onSending(ByteBuffer buffer) {
@@ -128,6 +146,18 @@ public class S3L_RepeatedRoundTrip03 {
 									System.out.println("[client-side S3lOutbound (test)] sending: "+new String(REQUEST_HEADER)+" "+pingNumber);
 									pingNumber++;	
 								}
+							}
+
+							@Override
+							public void onHandshakingCompleted() {
+								// TODO Auto-generated method stub
+								
+							}
+
+							@Override
+							public void onReinitializing() {
+								// TODO Auto-generated method stub
+								
 							}
 
 						});

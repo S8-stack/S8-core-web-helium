@@ -11,10 +11,10 @@ import javax.crypto.SecretKey;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.s3l.S3lInbound;
-import com.s8.core.web.helium.s3l.S3lInboundHandler;
 import com.s8.core.web.helium.s3l.S3lProtocol;
 import com.s8.core.web.helium.s3l.std.CircularAutoMap;
 import com.s8.core.web.helium.s3l.std.StdS3lConnection;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 import com.s8.core.web.helium.utilities.ByteBufferFunction;
 
 /**
@@ -35,7 +35,7 @@ public class StdS3lInbound extends S3lInbound {
 
 
 
-	private S3lInboundHandler handler;
+	private SslInboundHandler handler;
 
 
 	
@@ -82,7 +82,7 @@ public class StdS3lInbound extends S3lInbound {
 	}
 	
 	
-	public void setHandler(S3lInboundHandler handler) {
+	public void setHandler(SslInboundHandler handler) {
 		this.handler = handler;
 	}
 	
@@ -92,13 +92,20 @@ public class StdS3lInbound extends S3lInbound {
 		currentKey = initialKey;
 
 		s3lBuffer = ByteBuffer.allocateDirect(Math.max(
-				handler.getRequiredInitialS3lBufferCapacity(), S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY));
+				getRequiredInitialS3lBufferCapacity(), S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY));
 		
 		/* initial by stating with a parsing */
 		parsing = new SwitchFrameParsing();
 	}
 
 
+	/**
+	 * 
+	 * @return the required initial buffer capacity for the S3L layer.
+	 */
+	public int getRequiredInitialS3lBufferCapacity() {
+		return S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY;
+	}
 
 
 	@Override

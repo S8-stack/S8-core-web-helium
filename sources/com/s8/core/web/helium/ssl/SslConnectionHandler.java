@@ -16,12 +16,21 @@ public interface SslConnectionHandler {
 
 	public abstract void onBound();
 
-	public SslConnection getSslConnection();
 	
+	/**
+	 * 
+	 * @return
+	 */
 	public abstract SslInboundHandler getSslInboundHandler();
 	
+	
+	/**
+	 * 
+	 * @return
+	 */
 	public abstract SslOutboundHandler getSslOutboundHandler();
 
+	
 	public abstract void initialize();
 
 	

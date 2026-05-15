@@ -31,11 +31,6 @@ public class DebugSslConnectionController implements SslConnectionHandler {
 	}
 
 	@Override
-	public SslConnection getSslConnection() {
-		return connection;
-	}
-
-	@Override
 	public SslInboundHandler getSslInboundHandler() {
 		return inbound;
 	}

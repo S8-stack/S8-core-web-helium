@@ -227,12 +227,6 @@ public class StdHttp2Connection implements SslConnectionHandler {
 		return isServerSide;
 	}
 
-	@Override
-	public SslConnection getSslConnection() {
-		return sslConnection;
-	}
-
-	
 
 	
 }

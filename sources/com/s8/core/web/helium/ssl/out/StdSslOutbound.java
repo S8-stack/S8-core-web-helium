@@ -153,6 +153,13 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 		sslConnection.isClosed = true;
 		steps.add(new Close(this));
 	}
+	
+
+	@Override
+	public void send() {
+		rxOutbound.send();
+	}
+
 
 	public String getName() {
 		return rxOutbound.getName();
@@ -424,6 +431,8 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 			}
 		}
 	}
+
+
 
 
 

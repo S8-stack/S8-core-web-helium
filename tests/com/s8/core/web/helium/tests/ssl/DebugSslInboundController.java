@@ -7,20 +7,14 @@ import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 /**
  * 
  */
-public abstract class DebugSslInboundController implements SslInboundHandler {
+public abstract class DebugSslInboundController extends SslInboundHandler {
 
 	
-	public final SslInbound inbound;
 	
 	public DebugSslInboundController(SslInbound inbound) {
-		super();
-		this.inbound = inbound;
+		super(inbound);
 	}
 
-	@Override
-	public SslInbound getSslInbound() {
-		return inbound;
-	}
 
 	@Override
 	public void onReinitializing() {

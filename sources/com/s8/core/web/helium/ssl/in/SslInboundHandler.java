@@ -10,21 +10,28 @@ import com.s8.core.web.helium.ssl.SslInbound;
  * @author pc
  *
  */
-public interface SslInboundHandler {
-
-
-	public SslInbound getSslInbound();
-
-
+public abstract class SslInboundHandler {
 
 	
+	public final SslInbound sslInbound;
 	
+	
+	public SslInboundHandler(SslInbound sslInbound) {
+		super();
+		this.sslInbound = sslInbound;
+	}
+
+
 	/**
 	 * 
 	 */
 	public abstract void onReinitializing();
 
 	
+	/**
+	 * 
+	 * @param buffer
+	 */
 	public abstract void onReceived(ByteBuffer buffer);
 
 

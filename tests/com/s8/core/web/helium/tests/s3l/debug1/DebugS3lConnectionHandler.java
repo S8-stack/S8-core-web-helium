@@ -1,26 +1,24 @@
 package com.s8.core.web.helium.tests.s3l.debug1;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.s8.core.web.helium.s3l.S3lConnection;
-import com.s8.core.web.helium.s3l.S3lConnectionHandler;
-import com.s8.core.web.helium.s3l.S3lInboundHandler;
-import com.s8.core.web.helium.s3l.S3lOutboundHandler;
-import com.s8.core.web.helium.s3l.S3lProtocol;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
+import com.s8.core.web.helium.ssl.in.SslInboundHandler;
+import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
-public abstract class DebugS3lConnectionHandler implements S3lConnectionHandler {
+public abstract class DebugS3lConnectionHandler implements SslConnectionHandler {
 
 
 	public final S3lConnection connection;
 
 	public final Queue<byte[]> queue;
 
-	public final S3lInboundHandler inboundHandler;
+	public final SslInboundHandler inboundHandler;
 
-	public final S3lOutboundHandler outboundHandler;
+	public final SslOutboundHandler outboundHandler;
 
 
 
@@ -31,33 +29,25 @@ public abstract class DebugS3lConnectionHandler implements S3lConnectionHandler 
 
 		queue = new ConcurrentLinkedQueue<byte[]>();
 
-		this.inboundHandler = new S3lInboundHandler(connection.getRxInboundHandler()) {
+		this.inboundHandler = new SslInboundHandler(connection.getInbound()) {
 
 
 			@Override
-			public int getRequiredInitialS3lBufferCapacity() {
-				return S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY;
-			}
-
-
-			@Override
-			public void onReceived(ByteBuffer buffer) throws IOException {
+			public void onReceived(ByteBuffer buffer) {
 				int n = buffer.limit();
 				byte[] bytes = new byte[n];
 				buffer.get(bytes);
 				
 				onMessageReceived(bytes);
 			}
+
+			@Override
+			public void onReinitializing() {
+			}
 		};
 
 
-		this.outboundHandler = new S3lOutboundHandler(connection.getS3lOutbound()) {
-
-
-			@Override
-			public int getRequiredInitialS3lBufferCapacity() {
-				return S3lProtocol.DEFAULT_APPLICATION_BUFFER_CAPACITY;
-			}
+		this.outboundHandler = new SslOutboundHandler(connection.getOutbound()) {
 
 			@Override
 			public void onSending(ByteBuffer buffer) {
@@ -70,33 +60,47 @@ public abstract class DebugS3lConnectionHandler implements S3lConnectionHandler 
 				}
 			}
 
+			@Override
+			public void onHandshakingCompleted() {
+			}
+
+			@Override
+			public void onReinitializing() {
+			}
+
 		};
 
 	}
 
-
-	@Override
-	public S3lConnection getS3lConnection() {
-		return connection;
-	}
-
-	@Override
-	public S3lInboundHandler getS3lInboundHandler() {
-		return inboundHandler;
-	}
-
-	@Override
-	public S3lOutboundHandler getS3lOutboundHandler() {
-		return outboundHandler;
-	}
-
+	
 	public void pushMessage(byte[] message) {
 		queue.add(message);
-		outboundHandler.s3lOutbound.rxOutbound.send();
+		outboundHandler.sslOutbound.send();
 	}
 	
 	
 	public abstract void onMessageReceived(byte[] bytes);
 
+	@Override
+	public void onBound() {
+		// TODO Auto-generated method stub
+		
+	}
 
+	@Override
+	public SslInboundHandler getSslInboundHandler() {
+		return inboundHandler;
+	}
+
+	@Override
+	public SslOutboundHandler getSslOutboundHandler() {
+		return outboundHandler;
+	}
+
+	@Override
+	public void initialize() {
+		// TODO Auto-generated method stub
+		
+	}
+	
 }

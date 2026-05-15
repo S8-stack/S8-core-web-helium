@@ -16,11 +16,10 @@ import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
-public class Http2Inbound implements SslInboundHandler {
+public class Http2Inbound extends SslInboundHandler {
 
 	public final StdHttp2Connection connection;
 	
-	final SslInbound sslInbound;
 	
 	/** direct cache of the other side of the connection (managed by connection) */
 	private Http2Outbound outbound;
@@ -42,9 +41,8 @@ public class Http2Inbound implements SslInboundHandler {
 
 	
 	public Http2Inbound(String name, StdHttp2Connection connection, SslInbound sslInbound, Http2Configuration config) {
-		super();
+		super(sslInbound);
 		this.connection = connection;
-		this.sslInbound = sslInbound;
 		// save context
 		
 		this.settings = new InboundSettings(config.isHTTP2Verbose);
@@ -162,12 +160,6 @@ public class Http2Inbound implements SslInboundHandler {
 	}
 
 
-
-
-	@Override
-	public SslInbound getSslInbound() {
-		return sslInbound;
-	}
 
 
 

@@ -15,7 +15,7 @@ import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.s3l.S3lConfiguration;
 import com.s8.core.web.helium.s3l.S3lConnection;
-import com.s8.core.web.helium.s3l.S3lConnectionHandler;
+import com.s8.core.web.helium.ssl.SslConnectionHandler;
 
 public abstract class StdS3lServer extends StdRxServer {
 
@@ -58,7 +58,7 @@ public abstract class StdS3lServer extends StdRxServer {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract S3lConnectionHandler createS3lHandler(S3lConnection connection);
+	public abstract SslConnectionHandler createS3lHandler(S3lConnection connection);
 	
 	
 	public void startS3L() throws Exception {

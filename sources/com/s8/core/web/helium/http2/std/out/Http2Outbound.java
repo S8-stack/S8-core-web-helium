@@ -28,11 +28,10 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 /**
  * 
  */
-public class Http2Outbound implements SslOutboundHandler {
+public class Http2Outbound extends SslOutboundHandler {
 
 	public final StdHttp2Connection connection;
 
-	final SslOutbound sslOutbound;
 
 	/** direct cache of the othe side of the connection (managed by connection) */
 	private Http2Inbound inbound;
@@ -55,9 +54,8 @@ public class Http2Outbound implements SslOutboundHandler {
 	public final OutboundFlowControl flowControl;
 
 	public Http2Outbound(String name, StdHttp2Connection connection, SslOutbound outbound, Http2Configuration config) {
-		super();
+		super(outbound);
 		this.connection = connection;
-		this.sslOutbound = outbound;
 		
 		this.settings = new OutboundSettings(config.isHTTP2Verbose);
 		this.flowControl = new OutboundFlowControl(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);
