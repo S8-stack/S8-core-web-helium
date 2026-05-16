@@ -6,7 +6,6 @@ import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxInboundHandler;
 import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
@@ -24,7 +23,7 @@ import com.s8.core.web.helium.ssl.out.StdSslOutbound;
  * 
  * @author pc
  */
-public class StandardSslConnection extends RxConnectionHandler implements SslConnection {
+public class StdSslConnection extends SslConnection {
 
 
 	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
@@ -59,7 +58,7 @@ public class StandardSslConnection extends RxConnectionHandler implements SslCon
 	 * 
 	 * 
 	 */
-	public StandardSslConnection(RxConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
+	public StdSslConnection(RxConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
 		super(rxConnection);
 		
 		
@@ -143,6 +142,11 @@ public class StandardSslConnection extends RxConnectionHandler implements SslCon
 		rxConnection.receive();	
 		rxConnection.send();
 	}
+	
+	@Override
+	public void send() {
+		rxConnection.send();
+	}
 
 
 
@@ -171,7 +175,7 @@ public class StandardSslConnection extends RxConnectionHandler implements SslCon
 	
 	
 	@Override
-	public void ssl_close() {
+	public void close() {
 		rxConnection.rx_initiateClosing();
 		isClosed = true;
 	}

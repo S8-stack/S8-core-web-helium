@@ -6,6 +6,7 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
+import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 
 public class S3L_RoundTrip03 {
@@ -32,7 +33,7 @@ public class S3L_RoundTrip03 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public SslConnectionHandler createS3lHandler(S3lConnection connection) {
+			public SslConnectionHandler createS3lHandler(SslConnection connection) {
 				return new DebugS3lConnectionHandler(connection) {
 					
 					public void onMessageReceived(byte[] bytes) {

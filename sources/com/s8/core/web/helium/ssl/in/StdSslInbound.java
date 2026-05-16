@@ -16,7 +16,7 @@ import com.s8.core.web.helium.rx.RxInbound;
 import com.s8.core.web.helium.rx.RxInboundHandler;
 import com.s8.core.web.helium.ssl.SslInbound;
 import com.s8.core.web.helium.ssl.out.StdSslOutbound;
-import com.s8.core.web.helium.ssl.std.StandardSslConnection;
+import com.s8.core.web.helium.ssl.std.StdSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -35,7 +35,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 
 	// private RxInbound base;
 
-	final StandardSslConnection sslConnection;
+	final StdSslConnection sslConnection;
 	
 
 	/**
@@ -81,7 +81,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 	 * @param isVerbose
 	 * @param ctrl
 	 */
-	public StdSslInbound(StandardSslConnection connection, RxInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+	public StdSslInbound(StdSslConnection connection, RxInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super(rxInbound);
 		
 		this.sslConnection = connection;

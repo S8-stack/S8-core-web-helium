@@ -10,6 +10,7 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
+import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
@@ -46,7 +47,7 @@ public class S3L_RepeatedRoundTrip03 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public SslConnectionHandler createS3lHandler(S3lConnection connection) {
+			public SslConnectionHandler createS3lHandler(SslConnection connection) {
 				return new DebugS3lConnectionHandler(
 						connection, 
 						new SslInboundHandler(connection.getInbound()) {
@@ -60,7 +61,7 @@ public class S3L_RepeatedRoundTrip03 {
 									int pingNumber = buffer.getInt();
 									System.out.println("[server-side S3lInbound (test)] received: "+new String(bytes)+" "+pingNumber);
 									queue.add(pingNumber);
-									connection.send();	
+									connection.send();
 								}
 							}
 

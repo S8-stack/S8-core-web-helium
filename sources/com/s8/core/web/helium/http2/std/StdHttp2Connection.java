@@ -187,7 +187,7 @@ public class StdHttp2Connection implements SslConnectionHandler {
 	public void close() {
 
 		// close SSL
-		sslConnection.ssl_close();
+		sslConnection.close();
 
 		if(HTTP2_isVerbose()) {
 			System.out.println("[HTTP2_Connection] A close has been notified");

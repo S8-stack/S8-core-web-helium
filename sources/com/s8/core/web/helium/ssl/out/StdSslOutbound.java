@@ -16,7 +16,7 @@ import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.rx.RxOutboundHandler;
 import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.in.StdSslInbound;
-import com.s8.core.web.helium.ssl.std.StandardSslConnection;
+import com.s8.core.web.helium.ssl.std.StdSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -48,7 +48,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 	/** lock I/O operations on the application buffer */
 	private final Object bufferLock = new Object();
 
-	final StandardSslConnection sslConnection;
+	final StdSslConnection sslConnection;
 	
 
 	/**
@@ -88,7 +88,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 	 * 
 	 * @param channel
 	 */
-	public StdSslOutbound(StandardSslConnection connection, RxOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+	public StdSslOutbound(StdSslConnection connection, RxOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super(outbound);
 
 		this.sslConnection = connection;

@@ -55,7 +55,7 @@ class Close extends Step {
 			 */
 			out.rxOutbound.flush();
 
-			out.sslConnection.ssl_close();
+			out.sslConnection.close();
 
 		} catch (SSLException e) {
 			e.printStackTrace();

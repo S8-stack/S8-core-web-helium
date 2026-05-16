@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.tests.s3l.debug2;
 
-import com.s8.core.web.helium.s3l.S3lConnection;
+import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
@@ -8,7 +8,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 public class DebugS3lConnectionHandler implements SslConnectionHandler {
 	
 	
-	public final S3lConnection connection;
+	public final SslConnection connection;
 	
 	public final SslInboundHandler inbound;
 	
@@ -17,7 +17,7 @@ public class DebugS3lConnectionHandler implements SslConnectionHandler {
 	
 	
 
-	public DebugS3lConnectionHandler(S3lConnection connection, SslInboundHandler inbound, SslOutboundHandler outbound) {
+	public DebugS3lConnectionHandler(SslConnection connection, SslInboundHandler inbound, SslOutboundHandler outbound) {
 		super();
 		this.connection = connection;
 		this.inbound = inbound;

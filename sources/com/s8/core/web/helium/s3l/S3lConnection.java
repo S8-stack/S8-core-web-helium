@@ -1,17 +1,17 @@
 package com.s8.core.web.helium.s3l;
 
 import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
 
 /**
  * 
  */
-public abstract class S3lConnection extends RxConnectionHandler implements SslConnection {
+public abstract class S3lConnection extends SslConnection {
 	
 	
 	
-	
+
+
 	public S3lConnection(RxConnection rxConnection) {
 		super(rxConnection);
 	}

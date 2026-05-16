@@ -23,7 +23,7 @@ public class Close extends Step {
 
 		in.engine.closeOutbound();
 
-		in.sslConnection.ssl_close();
+		in.sslConnection.close();
 	}
 
 }

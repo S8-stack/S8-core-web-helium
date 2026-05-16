@@ -1,18 +1,32 @@
 package com.s8.core.web.helium.ssl;
 
-public interface SslConnection {
+import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.rx.RxConnectionHandler;
+
+public abstract class SslConnection extends RxConnectionHandler  {
 	
 	
 
-	public SslInbound getInbound();
+	
+	public SslConnection(RxConnection rxConnection) {
+		super(rxConnection);
+	}
 	
 	
-	public SslOutbound getOutbound();
+	public abstract SslInbound getInbound();
+	
+	
+	public abstract SslOutbound getOutbound();
 
 
-	public void resume();
+
+	public abstract void send();
+	
+	
+	public abstract void resume();
 
 
-	public void ssl_close();
+	public abstract void close();
+
 
 }

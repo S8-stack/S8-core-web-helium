@@ -114,9 +114,4 @@ public class StdS3lConnection extends S3lConnection {
 
 
 
-	@Override
-	public void ssl_close() {
-		rxConnection.rx_initiateClosing();
-	}
-
 }

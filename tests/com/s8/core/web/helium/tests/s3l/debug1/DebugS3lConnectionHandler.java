@@ -4,7 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import com.s8.core.web.helium.s3l.S3lConnection;
+import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
@@ -12,7 +12,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 public abstract class DebugS3lConnectionHandler implements SslConnectionHandler {
 
 
-	public final S3lConnection connection;
+	public final SslConnection connection;
 
 	public final Queue<byte[]> queue;
 
@@ -23,7 +23,7 @@ public abstract class DebugS3lConnectionHandler implements SslConnectionHandler 
 
 
 
-	public DebugS3lConnectionHandler(S3lConnection connection) {
+	public DebugS3lConnectionHandler(SslConnection connection) {
 		super();
 		this.connection = connection;
 

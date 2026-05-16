@@ -15,7 +15,7 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConnection;
 import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxClient;
-import com.s8.core.web.helium.ssl.std.StandardSslConnection;
+import com.s8.core.web.helium.ssl.std.StdSslConnection;
 
 public abstract class SslClient extends StdRxClient implements SslEndpoint {
 	
@@ -93,7 +93,7 @@ public abstract class SslClient extends StdRxClient implements SslEndpoint {
 		boolean isVerbose = sslProperties.isVerbose;
 		
 		SSLEngine engine = SslModule.createEngine(ssl_context, sslProperties, false, isVerbose);
-		StandardSslConnection connection = new StandardSslConnection(rxConnection, engine, false, isVerbose);
+		StdSslConnection connection = new StdSslConnection(rxConnection, engine, false, isVerbose);
 		
 		connection.bind(createSslController(connection));
 		
