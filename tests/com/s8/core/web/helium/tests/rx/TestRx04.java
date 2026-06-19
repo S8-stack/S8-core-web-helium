@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -145,8 +146,8 @@ public class TestRx04 {
 		}
 
 		@Override
-		public void stop() throws Exception {
-		}
+		public void stop(Event stopping) { /* nothing */ }
+
 
 		@Override
 		public SiliconEngine getSiliconEngine() {

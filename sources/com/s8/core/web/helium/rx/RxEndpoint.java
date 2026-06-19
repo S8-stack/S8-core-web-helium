@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.rx;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconEngine;
 
 public interface RxEndpoint {
@@ -17,7 +18,7 @@ public interface RxEndpoint {
 	
 	public abstract void start() throws Exception;
 
-	public abstract void stop() throws Exception;
+	public abstract void stop(Event stopping) throws Exception;
 
 	
 

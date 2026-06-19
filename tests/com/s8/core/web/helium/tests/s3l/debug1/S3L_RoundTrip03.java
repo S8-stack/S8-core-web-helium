@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.tests.s3l.debug1;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -58,8 +59,8 @@ public class S3L_RoundTrip03 {
 
 
 			@Override
-			public void stop() throws Exception {
-			}
+			public void stop(Event stopping) { /* nothing */ }
+
 
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 

@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -105,8 +106,8 @@ public class S3L_RepeatedRoundTrip03 {
 			private final ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<Integer>();
 			
 			@Override
-			public void stop() throws Exception {
-			}
+			public void stop(Event stopping) { /* nothing */ }
+
 
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 

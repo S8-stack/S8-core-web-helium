@@ -2,6 +2,7 @@ package com.s8.core.web.helium.tests.rx;
 
 import java.io.IOException;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -91,8 +92,7 @@ public class TestRx02 {
 
 
 			@Override
-			public void stop() {
-			}
+			public void stop(Event stopping) { /* nothing */ }
 
 		};
 

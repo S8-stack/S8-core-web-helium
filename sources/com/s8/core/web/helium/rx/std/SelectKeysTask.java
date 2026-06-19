@@ -33,6 +33,11 @@ public class SelectKeysTask implements WatchSiTask {
 			return new SelectKeysTask(server);	
 		}
 		else {
+			
+			/* close server */
+			server.close();
+			
+			/* no more keys watching */
 			return null;
 		}
 	}

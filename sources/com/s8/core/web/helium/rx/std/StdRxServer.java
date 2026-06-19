@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
@@ -40,6 +41,9 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 
 	private int backlog;
 
+	/**
+	 * server socket channel
+	 */
 	private ServerSocketChannel serverSocketChannel;
 
 	Selector selector;
@@ -285,11 +289,34 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 		return connection;
 	}
 
+	
+	private final Object socketClosingEventLock = new Object();
+	
+	private Event socketClosing;
+	
+	
+	
+	void close() {
+		try {
+			serverSocketChannel.close();
+		} 
+		catch (IOException e) {
+			e.printStackTrace();
+		}
+		synchronized (socketClosingEventLock) { 
+			if(socketClosing != null) { socketClosing.onHappen(); }
+		}
+	}
+	
 
 	@Override
-	public void stop() throws Exception {
+	public void stop(Event stopping) throws Exception {
+		
+		synchronized (socketClosingEventLock) { this.socketClosing = stopping;	}
+		
 		isRunning.set(false);
 		selector.wakeup();
+		
 		//getApp().stopProcessingUnits(); --> MUST now be external
 	}
 
