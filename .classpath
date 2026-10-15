@@ -8,37 +8,37 @@
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="src" path="/S8-API">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-API/classes/S8-API.jar" sourcepath="/Users/pc/stack/S8/S8-API/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="src" path="/S8-core-arch-silicon">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-core-arch-silicon/classes/S8-core-arch-silicon.jar" sourcepath="/Users/pc/stack/S8/S8-core-arch-silicon/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry combineaccessrules="false" kind="src" path="/S8-base-io-bytes">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-base-io-bytes/classes/S8-base-io-bytes.jar" sourcepath="/Users/pc/stack/S8/S8-base-io-bytes/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry combineaccessrules="false" kind="src" path="/S8-base-io-XML">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-base-io-XML/classes/S8-base-io-XML.jar" sourcepath="/Users/pc/stack/S8/S8-base-io-XML/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="src" path="/S8-base-io-files">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-base-io-files/classes/S8-base-io-files.jar" sourcepath="/Users/pc/stack/S8/S8-base-io-files/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="src" path="/S8-meta-aluminium">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-meta-aluminium/classes/S8-meta-aluminium.jar" sourcepath="/Users/pc/stack/S8/S8-meta-aluminium/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
-	<classpathentry kind="src" path="/S8-core-arch-titanium">
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-core-arch-titanium/classes/S8-core-arch-titanium.jar" sourcepath="/Users/pc/stack/S8/S8-core-arch-titanium/sources">
 		<attributes>
 			<attribute name="module" value="true"/>
 		</attributes>
