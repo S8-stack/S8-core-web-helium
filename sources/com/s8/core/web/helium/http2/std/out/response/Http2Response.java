@@ -8,8 +8,8 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.base.io.files.mime.MimeType;
+import com.s8.core.web.helium.http.HTTP_Status;
 import com.s8.core.web.helium.http2.HTTP2_Method;
-import com.s8.core.web.helium.http2.HTTP2_Status;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 /**
@@ -194,7 +194,7 @@ public class Http2Response {
 	 * Utilities
 	 */
 	
-	public void setStatus(HTTP2_Status status) {
+	public void setStatus(HTTP_Status status) {
 		if(status != null) { appendHeader(Http2HeaderField.STATUS, Integer.toString(status.code)); }
 	}
 	
