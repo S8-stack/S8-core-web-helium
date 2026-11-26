@@ -1,26 +1,45 @@
 package com.s8.core.web.helium.tests.ssl;
 
-import com.s8.core.web.helium.ssl.SslOutbound;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
+import java.io.IOException;
 
-public abstract class DebugSslOutboundController extends SslOutboundHandler {
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 
-	public DebugSslOutboundController(SslOutbound outbound) {
+public abstract class DebugSslOutboundController extends HeOutboundHandler {
+
+	public DebugSslOutboundController(HeOutbound outbound) {
 		super(outbound);
 	}
 
 	
+	
+
 	@Override
-	public void onHandshakingCompleted() {
+	public int getRequiredInitialNetworkBufferCapacity() {
+		return -1;
+	}
+
+
+	@Override
+	public void onSent(int nBytesWritten) {
 		// TODO Auto-generated method stub
 		
 	}
 
+
 	@Override
-	public void onReinitializing() {
+	public void onRemotelyClosed() {
 		// TODO Auto-generated method stub
 		
 	}
+
+
+	@Override
+	public void onFailed(IOException exception) {
+		// TODO Auto-generated method stub
+		
+	}
+	
 
 	
 }

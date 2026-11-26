@@ -32,7 +32,7 @@ public class Wrap extends Step {
 				System.out.println("[SSL_Outbound] " + out.getName() + " : begin transfer");
 			}
 
-			int networkBufferPosition = out.getNetworkBufferPosition();
+			int networkBufferPosition = out.getBufferPosition();
 			int applicationBufferPosition = out.getApplicationBufferPosition();
 
 			/*

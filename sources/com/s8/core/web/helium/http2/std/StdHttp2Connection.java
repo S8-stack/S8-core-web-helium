@@ -4,13 +4,13 @@ import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
-import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
@@ -23,7 +23,7 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
  */
 public class StdHttp2Connection implements SslConnectionHandler {
 	
-	final SslConnection sslConnection;
+	final HeConnection sslConnection;
 	
 	private StdHttp2ConnectionController controller;
 
@@ -55,7 +55,7 @@ public class StdHttp2Connection implements SslConnectionHandler {
 	 * @param hpackContext
 	 * @param configuration
 	 */
-	public StdHttp2Connection(SslConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
+	public StdHttp2Connection(HeConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
 		super();
 		
 		this.sslConnection = sslConnection;

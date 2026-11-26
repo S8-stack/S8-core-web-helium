@@ -35,7 +35,7 @@ public abstract class HTTP2_Server extends SslServer implements HTTP2_Endpoint {
 
 
 	@Override
-	public StdHttp2Connection createSslController(SslConnection sslConnection) { 
+	public StdHttp2Connection createConnectionHandler(SslConnection sslConnection) { 
 		StdHttp2Connection connection = new StdHttp2Connection(sslConnection, name, 
 				true, /* is server side */
 				configuration);

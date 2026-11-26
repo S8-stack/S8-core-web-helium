@@ -1,17 +1,19 @@
 package com.s8.core.web.helium.tests.ssl;
 
-import com.s8.core.web.helium.ssl.SslInbound;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
+import java.io.IOException;
+
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 
 
 /**
  * 
  */
-public abstract class DebugSslInboundController extends SslInboundHandler {
+public abstract class DebugSslInboundController extends HeInboundHandler {
 
 	
 	
-	public DebugSslInboundController(SslInbound inbound) {
+	public DebugSslInboundController(HeInbound inbound) {
 		super(inbound);
 	}
 
@@ -22,4 +24,20 @@ public abstract class DebugSslInboundController extends SslInboundHandler {
 		
 	}
 
+	@Override
+	public int getRequiredInitialBufferCapacity() {
+		return -1;
+	}
+
+	@Override
+	public void onRemotelyClosed() throws IOException {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public void onReceptionFailed(IOException exception) throws IOException {
+		// TODO Auto-generated method stub
+		
+	}
 }

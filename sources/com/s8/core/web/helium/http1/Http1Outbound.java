@@ -63,7 +63,7 @@ public class Http1Outbound extends RxOutboundHandler {
 		boolean isSending = composing != null;
 		while (isSending) {
 
-			Result result = composing.onBytes(rxOutbound.getNetworkBuffer());
+			Result result = composing.onBytes(rxOutbound.getBuffer());
 
 			switch (result) {
 			case OK:

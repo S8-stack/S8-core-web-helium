@@ -5,8 +5,8 @@ import java.nio.ByteBuffer;
 import java.nio.channels.SocketChannel;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundHandler;
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -23,7 +23,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StandardRxInbound implements RxInbound {
+public class StandardRxInbound implements HeInbound {
 
 	public final StdRxConnection connection;
 
@@ -44,7 +44,7 @@ public class StandardRxInbound implements RxInbound {
 
 	boolean isVerbose;
 
-	private RxInboundHandler handler;
+	private HeInboundHandler handler;
 
 	public StandardRxInbound(StdRxConnection connection, String name, boolean isVerbose) {
 		super();
@@ -57,7 +57,7 @@ public class StandardRxInbound implements RxInbound {
 	}
 
 
-	public void bind(RxInboundHandler handler) {
+	public void bind(HeInboundHandler handler) {
 		/* link handler */
 		this.handler = handler;
 		//handler.rxInbound = this;
@@ -69,7 +69,7 @@ public class StandardRxInbound implements RxInbound {
 		/** bind to connection */
 		this.socketChannel = connection.getSocketChannel();
 
-		int initialBufferCapacity = handler.getRequiredInitialNetworkBufferCapacity();
+		int initialBufferCapacity = handler.getRequiredInitialBufferCapacity();
 
 
 		// set buffer so that first compact left it ready for writing
@@ -81,7 +81,7 @@ public class StandardRxInbound implements RxInbound {
 
 
 	@Override
-	public void increaseNetworkBufferCapacity(int sessionProposedCapacity) {
+	public void increaseBufferCapacity(int sessionProposedCapacity) {
 
 		/* allocate new buffer */
 		ByteBuffer extendedBuffer = ByteBuffer
@@ -150,7 +150,7 @@ public class StandardRxInbound implements RxInbound {
 					connection.clearNeed(Need.RECEIVE);
 
 					/* transmit to upper layer */
-					handler.onReceived(nBytes);
+					handler.onReceived(networkBuffer);
 				}
 
 			}
@@ -213,13 +213,13 @@ public class StandardRxInbound implements RxInbound {
 
 
 	@Override
-	public HeByteBufferInfo getNetworkBufferInfo() {
-			return new HeByteBufferInfo(networkBuffer);
+	public HeByteBufferInfo getBufferInfo() {
+		return new HeByteBufferInfo(networkBuffer);
 	}
 
 	@Override
 	public String composeBufferInfo() {
-			return HeUtilities.printInfo(networkBuffer);
+		return HeUtilities.printInfo(networkBuffer);
 	}
 
 	@Override

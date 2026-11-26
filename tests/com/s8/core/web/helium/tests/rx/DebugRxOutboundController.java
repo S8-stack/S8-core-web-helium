@@ -1,16 +1,18 @@
 package com.s8.core.web.helium.tests.rx;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public abstract class DebugRxOutboundController extends RxOutboundHandler {
+public abstract class DebugRxOutboundController extends HeOutboundHandler {
 	
 	
 	
 	
-	public DebugRxOutboundController(RxOutbound outbound) {
+	public DebugRxOutboundController(HeOutbound outbound) {
 		super(outbound);
 	}
 
@@ -28,7 +30,7 @@ public abstract class DebugRxOutboundController extends RxOutboundHandler {
 
 
 	@Override
-	public void onPostSending(int nBytesWritten) throws IOException {
+	public void onSent(int nBytesWritten) {
 		// TODO Auto-generated method stub
 
 	}
@@ -39,6 +41,12 @@ public abstract class DebugRxOutboundController extends RxOutboundHandler {
 
 	}
 
+
+	public void writeNetworkBuffer(byte[] bytes) {
+		ByteBuffer networkBuffer = rxOutbound.getBuffer();
+		int n = Math.min(networkBuffer.remaining(), bytes.length);
+		networkBuffer.put(bytes, 0, n);
+	}
 
 
 }

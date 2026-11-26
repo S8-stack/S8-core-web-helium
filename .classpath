@@ -43,5 +43,15 @@
 			<attribute name="module" value="true"/>
 		</attributes>
 	</classpathentry>
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-base-io-JSON/classes/S8-base-io-JSON.jar" sourcepath="/Users/pc/stack/S8/S8-base-io-JSON/sources">
+		<attributes>
+			<attribute name="module" value="true"/>
+		</attributes>
+	</classpathentry>
+	<classpathentry kind="lib" path="/Users/pc/stack/S8/S8-tools/classes/S8-tools.jar" sourcepath="/Users/pc/stack/S8/S8-tools/sources">
+		<attributes>
+			<attribute name="module" value="true"/>
+		</attributes>
+	</classpathentry>
 	<classpathentry kind="output" path="bin"/>
 </classpath>

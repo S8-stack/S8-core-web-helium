@@ -125,7 +125,7 @@ class Unwrap extends Step {
 				switch (result.getStatus()) {
 
 				case OK:
-					if(in.rxInbound.hasRemaingNetworkBytes()) {
+					if(in.handledInbound.hasRemaingNetworkBytes()) {
 						in.thenUnwrap(); in.thenWrap();
 					}
 					else {
@@ -141,14 +141,14 @@ class Unwrap extends Step {
 					if (isReceivingRequired) {
 						in.thenReceive(); /* stop to wait for endword data */
 					} 
-					else if(in.rxInbound.hasRemaingNetworkBytes()){ in.thenUnwrap(); in.thenWrap(); }
+					else if(in.handledInbound.hasRemaingNetworkBytes()){ in.thenUnwrap(); in.thenWrap(); }
 					else { in.thenReceive(); in.thenWrap(); }/* continue is something is left to read from network */
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); in.thenWrap(); }
+					if(in.handledInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); in.thenWrap(); }
 					else { in.thenReceive(); in.thenWrap(); }/* continue is something is left to read from network */
 					break;
 
@@ -165,7 +165,7 @@ class Unwrap extends Step {
 				switch (result.getStatus()) {
 
 				case OK:
-					if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
+					if(in.handledInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
 					else { in.thenReceive(); } /* continue is something is left to read from network */
 					break;
 					
@@ -173,14 +173,14 @@ class Unwrap extends Step {
 				case BUFFER_UNDERFLOW:
 					boolean isReceivingRequired = in.handleNetworkBufferUnderflow();
 					if (isReceivingRequired) { in.thenReceive(); } /* stop to wait for entword data */
-					else if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
+					else if(in.handledInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
 					else { in.thenReceive(); }
 					break;
 
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					if(in.rxInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
+					if(in.handledInbound.hasRemaingNetworkBytes()) { in.thenUnwrap(); }
 					else { in.thenReceive(); }
 					break;
 					
@@ -206,7 +206,7 @@ class Unwrap extends Step {
 				
 				// analyze exception as much as possible
 
-				byte[] bytes = in.rxInbound.purgeNetworkBytes();
+				byte[] bytes = in.handledInbound.purgeNetworkBytes();
 
 				System.out.println("Try casting to plain text: " + new String(bytes));
 			}

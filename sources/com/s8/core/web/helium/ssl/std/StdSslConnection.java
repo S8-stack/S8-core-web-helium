@@ -5,13 +5,13 @@ import java.io.IOException;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
 
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.SslInbound;
-import com.s8.core.web.helium.ssl.SslOutbound;
 import com.s8.core.web.helium.ssl.SslPhase;
 import com.s8.core.web.helium.ssl.in.StdSslInbound;
 import com.s8.core.web.helium.ssl.out.StdSslOutbound;
@@ -50,7 +50,7 @@ public class StdSslConnection extends SslConnection {
 	
 	final StdSslOutbound outbound;
 
-	private SslConnectionHandler controller;
+	private HeConnectionHandler controller;
 
 
 	/**
@@ -58,7 +58,7 @@ public class StdSslConnection extends SslConnection {
 	 * 
 	 * 
 	 */
-	public StdSslConnection(RxConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
+	public StdSslConnection(HeConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
 		super(rxConnection);
 		
 		
@@ -80,9 +80,9 @@ public class StdSslConnection extends SslConnection {
 	}
 	
 	
-	public void bind(SslConnectionHandler handler) {
-		inbound.bind(handler.getSslInboundHandler());
-		outbound.bind(handler.getSslOutboundHandler());
+	public void bind(HeConnectionHandler handler) {
+		inbound.bind(handler.getInboundHandler());
+		outbound.bind(handler.getOutboundHandler());
 		
 		//handler.sslConnection = this;
 		this.controller = handler;
@@ -126,26 +126,18 @@ public class StdSslConnection extends SslConnection {
 	 */
 	public void start() throws IOException {
 		if(isServerSide) {
-			rxConnection.receive();
+			handledConnection.receive();
 		}
 		else {
-			rxConnection.send();
+			handledConnection.send();
 		}
 	}
 
 	
-	/**
-	 * 
-	 */
-	@Override
-	public void resume() {
-		rxConnection.receive();	
-		rxConnection.send();
-	}
 	
 	@Override
 	public void send() {
-		rxConnection.send();
+		handledConnection.send();
 	}
 
 
@@ -172,11 +164,15 @@ public class StdSslConnection extends SslConnection {
 		return isServerSide;
 	}
 	
-	
+
+	@Override
+	public void receive() {
+		handledConnection.receive();
+	}
 	
 	@Override
 	public void close() {
-		rxConnection.rx_initiateClosing();
+		handledConnection.close();
 		isClosed = true;
 	}
 
@@ -187,28 +183,31 @@ public class StdSslConnection extends SslConnection {
 
 
 	@Override
-	public RxInboundHandler getRxInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inbound;
 	}
 
 
 	@Override
-	public RxOutboundHandler getRxOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outbound;
 	}
 
 
 	@Override
-	public SslInbound getInbound() {
+	public HeInbound getInbound() {
 		return inbound;
 	}
 
 
 	@Override
-	public SslOutbound getOutbound() {
+	public HeOutbound getOutbound() {
 		return outbound;
 	}
-	
-	
 
+
+	@Override
+	public void onBound() {
+		/* nothing to do */
+	}
 }

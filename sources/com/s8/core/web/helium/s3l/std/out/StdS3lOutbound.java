@@ -144,7 +144,7 @@ public class StdS3lOutbound extends S3lOutbound {
 			while(!isDrainingRequired) {
 
 				/* actually compose here */
-				int output = composingTask.compose(this, rxOutbound.getNetworkBuffer());
+				int output = composingTask.compose(this, rxOutbound.getBuffer());
 
 				/*
 				if((output & Composing.SEND_NETWORK_BYTES) != 0) { 

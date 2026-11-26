@@ -5,10 +5,10 @@ import java.nio.ByteBuffer;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.ssl.SslClient;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
 import com.s8.core.web.helium.ssl.SslServer;
 
 public class SSL_RoundTrip02 {
@@ -34,7 +34,7 @@ public class SSL_RoundTrip02 {
 			public @Override SiliconEngine getSiliconEngine() { return ng; }
 
 			@Override
-			public SslConnectionHandler createSslController(SslConnection connection) {
+			public HeConnectionHandler createConnectionHandler(SslConnection connection) {
 				return new DebugSslConnectionController(
 						connection, 
 						new DebugSslInboundController(connection.getInbound()) {
@@ -65,6 +65,8 @@ public class SSL_RoundTrip02 {
 									count++;
 								}
 							}
+
+
 						});
 			}
 		};
@@ -84,7 +86,7 @@ public class SSL_RoundTrip02 {
 
 
 			@Override
-			protected SslConnectionHandler createSslController(SslConnection connection) {
+			protected HeConnectionHandler createConnectionHandler(SslConnection connection) {
 				return new DebugSslConnectionController(
 						connection,
 						new DebugSslInboundController(connection.getInbound()) {
@@ -116,13 +118,6 @@ public class SSL_RoundTrip02 {
 							}
 
 
-							public @Override void onReinitializing() { 
-								System.out.println("[SSL_Outbound (test)] RE-INIT requested");		
-							}
-
-							public @Override void onHandshakingCompleted() {
-								System.out.println("[SSL_Outbound (test)] HANDSHAKE COMPLETED");	
-							}
 						});
 			}
 		};

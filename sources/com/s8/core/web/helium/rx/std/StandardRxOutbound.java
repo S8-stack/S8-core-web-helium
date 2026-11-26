@@ -7,8 +7,8 @@ import java.nio.channels.SocketChannel;
 import javax.net.ssl.SSLException;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -25,13 +25,13 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StandardRxOutbound implements RxOutbound {
+public class StandardRxOutbound implements HeOutbound {
 
 	final StdRxConnection connection;
 
 	public final String name;
 
-	public RxOutboundHandler handler;
+	public HeOutboundHandler handler;
 
 	/**
 	 * socket channel
@@ -56,7 +56,7 @@ public class StandardRxOutbound implements RxOutbound {
 	}
 
 
-	public void bind(RxOutboundHandler handler) {
+	public void bind(HeOutboundHandler handler) {
 		/* bind to handler */
 		this.handler = handler;
 		//handler.rxOutbound = this;
@@ -108,7 +108,7 @@ public class StandardRxOutbound implements RxOutbound {
 			if (connection.hasNeed(Need.SEND)) {
 
 				// write as much as possible (I/O operation is always expensive)
-				handler.onPreSending();
+				handler.onSending(networkBuffer);
 
 				int nBytesWritten = 0;
 
@@ -127,7 +127,7 @@ public class StandardRxOutbound implements RxOutbound {
 				/* buffer READ_MODE end of section */
 
 
-				handler.onPostSending(nBytesWritten);
+				handler.onSent(nBytesWritten);
 
 				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
 				if (networkBuffer.position() == 0) {
@@ -176,25 +176,20 @@ public class StandardRxOutbound implements RxOutbound {
 	 * @throws SSLException
 	 */
 	@Override
-	public ByteBuffer getNetworkBuffer() {
+	public ByteBuffer getBuffer() {
 		return networkBuffer;
 	}
 
 
-	@Override
-	public void writeNetworkBuffer(byte[] bytes) {
-		int n = Math.min(networkBuffer.remaining(), bytes.length);
-		networkBuffer.put(bytes, 0, n);
-	}
 
 	@Override
-	public HeByteBufferInfo getNetworkBufferInfo() {
+	public HeByteBufferInfo getBufferInfo() {
 		return new HeByteBufferInfo(networkBuffer);
 
 	}
 
 	@Override
-	public int getNetworkBufferPosition() {
+	public int getBufferPosition() {
 		return networkBuffer.position();
 	}
 

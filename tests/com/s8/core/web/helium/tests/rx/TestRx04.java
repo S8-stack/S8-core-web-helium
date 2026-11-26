@@ -1,15 +1,15 @@
 package com.s8.core.web.helium.tests.rx;
 
-import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 
@@ -33,21 +33,21 @@ public class TestRx04 {
 			}
 
 			@Override
-			public RxConnectionHandler createRxController(RxConnection connection) {
+			public HeConnectionHandler createRxController(HeConnection connection) {
 				return new DebugRxConnectionController(connection,
 						new DebugRxInboundController(connection.getInbound()) {
 
 
 					@Override
-					public void onReceived(int nBytes) {
-						byte[] bytes = rxInbound.readNetworkBuffer();
+					public void onReceived(ByteBuffer buffer) {
+						byte[] bytes = handledInbound.readNetworkBuffer();
 						System.out.println("Server > " + new String(bytes));
-						rxInbound.receive(); // always reading
+						handledInbound.receive(); // always reading
 					}
 				}, new DebugRxOutboundController(connection.getOutbound()) {
 
 					@Override
-					public void onPreSending() throws IOException {
+					public void onSending(ByteBuffer buffer) {
 						// TODO Auto-generated method stub
 
 					}
@@ -116,12 +116,12 @@ public class TestRx04 {
 		}
 
 		@Override
-		public RxConnectionHandler createRxController(RxConnection connection){
+		public HeConnectionHandler createRxController(HeConnection connection){
 			return new DebugRxConnectionController(connection,
 					new DebugRxInboundController(connection.getInbound()) {
 
 				@Override
-				public void onReceived(int nBytes) throws IOException {
+				public void onReceived(ByteBuffer buffer) {
 					// TODO Auto-generated method stub
 
 				}
@@ -129,13 +129,13 @@ public class TestRx04 {
 					new DebugRxOutboundController(connection.getOutbound()) {
 
 				@Override
-				public void onPreSending() throws IOException {
+				public void onSending(ByteBuffer buffer) {
 					if (bytes == null) {
 						pull();
 					}
 
 					if (bytes != null) {
-						rxOutbound.writeNetworkBuffer(bytes);
+						writeNetworkBuffer(bytes);
 						pull();
 
 						send(); // keep writing until all bytes written

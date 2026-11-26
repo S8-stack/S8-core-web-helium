@@ -1,29 +1,29 @@
 package com.s8.core.web.helium.tests.rx;
 
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutboundHandler;
 
 
 /**
  * 
  */
-public class DebugRxConnectionController extends RxConnectionHandler {
+public class DebugRxConnectionController extends HeConnectionHandler {
 	
 	
-	public final RxInboundHandler inboundController;
+	public final HeInboundHandler inboundController;
 	
-	public final RxOutboundHandler outboundController;
+	public final HeOutboundHandler outboundController;
 	
 	/**
 	 * 
 	 * @param rxConnection
 	 */
-	public DebugRxConnectionController(RxConnection rxConnection,
-			RxInboundHandler inboundController,
-			RxOutboundHandler outboundController) {
-		super(rxConnection);
+	public DebugRxConnectionController(HeConnection connection,
+			HeInboundHandler inboundController,
+			HeOutboundHandler outboundController) {
+		super(connection);
 		
 		this.inboundController = inboundController;
 		this.outboundController = outboundController;
@@ -39,14 +39,22 @@ public class DebugRxConnectionController extends RxConnectionHandler {
 
 	
 	@Override
-	public RxInboundHandler getRxInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inboundController;
 	}
 	
 	
 	@Override
-	public RxOutboundHandler getRxOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outboundController;
+	}
+
+
+
+	@Override
+	protected void onBound() {
+		// TODO Auto-generated method stub
+		
 	}
 
 }

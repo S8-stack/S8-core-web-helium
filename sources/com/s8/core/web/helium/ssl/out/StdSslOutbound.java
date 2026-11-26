@@ -12,9 +12,8 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
-import com.s8.core.web.helium.ssl.SslOutbound;
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.in.StdSslInbound;
 import com.s8.core.web.helium.ssl.std.StdSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
@@ -30,7 +29,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
+public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -66,7 +65,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 
 	public StdSslInbound sslInbound;
 
-	private SslOutboundHandler handler;
+	private HeOutboundHandler handler;
 
 	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
 
@@ -88,7 +87,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 	 * 
 	 * @param channel
 	 */
-	public StdSslOutbound(StdSslConnection connection, RxOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+	public StdSslOutbound(StdSslConnection connection, HeOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super(outbound);
 
 		this.sslConnection = connection;
@@ -102,7 +101,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 
 	
 	
-	public void bind(SslOutboundHandler handler) {
+	public void bind(HeOutboundHandler handler) {
 		this.handler = handler;
 		//handler.sslOutbound = this;
 	}
@@ -130,12 +129,12 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 	
 
 	@Override
-	public void onPreSending() throws IOException {
+	public void onSending(ByteBuffer buffer) {
 		ssl_launchWrap();
 	}
 
 	@Override
-	public void onPostSending(int nBytesWritten) throws IOException {
+	public void onSent(int nBytesWritten) {
 		ssl_launchWrap();
 	}
 
@@ -231,7 +230,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 			/* Actually wrapping... */
 			applicationBuffer.flip();
 			
-			result = engine.wrap(applicationBuffer, rxOutbound.getNetworkBuffer());
+			result = engine.wrap(applicationBuffer, rxOutbound.getBuffer());
 
 			/*
 			 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =
@@ -252,8 +251,8 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 
 	}
 
-	public int getNetworkBufferPosition() {
-		return rxOutbound.getNetworkBufferPosition();
+	public int getBufferPosition() {
+		return rxOutbound.getBufferPosition();
 	}
 
 	public int getApplicationBufferPosition() {
@@ -320,7 +319,7 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 		 * obtained data, but we'll just increase it to the size needed.
 		 */
 
-		HeByteBufferInfo networkBufferInfo = rxOutbound.getNetworkBufferInfo();
+		HeByteBufferInfo networkBufferInfo = rxOutbound.getBufferInfo();
 
 		if (networkBufferInfo.capacity < engine.getSession().getPacketBufferSize()) {
 
@@ -432,6 +431,45 @@ public class StdSslOutbound extends RxOutboundHandler implements SslOutbound {
 		}
 	}
 
+
+
+	@Override
+	public ByteBuffer getBuffer() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+
+	@Override
+	public HeByteBufferInfo getBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+
+	@Override
+	public String composeBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+
+	@Override
+	public void increaseNetworkBufferCapacity(int nc) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+
+	@Override
+	public void flush() {
+		// TODO Auto-generated method stub
+		
+	}
 
 
 

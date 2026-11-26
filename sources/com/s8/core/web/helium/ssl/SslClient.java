@@ -11,9 +11,9 @@ import java.security.cert.CertificateException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.ssl.std.StdSslConnection;
 
@@ -88,19 +88,19 @@ public abstract class SslClient extends StdRxClient implements SslEndpoint {
 	 * @throws IOException
 	 */
 	@Override
-	public RxConnectionHandler createRxController(RxConnection rxConnection) {
+	public HeConnectionHandler createRxController(HeConnection rxConnection) {
 		
 		boolean isVerbose = sslProperties.isVerbose;
 		
 		SSLEngine engine = SslModule.createEngine(ssl_context, sslProperties, false, isVerbose);
 		StdSslConnection connection = new StdSslConnection(rxConnection, engine, false, isVerbose);
 		
-		connection.bind(createSslController(connection));
+		connection.bind(createConnectionHandler(connection));
 		
 		return connection;
 	}
 	
 
-	protected abstract SslConnectionHandler createSslController(SslConnection connection);
+	protected abstract HeConnectionHandler createConnectionHandler(SslConnection connection);
 	
 }

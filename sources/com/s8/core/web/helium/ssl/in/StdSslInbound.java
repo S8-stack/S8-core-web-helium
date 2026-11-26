@@ -12,9 +12,8 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
-import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.ssl.SslInbound;
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.ssl.out.StdSslOutbound;
 import com.s8.core.web.helium.ssl.std.StdSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
@@ -25,7 +24,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslInbound extends RxInboundHandler implements SslInbound {
+public class StdSslInbound extends HeInboundHandler implements HeInbound {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -53,7 +52,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 
 	boolean isVerbose = false;
 
-	private SslInboundHandler handler;
+	private HeInboundHandler handler;
 
 	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
 
@@ -81,7 +80,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 	 * @param isVerbose
 	 * @param ctrl
 	 */
-	public StdSslInbound(StdSslConnection connection, RxInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
+	public StdSslInbound(StdSslConnection connection, HeInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super(rxInbound);
 		
 		this.sslConnection = connection;
@@ -92,14 +91,14 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 		this.isVerbose = isVerbose;
 	}
 
-	public void bind(SslInboundHandler handler) {
+	public void bind(HeInboundHandler handler) {
 		this.handler = handler;
 		//handler.inbound = this;
 	}
 	
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return networkBufferSize;
 	}
 	
@@ -125,11 +124,11 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 
 	
 	public String getName() {
-		return rxInbound.getName();
+		return handledInbound.getName();
 	}
 
 	@Override
-	public void onReceived(int nBytes) throws IOException {
+	public void onReceived(ByteBuffer buffer)  {
 		ssl_launchUnwrap();
 	}
 
@@ -218,7 +217,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 
 			//result = rxInbound.unwrap(engine, applicationBuffer);
 			//return engine.unwrap(networkBuffer, applicationBuffer);
-			result = engine.unwrap(rxInbound.getNetworkBuffer(), applicationBuffer);
+			result = engine.unwrap(handledInbound.getNetworkBuffer(), applicationBuffer);
 
 			/* switch back application buffer into read mode */
 			applicationBuffer.flip();
@@ -229,7 +228,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 			String name = getName();
 			System.out.println("[SSL_Inbound] " + name + " :");
 			System.out.println("\tunwrap result: " + result);
-			System.out.println("\t" + name + " network buffer: " + rxInbound.composeBufferInfo());
+			System.out.println("\t" + name + " network buffer: " + handledInbound.composeBufferInfo());
 			System.out.println("\t" + name + " application buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\n");
 		}
@@ -338,7 +337,8 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 	 */
 	boolean handleNetworkBufferUnderflow() {
 
-		HeByteBufferInfo networkBufferState = rxInbound.getNetworkBufferInfo();
+		/* inbound = network level (Rx) */
+		HeByteBufferInfo networkBufferState = handledInbound.getBufferInfo();
 
 		/**
 		 *
@@ -354,7 +354,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 				nc *= 2;
 			}
 
-			rxInbound.increaseNetworkBufferCapacity(nc);
+			handledInbound.increaseBufferCapacity(nc);
 
 			return false;
 		}
@@ -367,7 +367,7 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 		} else {
 			/* new capacity first guess */
 			int nc = 2 * networkBufferState.capacity;
-			rxInbound.increaseNetworkBufferCapacity(nc);
+			handledInbound.increaseBufferCapacity(nc);
 
 			return false;
 		}
@@ -412,6 +412,50 @@ public class StdSslInbound extends RxInboundHandler implements SslInbound {
 		steps.add(new Receive(this));
 	}
 
+	@Override
+	public byte[] readNetworkBuffer() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public ByteBuffer getNetworkBuffer() {
+		return applicationBuffer;
+	}
+
+	@Override
+	public HeByteBufferInfo getBufferInfo() {
+		return new HeByteBufferInfo(applicationBuffer);
+	}
+
+	@Override
+	public String composeBufferInfo() {
+		return HeUtilities.printInfo(applicationBuffer);
+	}
+
+	@Override
+	public void increaseBufferCapacity(int nc) {
+		// TODO Auto-generated method stub
+		
+	}
+
+	@Override
+	public boolean hasRemaingNetworkBytes() {
+		// TODO Auto-generated method stub
+		return false;
+	}
+
+	@Override
+	public byte[] purgeNetworkBytes() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+	@Override
+	public void onReinitializing() {
+		// TODO Auto-generated method stub
+		
+	}
 
 	/* </utilities> */
 }

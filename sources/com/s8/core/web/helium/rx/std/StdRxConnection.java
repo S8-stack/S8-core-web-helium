@@ -4,12 +4,12 @@ import java.io.IOException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 
-import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.RxEndpoint;
-import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxOutbound;
 import com.s8.core.web.helium.rx.RxSocketConfiguration;
 
 /**
@@ -17,7 +17,7 @@ import com.s8.core.web.helium.rx.RxSocketConfiguration;
  * @author pc
  *
  */
-public class StdRxConnection implements RxConnection {
+public class StdRxConnection implements HeConnection {
 	
 	
 	public enum State {
@@ -80,7 +80,7 @@ public class StdRxConnection implements RxConnection {
 	final StandardRxOutbound outbound;
 
 
-	private RxConnectionHandler controller;
+	private HeConnectionHandler controller;
 
 	/**
 	 * 
@@ -114,9 +114,9 @@ public class StdRxConnection implements RxConnection {
 
 
 
-	public void bind(RxConnectionHandler controller) {
-		inbound.bind(controller.getRxInboundHandler());
-		outbound.bind(controller.getRxOutboundHandler());
+	public void bind(HeConnectionHandler controller) {
+		inbound.bind(controller.getInboundHandler());
+		outbound.bind(controller.getOutboundHandler());
 		this.controller = controller;
 	}
 
@@ -371,14 +371,14 @@ public class StdRxConnection implements RxConnection {
 			}
 
 			// close connection
-			rx_initiateClosing();
+			close();
 		}
 
 
 		/**
 		 * If a shut down has been initiated, then close
 		 */
-		if(hasNeed(Need.SHUT_DOWN)) { rx_initiateClosing(); }
+		if(hasNeed(Need.SHUT_DOWN)) { close(); }
 	}
 
 	// public abstract void RX_onClosed();
@@ -401,22 +401,25 @@ public class StdRxConnection implements RxConnection {
 
 	
 	@Override
-	public void rx_initiateClosing() {
+	public void close() {
 		state = State.CLOSING;
 	}
 
 
 
 	@Override
-	public RxInbound getInbound() {
+	public HeInbound getInbound() {
 		return inbound;
 	}
 	
 
 	@Override
-	public RxOutbound getOutbound() {
+	public HeOutbound getOutbound() {
 		return outbound;
 	}
+
+
+
 
 
 	/* </connection-processing> */

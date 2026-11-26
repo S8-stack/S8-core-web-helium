@@ -65,7 +65,7 @@ public class Http2Inbound extends SslInboundHandler {
 	
 	/**
 	 * 
-	 * @param connection
+	 * @param handledConnection
 	 */
 	/*
 	public void bind(HTTP2_Connection connection) {

@@ -1,25 +1,23 @@
 package com.s8.core.web.helium.tests.ssl;
 
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
-public class DebugSslConnectionController implements SslConnectionHandler {
+public class DebugSslConnectionController extends HeConnectionHandler {
 	
 	
-	public final SslConnection connection;
 	
-	public final SslInboundHandler inbound;
+	public final HeInboundHandler inbound;
 	
-	public final SslOutboundHandler outbound;
+	public final HeOutboundHandler outbound;
 	
 	
 	
 
-	public DebugSslConnectionController(SslConnection connection, SslInboundHandler inbound, SslOutboundHandler outbound) {
-		super();
-		this.connection = connection;
+	public DebugSslConnectionController(SslConnection connection, HeInboundHandler inbound, HeOutboundHandler outbound) {
+		super(connection);
 		this.inbound = inbound;
 		this.outbound = outbound;
 	}
@@ -31,12 +29,12 @@ public class DebugSslConnectionController implements SslConnectionHandler {
 	}
 
 	@Override
-	public SslInboundHandler getSslInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inbound;
 	}
 
 	@Override
-	public SslOutboundHandler getSslOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outbound;
 	}
 

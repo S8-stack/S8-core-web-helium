@@ -2,20 +2,21 @@ package com.s8.core.web.helium.tests.rx;
 
 import java.io.IOException;
 
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundHandler;
 
-public abstract class DebugRxInboundController extends RxInboundHandler {
+public abstract class DebugRxInboundController extends HeInboundHandler {
 	
 	
-	public DebugRxInboundController(RxInbound inbound) {
+	public DebugRxInboundController(HeInbound inbound) {
 		super(inbound);
 	}
 
 	
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return RxInbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}	
 
@@ -32,5 +33,10 @@ public abstract class DebugRxInboundController extends RxInboundHandler {
 		
 	}
 	
+	@Override
+	public void onReinitializing() {
+		// TODO Auto-generated method stub
+		
+	}
 	
 }

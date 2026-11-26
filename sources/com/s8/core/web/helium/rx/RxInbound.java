@@ -5,13 +5,14 @@ import java.nio.ByteBuffer;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.HeInbound;
 
 /**
  * 
  * RxInbound MUST be protected from concurrent accesses (not thread-safe)
  * 
  */
-public interface RxInbound {
+public interface RxInbound extends HeInbound {
 
 	/**
 	 * Typical required NETWORK_INPUT_STARTING_CAPACITY is 16709. Instead, we add 
@@ -56,7 +57,7 @@ public interface RxInbound {
 	 * 
 	 * @return
 	 */
-	public HeByteBufferInfo getNetworkBufferInfo();
+	public HeByteBufferInfo getBufferInfo();
 
 
 	
@@ -72,7 +73,7 @@ public interface RxInbound {
 	 *                                by {@link SSLSession}.
 	 * @return A new buffer with a larger capacity.
 	 */
-	public void increaseNetworkBufferCapacity(int nc);
+	public void increaseBufferCapacity(int nc);
 
 	
 	/**
