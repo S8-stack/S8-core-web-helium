@@ -1,26 +1,9 @@
 package com.s8.core.web.helium.rx;
 
-import com.s8.core.arch.silicon.Event;
-import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeEndpoint;
 
-public interface RxEndpoint {
+public interface RxEndpoint extends HeEndpoint {
 
-
-	
-
-	
-	/**
-	 * 
-	 * @return the app layer
-	 */
-	public abstract SiliconEngine getSiliconEngine();
-	
-	
-	public abstract void start() throws Exception;
-
-	public abstract void stop(Event stopping) throws Exception;
-
-	
 
 	public abstract void keySelectorWakeup();
 }

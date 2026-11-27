@@ -10,11 +10,6 @@ public interface HeInbound {
 
 	public String getName();
 	
-	/**
-	 * UNSAFE
-	 * @return
-	 */
-	public byte[] readNetworkBuffer();
 
 	
 	/**
@@ -36,7 +31,7 @@ public interface HeInbound {
 	 * @param consumer
 	 * @return
 	 */
-	public ByteBuffer getNetworkBuffer();
+	public ByteBuffer getBuffer();
 
 
 	
@@ -74,6 +69,6 @@ public interface HeInbound {
 	 * clear all remaining bytes in the network buffer
 	 * @return
 	 */
-	public byte[] purgeNetworkBytes();
+	public byte[] purgeBytes();
 
 }

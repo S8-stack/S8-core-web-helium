@@ -21,17 +21,25 @@ public abstract class HeOutboundHandler {
 
 
 	
-	public final HeOutbound rxOutbound;
+	/**
+	 * TODO -> to be removed (pure interfaces)
+	 */
+	public final HeOutbound handledOutbound;
 	
 	
 	
 	public HeOutboundHandler(HeOutbound rxOutbound) {
 		super();
-		this.rxOutbound = rxOutbound;
+		this.handledOutbound = rxOutbound;
 	}
 
 
-	public abstract int getRequiredInitialNetworkBufferCapacity();
+	
+	/**
+	 * Hint for the required initial buffer capacity of the handled outbound.
+	 * @return the required capacity. -1 : means 'no clues'.
+	 */
+	public abstract int getRequiredInitialBufferCapacity();
 	
 
 	/**

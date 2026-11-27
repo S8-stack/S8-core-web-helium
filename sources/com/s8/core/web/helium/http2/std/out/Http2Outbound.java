@@ -7,10 +7,13 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_AND_GET_MORE
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_ON_FLOW_CONTROL;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.settings.Http2ArchSettings;
 import com.s8.core.web.helium.http2.settings.Http2SettingsEntry;
@@ -21,14 +24,12 @@ import com.s8.core.web.helium.http2.std.out.frames.SendFrame_PING;
 import com.s8.core.web.helium.http2.std.out.frames.SendFrame_SETTINGS;
 import com.s8.core.web.helium.http2.std.out.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
-import com.s8.core.web.helium.ssl.SslOutbound;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 
 /**
  * 
  */
-public class Http2Outbound extends SslOutboundHandler {
+public class Http2Outbound extends HeOutboundHandler {
 
 	public final StdHttp2Connection connection;
 
@@ -53,7 +54,7 @@ public class Http2Outbound extends SslOutboundHandler {
 
 	public final OutboundFlowControl flowControl;
 
-	public Http2Outbound(String name, StdHttp2Connection connection, SslOutbound outbound, Http2Configuration config) {
+	public Http2Outbound(String name, StdHttp2Connection connection, HeOutbound outbound, Http2Configuration config) {
 		super(outbound);
 		this.connection = connection;
 		
@@ -115,10 +116,12 @@ public class Http2Outbound extends SslOutboundHandler {
 	}
 
 
+	/* (Was supposed to be called by SSL layer) - never really used
 	@Override
 	public void onReinitializing() {
 		initialize();
 	}
+	*/
 
 	@Override
 	public void onSending(ByteBuffer buffer) {
@@ -196,13 +199,6 @@ public class Http2Outbound extends SslOutboundHandler {
 		connection.resumeSending();
 	}
 
-	@Override
-	public void onHandshakingCompleted() {
-		// nothing to do
-	}
-	
-	
-	
 	
 	/**
 	 * Send a PING Frame
@@ -212,6 +208,34 @@ public class Http2Outbound extends SslOutboundHandler {
 	 */
 	public void sendFrame_PING(int streamIdentifier, boolean isAcknoledging, byte[] data) {
 		pushOp(new SendFrame_PING(this, streamIdentifier, isAcknoledging, data));
+	}
+
+
+	@Override
+	public int getRequiredInitialBufferCapacity() {
+		/* no specifications */
+		return -1;
+	}
+
+
+	@Override
+	public void onSent(int nBytesWritten) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public void onRemotelyClosed() {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public void onFailed(IOException exception) {
+		// TODO Auto-generated method stub
+		
 	}
 
 

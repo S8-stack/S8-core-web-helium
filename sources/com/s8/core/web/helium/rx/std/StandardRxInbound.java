@@ -39,7 +39,7 @@ public class StandardRxInbound implements HeInbound {
 	/**
 	 * MUST be left in READ mode.
 	 */
-	private ByteBuffer networkBuffer;
+	private ByteBuffer buffer;
 
 
 	boolean isVerbose;
@@ -73,9 +73,9 @@ public class StandardRxInbound implements HeInbound {
 
 
 		// set buffer so that first compact left it ready for writing
-		networkBuffer = ByteBuffer.allocate(initialBufferCapacity);
-		networkBuffer.position(0);
-		networkBuffer.limit(0);
+		buffer = ByteBuffer.allocate(initialBufferCapacity);
+		buffer.position(0);
+		buffer.limit(0);
 
 	}
 
@@ -85,17 +85,17 @@ public class StandardRxInbound implements HeInbound {
 
 		/* allocate new buffer */
 		ByteBuffer extendedBuffer = ByteBuffer
-				.allocate(sessionProposedCapacity > networkBuffer.capacity() ? sessionProposedCapacity
-						: networkBuffer.capacity() * 2);
+				.allocate(sessionProposedCapacity > buffer.capacity() ? sessionProposedCapacity
+						: buffer.capacity() * 2);
 
 		/* copy remaining content */
-		extendedBuffer.put(networkBuffer);
+		extendedBuffer.put(buffer);
 
 		/* replace */
-		networkBuffer = extendedBuffer;
+		buffer = extendedBuffer;
 
 		/* network buffer is now in READ mode */
-		networkBuffer.flip();
+		buffer.flip();
 
 	}
 
@@ -126,13 +126,13 @@ public class StandardRxInbound implements HeInbound {
 				int nBytes = 0;
 				/* buffer WRITE_MODE start of section */
 				// optimize inbound buffer free space
-				networkBuffer.compact();
+				buffer.compact();
 
 				// read
-				nBytes = socketChannel.read(networkBuffer);
+				nBytes = socketChannel.read(buffer);
 
 				// flip
-				networkBuffer.flip();
+				buffer.flip();
 				/* buffer WRITE_MODE end of section */
 
 
@@ -150,7 +150,7 @@ public class StandardRxInbound implements HeInbound {
 					connection.clearNeed(Need.RECEIVE);
 
 					/* transmit to upper layer */
-					handler.onReceived(networkBuffer);
+					handler.onReceived(buffer);
 				}
 
 			}
@@ -172,8 +172,8 @@ public class StandardRxInbound implements HeInbound {
 
 
 	@Override
-	public ByteBuffer getNetworkBuffer() {
-		return networkBuffer;
+	public ByteBuffer getBuffer() {
+		return buffer;
 	}
 
 
@@ -192,43 +192,32 @@ public class StandardRxInbound implements HeInbound {
 	}
 	 */
 
-	/**
-	 * read bytes from network buffer
-	 */
-	@Override
-	public byte[] readNetworkBuffer() {
-		byte[] bytes = null;
-		int length = networkBuffer.remaining();
-		bytes = new byte[length];
-		networkBuffer.get(bytes);
-
-		return bytes;
-	}
 
 	@Override
 	public boolean hasRemaingNetworkBytes() {
-			return networkBuffer.hasRemaining();
+		return buffer.hasRemaining();
 	}
 
 
 
 	@Override
 	public HeByteBufferInfo getBufferInfo() {
-		return new HeByteBufferInfo(networkBuffer);
+		return new HeByteBufferInfo(buffer);
 	}
 
 	@Override
 	public String composeBufferInfo() {
-		return HeUtilities.printInfo(networkBuffer);
+		return HeUtilities.printInfo(buffer);
 	}
 
+	
 	@Override
-	public byte[] purgeNetworkBytes() {
-			int nBytes = networkBuffer.limit();
-			networkBuffer.position(0);
-			byte[] bytes = new byte[nBytes];
-			networkBuffer.get(bytes);
-			return bytes;
+	public byte[] purgeBytes() {
+		int nBytes = buffer.limit();
+		buffer.position(0);
+		byte[] bytes = new byte[nBytes];
+		buffer.get(bytes);
+		return bytes;
 	}
 
 

@@ -7,8 +7,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
@@ -25,39 +23,28 @@ public class TestRx03 {
 		HeWebConfiguration serverConfig = new HeWebConfiguration();
 		serverConfig.port = 1336;
 
-		StdRxServer server = new StdRxServer(serverConfig) {
+		StdRxServer server = new StdRxServer(ng, serverConfig);
+		
+		server.bindHandler(connection -> new DebugRxConnectionController(
+				connection,
 
-			@Override
-			public SiliconEngine getSiliconEngine() {
-				return ng;
-			}
+				new DebugRxInboundController(connection.getInbound()) {
 
-			@Override
-			public HeConnectionHandler createRxController(HeConnection connection) {
+					@Override
+					public void onReceived(ByteBuffer buffer) {
+						byte[] bytes = readNetworkBuffer();
+						System.out.println("Server > "+new String(bytes));
+						handledInbound.receive(); // always reading
+					}
+				},
+				new DebugRxOutboundController(connection.getOutbound()) {
 
-				return new DebugRxConnectionController(
-						connection,
+					@Override
+					public void onSending(ByteBuffer buffer)  {
+						// TODO Auto-generated method stub
 
-						new DebugRxInboundController(connection.getInbound()) {
-
-							@Override
-							public void onReceived(ByteBuffer buffer) {
-								byte[] bytes = handledInbound.readNetworkBuffer();
-								System.out.println("Server > "+new String(bytes));
-								handledInbound.receive(); // always reading
-							}
-						},
-						new DebugRxOutboundController(connection.getOutbound()) {
-
-							@Override
-							public void onSending(ByteBuffer buffer)  {
-								// TODO Auto-generated method stub
-
-							}
-						});
-
-			}
-		};
+					}
+				}));
 
 
 		server.start();
@@ -67,7 +54,11 @@ public class TestRx03 {
 		clientConfig.port = 1336;
 		clientConfig.host = "localhost";
 
-		TestClient client = new TestClient(ng, clientConfig);
+		TestClient client = new TestClient(clientConfig);
+		
+		
+		
+		
 		client.start();
 		while(true) {
 			Thread.sleep(500);
@@ -78,38 +69,17 @@ public class TestRx03 {
 
 	private static class TestClient extends StdRxClient {
 
-		private final SiliconEngine ng;
-
 		private Queue<byte[]> queue;
 
 		private byte[] bytes;
 
 		private int index = 0;
 
-		public TestClient(SiliconEngine ng, HeWebConfiguration config) {
+		public TestClient(HeWebConfiguration config) {
 			super(config);
-			this.ng = ng;
 			queue = new ConcurrentLinkedQueue<byte[]>();
-		}
-
-		public void fireDemoBytes() {
-			byte[] bytes = "Hi this is the client speaking now!!!zeoinzoicnpioz".getBytes();
-			queue.add(bytes);
-			send();
-		}
-
-
-		private void pullDemoBytes() {
-			bytes = queue.poll();
-			index = 0;
-		}
-
-
-		public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-		@Override
-		public HeConnectionHandler createRxController(HeConnection connection) {
-			return new DebugRxConnectionController(
+			
+			this.bindHandler(connection -> new DebugRxConnectionController(
 					connection,
 					new DebugRxInboundController(connection.getInbound()) {
 
@@ -137,13 +107,22 @@ public class TestRx03 {
 								send(); // keep writing until all bytes written
 							}
 						}
-					});
+					}));
+		}
 
+		public void fireDemoBytes() {
+			byte[] bytes = "Hi this is the client speaking now!!!zeoinzoicnpioz".getBytes();
+			queue.add(bytes);
+			send();
 		}
 
 
-		@Override
-		public void stop(Event stopping) { /* nothing */ }
+		private void pullDemoBytes() {
+			bytes = queue.poll();
+			index = 0;
+		}
+
+		public @Override void stop(Event stopping) { /* nothing */ }
 
 	}
 

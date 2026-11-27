@@ -18,7 +18,7 @@ public abstract class DebugRxOutboundController extends HeOutboundHandler {
 
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return RxOutbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}
 	
@@ -43,7 +43,7 @@ public abstract class DebugRxOutboundController extends HeOutboundHandler {
 
 
 	public void writeNetworkBuffer(byte[] bytes) {
-		ByteBuffer networkBuffer = rxOutbound.getBuffer();
+		ByteBuffer networkBuffer = handledOutbound.getBuffer();
 		int n = Math.min(networkBuffer.remaining(), bytes.length);
 		networkBuffer.put(bytes, 0, n);
 	}

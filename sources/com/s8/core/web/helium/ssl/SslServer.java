@@ -10,27 +10,35 @@ import java.security.cert.CertificateException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 
+import com.s8.core.arch.silicon.Event;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeEndpoint;
+import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.ssl.std.StdSslConnection;
 
-public abstract class SslServer extends StdRxServer implements SslEndpoint {
+public class SslServer implements SslEndpoint {
 
+	private final HeEndpoint rxServer;
+	
 	private final SSLContext sslContext;
 	
-	
 	private SslConfiguration sslProperties;
+	
+	private HeEndpointHandler handler;
 	
 	/**
 	 * 
 	 * @param configuration
 	 * @throws HeException
 	 */
-	public SslServer(HeWebConfiguration configuration) throws HeException {
-		super(configuration);
+	public SslServer(HeEndpoint rxServer, HeWebConfiguration configuration) throws HeException {
+		super();
+		
+		this.rxServer = rxServer;
+		
 		
 		sslProperties = configuration.sslLayer;
 		
@@ -46,44 +54,29 @@ public abstract class SslServer extends StdRxServer implements SslEndpoint {
 			
 			throw new HeException(e);
 		}
-	}
-	
-
-	/**
-	 * 
-	 * @param selector
-	 * @param channel
-	 * @return
-	 * @throws IOException
-	 */
-	public abstract HeConnectionHandler createConnectionHandler(SslConnection connection);
-	
-	
-	public void startSSL() throws Exception {
-		// start lower level
+		
+		this.rxServer.bindHandler(new HeEndpointHandler() {
+			
+			@Override
+			public HeConnectionHandler createConnectionHandler(HeConnection rxConnection) throws HeException {
+				boolean isVerbose = sslProperties.isVerbose;
 				
+				SSLEngine engine = SslModule.createEngine(sslContext, sslProperties, true, isVerbose);
+				StdSslConnection connection = new StdSslConnection(rxConnection, engine, true, isVerbose);
+				
+				connection.bind(handler.createConnectionHandler(connection));
+				
+				return connection;
+			}
+		});
+	}
+	
+	
+	@Override
+	public void bindHandler(HeEndpointHandler handler) {
+		this.handler = handler;
 	}
 
-	/**
-	 * 
-	 * @param selector
-	 * @param channel
-	 * @return
-	 * @throws IOException
-	 */
-	@Override
-	public HeConnectionHandler createRxController(HeConnection rxConnection) {
-		
-		boolean isVerbose = sslProperties.isVerbose;
-		
-		SSLEngine engine = SslModule.createEngine(sslContext, sslProperties, true, isVerbose);
-		StdSslConnection connection = new StdSslConnection(rxConnection, engine, true, isVerbose);
-		
-		connection.bind(createConnectionHandler(connection));
-		
-		return connection;
-		
-	}
 	
 
 	@Override
@@ -92,4 +85,28 @@ public abstract class SslServer extends StdRxServer implements SslEndpoint {
 	}
 
 
+	@Override
+	public void start() throws Exception {
+		rxServer.start();
+		startSSL();
+	}
+
+
+		
+	
+	public void startSSL() throws Exception {
+		
+		// start lower level
+				
+	}
+
+	
+
+	@Override
+	public void stop(Event stopping) throws Exception {
+		rxServer.stop(stopping);
+	}
+
+
+	
 }

@@ -108,7 +108,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 	
 	
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return networkBufferSize;
 	}
 
@@ -156,12 +156,12 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 
 	@Override
 	public void send() {
-		rxOutbound.send();
+		handledOutbound.send();
 	}
 
 
 	public String getName() {
-		return rxOutbound.getName();
+		return handledOutbound.getName();
 	}
 
 	/**
@@ -230,7 +230,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 			/* Actually wrapping... */
 			applicationBuffer.flip();
 			
-			result = engine.wrap(applicationBuffer, rxOutbound.getBuffer());
+			result = engine.wrap(applicationBuffer, handledOutbound.getBuffer());
 
 			/*
 			 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =
@@ -243,7 +243,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 		if (isVerbose) {
 			System.out.println("[SSL_Outbound] " + getName() + " :");
 			System.out.println("\tunwrap result: " + result);
-			System.out.println("\tnetwork buffer: " + rxOutbound.composeBufferInfo());
+			System.out.println("\tnetwork buffer: " + handledOutbound.composeBufferInfo());
 			System.out.println("\tapplication buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\n");
 		}
@@ -252,7 +252,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 	}
 
 	public int getBufferPosition() {
-		return rxOutbound.getBufferPosition();
+		return handledOutbound.getBufferPosition();
 	}
 
 	public int getApplicationBufferPosition() {
@@ -319,7 +319,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 		 * obtained data, but we'll just increase it to the size needed.
 		 */
 
-		HeByteBufferInfo networkBufferInfo = rxOutbound.getBufferInfo();
+		HeByteBufferInfo networkBufferInfo = handledOutbound.getBufferInfo();
 
 		if (networkBufferInfo.capacity < engine.getSession().getPacketBufferSize()) {
 
@@ -333,7 +333,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 				nc *= 2;
 			}
 
-			rxOutbound.increaseNetworkBufferCapacity(nc);
+			handledOutbound.increaseNetworkBufferCapacity(nc);
 
 			return false; /* no sending required */
 		}
@@ -350,7 +350,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 			/* new capacity first guess */
 			int nc = 2 * networkBufferInfo.capacity;
 
-			rxOutbound.increaseNetworkBufferCapacity(nc);
+			handledOutbound.increaseNetworkBufferCapacity(nc);
 
 			return false; /* no sending required */
 		}
@@ -392,7 +392,7 @@ public class StdSslOutbound extends HeOutboundHandler implements HeOutbound {
 	void printBufferInfo() {
 		if (isVerbose) {
 			System.out.println("\t\t * application buffer: " + HeUtilities.printInfo(applicationBuffer));
-			System.out.println("\t\t * network buffer: " + rxOutbound.composeBufferInfo());
+			System.out.println("\t\t * network buffer: " + handledOutbound.composeBufferInfo());
 		}
 	}
 

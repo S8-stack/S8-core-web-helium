@@ -43,7 +43,7 @@ public class Http1Inbound extends RxInboundHandler {
 		boolean isReceiving = true;
 		while(isReceiving) {
 			
-			Result result = parsing.onBytes(rxInbound.getNetworkBuffer());
+			Result result = parsing.onBytes(rxInbound.getBuffer());
 			
 			switch(result) {
 

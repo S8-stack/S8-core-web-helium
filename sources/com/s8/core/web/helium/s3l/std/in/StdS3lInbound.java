@@ -8,19 +8,18 @@ import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeException;
-import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.s3l.S3lInbound;
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.s3l.S3lProtocol;
 import com.s8.core.web.helium.s3l.std.CircularAutoMap;
 import com.s8.core.web.helium.s3l.std.StdS3lConnection;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.utilities.ByteBufferFunction;
 
 /**
  * 
  */
-public class StdS3lInbound extends S3lInbound {
+public class StdS3lInbound extends HeInboundHandler implements HeInbound {
 
 
 	/**
@@ -35,7 +34,7 @@ public class StdS3lInbound extends S3lInbound {
 
 
 
-	private SslInboundHandler handler;
+	private HeInboundHandler handler;
 
 
 	
@@ -67,7 +66,7 @@ public class StdS3lInbound extends S3lInbound {
 	 * @throws NoSuchAlgorithmException
 	 * @throws NoSuchPaddingException
 	 */
-	public StdS3lInbound(StdS3lConnection s3lConnection, RxInbound rxInbound) throws HeException {
+	public StdS3lInbound(StdS3lConnection s3lConnection, HeInbound rxInbound) throws HeException {
 		super(rxInbound);
 		this.s3lConnection = s3lConnection;
 		
@@ -82,7 +81,7 @@ public class StdS3lInbound extends S3lInbound {
 	}
 	
 	
-	public void setHandler(SslInboundHandler handler) {
+	public void setHandler(HeInboundHandler handler) {
 		this.handler = handler;
 	}
 	
@@ -109,13 +108,13 @@ public class StdS3lInbound extends S3lInbound {
 
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return S3lProtocol.DEFAULT_NETWORK_BUFFER_CAPACITY;
 	}
 
 
 	@Override
-	public void onReceived(int nBytes) throws IOException {
+	public void onReceived(ByteBuffer buffer) {
 		try {
 			
 			/* initialize */
@@ -126,7 +125,7 @@ public class StdS3lInbound extends S3lInbound {
 			while(!isExhausted) {
 			
 				/* actually parse here */
-				int output = parsing.parse(this, rxInbound.getNetworkBuffer());
+				int output = parsing.parse(this, buffer);
 				
 				if((output & Parsing.HAS_RECEIVED_PAYLOAD) != 0) { 
 					hasReceivedPayload = true;
@@ -155,12 +154,12 @@ public class StdS3lInbound extends S3lInbound {
 			}
 			
 			/* always pump more bytes from network */
-			rxInbound.receive();
+			handledInbound.receive();
 			
 		}
-		catch(Exception exception) {
+		catch(IOException exception) {
 			exception.printStackTrace();
-			throw new IOException("onReceived parsing failed, due to: "+exception.getMessage());
+			onReceptionFailed(exception);
 		}
 	}
 
@@ -196,11 +195,13 @@ public class StdS3lInbound extends S3lInbound {
 	
 	
 
+	/*
 	@Override
 	public <R, E extends Exception> R accessS3lBuffer(ByteBufferFunction<R, E> func) throws E {
 		func.apply(s3lBuffer);
 		return null;
 	}
+	*/
 
 
 	@Override
@@ -210,7 +211,7 @@ public class StdS3lInbound extends S3lInbound {
 
 	
 	@Override
-	public void onReceptionFailed(IOException exception) throws IOException {
+	public void onReceptionFailed(IOException exception) {
 		s3lConnection.close();
 	}
 
@@ -235,6 +236,62 @@ public class StdS3lInbound extends S3lInbound {
 			newBuffer.put(s3lBuffer);
 			s3lBuffer = newBuffer;
 		}
+	}
+
+
+	@Override
+	public String getName() {
+		return handledInbound.getName();
+	}
+
+
+
+	@Override
+	public void receive() {
+		handledInbound.receive();
+	}
+
+
+	@Override
+	public String composeBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public ByteBuffer getBuffer() {
+		return s3lBuffer;
+	}
+
+
+	@Override
+	public HeByteBufferInfo getBufferInfo() {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public void increaseBufferCapacity(int nc) {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public boolean hasRemaingNetworkBytes() {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public byte[] purgeBytes() {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public void onReinitializing() {
+		throw new RuntimeException("Not implemented yet");
 	}
 
 

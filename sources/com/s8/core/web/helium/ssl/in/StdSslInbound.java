@@ -217,7 +217,7 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 
 			//result = rxInbound.unwrap(engine, applicationBuffer);
 			//return engine.unwrap(networkBuffer, applicationBuffer);
-			result = engine.unwrap(handledInbound.getNetworkBuffer(), applicationBuffer);
+			result = engine.unwrap(handledInbound.getBuffer(), applicationBuffer);
 
 			/* switch back application buffer into read mode */
 			applicationBuffer.flip();
@@ -412,14 +412,9 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 		steps.add(new Receive(this));
 	}
 
-	@Override
-	public byte[] readNetworkBuffer() {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
 	@Override
-	public ByteBuffer getNetworkBuffer() {
+	public ByteBuffer getBuffer() {
 		return applicationBuffer;
 	}
 
@@ -445,16 +440,17 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 		return false;
 	}
 
-	@Override
-	public byte[] purgeNetworkBytes() {
-		// TODO Auto-generated method stub
-		return null;
-	}
 
 	@Override
 	public void onReinitializing() {
 		// TODO Auto-generated method stub
 		
+	}
+
+	@Override
+	public byte[] purgeBytes() {
+		applicationBuffer.clear();
+		return new byte[0];
 	}
 
 	/* </utilities> */

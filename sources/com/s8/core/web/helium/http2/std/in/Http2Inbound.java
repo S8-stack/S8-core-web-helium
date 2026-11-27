@@ -5,18 +5,19 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.STOP;
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
-import com.s8.core.web.helium.ssl.SslInbound;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
 
-public class Http2Inbound extends SslInboundHandler {
+public class Http2Inbound extends HeInboundHandler {
 
 	public final StdHttp2Connection connection;
 	
@@ -40,7 +41,7 @@ public class Http2Inbound extends SslInboundHandler {
 
 
 	
-	public Http2Inbound(String name, StdHttp2Connection connection, SslInbound sslInbound, Http2Configuration config) {
+	public Http2Inbound(String name, StdHttp2Connection connection, HeInbound sslInbound, Http2Configuration config) {
 		super(sslInbound);
 		this.connection = connection;
 		// save context
@@ -160,8 +161,22 @@ public class Http2Inbound extends SslInboundHandler {
 	}
 
 
+	@Override
+	public int getRequiredInitialBufferCapacity() {
+		return -1;
+	}
 
 
+	@Override
+	public void onRemotelyClosed() throws IOException {
+		/* event not caught */
+	}
+
+
+	@Override
+	public void onReceptionFailed(IOException exception) throws IOException {
+		/* event not caught */
+	}
 
 
 }

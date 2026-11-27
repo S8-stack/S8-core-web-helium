@@ -206,7 +206,7 @@ class Unwrap extends Step {
 				
 				// analyze exception as much as possible
 
-				byte[] bytes = in.handledInbound.purgeNetworkBytes();
+				byte[] bytes = in.handledInbound.purgeBytes();
 
 				System.out.println("Try casting to plain text: " + new String(bytes));
 			}

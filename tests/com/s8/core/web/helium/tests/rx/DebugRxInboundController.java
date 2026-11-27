@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.tests.rx;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
@@ -39,4 +40,17 @@ public abstract class DebugRxInboundController extends HeInboundHandler {
 		
 	}
 	
+
+	/**
+	 * read bytes from network buffer
+	 */
+	public byte[] readNetworkBuffer() {
+		ByteBuffer buffer = handledInbound.getBuffer();
+		byte[] bytes = null;
+		int length = buffer.remaining();
+		bytes = new byte[length];
+		buffer.get(bytes);
+
+		return bytes;
+	}
 }

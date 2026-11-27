@@ -7,8 +7,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
@@ -25,35 +23,28 @@ public class TestRx04 {
 		SiliconEngine ng = new SiliconEngine(appConfig);
 		ng.start();
 
-		StdRxServer server = new StdRxServer(webConfig) {
-
-			@Override
-			public SiliconEngine getSiliconEngine() {
-				return ng;
-			}
-
-			@Override
-			public HeConnectionHandler createRxController(HeConnection connection) {
-				return new DebugRxConnectionController(connection,
-						new DebugRxInboundController(connection.getInbound()) {
+		StdRxServer server = new StdRxServer(ng, webConfig);
+		
+		
+		server.bindHandler(connection -> new DebugRxConnectionController(connection,
+					new DebugRxInboundController(connection.getInbound()) {
 
 
-					@Override
-					public void onReceived(ByteBuffer buffer) {
-						byte[] bytes = handledInbound.readNetworkBuffer();
-						System.out.println("Server > " + new String(bytes));
-						handledInbound.receive(); // always reading
-					}
-				}, new DebugRxOutboundController(connection.getOutbound()) {
+				@Override
+				public void onReceived(ByteBuffer buffer) {
+					byte[] bytes = readNetworkBuffer();
+					System.out.println("Server > " + new String(bytes));
+					handledInbound.receive(); // always reading
+				}
+			}, 
+					new DebugRxOutboundController(connection.getOutbound()) {
 
-					@Override
-					public void onSending(ByteBuffer buffer) {
-						// TODO Auto-generated method stub
+				@Override
+				public void onSending(ByteBuffer buffer) {
+					// TODO Auto-generated method stub
 
-					}
-				});
-			}
-		};
+				}
+			}));
 		server.start();
 
 		int nClients = 8;
@@ -64,7 +55,7 @@ public class TestRx04 {
 			clientConfig.port = 1336;
 			clientConfig.host = "localhost";
 
-			TestClient client = new TestClient(ng, clientConfig, "client" + i);
+			TestClient client = new TestClient(clientConfig, "client" + i);
 			client.start();
 			clients[i] = client;
 		}
@@ -91,18 +82,44 @@ public class TestRx04 {
 
 	private static class TestClient extends StdRxClient {
 
-		public final SiliconEngine ng;
 		private String name;
 
 		private Queue<byte[]> queue;
 
 		private byte[] bytes;
 
-		public TestClient(SiliconEngine ng, HeWebConfiguration config, String name) {
+		public TestClient(HeWebConfiguration config, String name) {
 			super(config);
-			this.ng = ng;
 			this.name = name;
 			queue = new ConcurrentLinkedQueue<byte[]>();
+			
+			
+			bindHandler(connection -> new DebugRxConnectionController(connection,
+					new DebugRxInboundController(connection.getInbound()) {
+		
+						@Override
+						public void onReceived(ByteBuffer buffer) {
+							// TODO Auto-generated method stub
+		
+						}
+					},
+					new DebugRxOutboundController(connection.getOutbound()) {
+		
+						@Override
+						public void onSending(ByteBuffer buffer) {
+							if (bytes == null) {
+								pull();
+							}
+		
+							if (bytes != null) {
+								writeNetworkBuffer(bytes);
+								pull();
+		
+								send(); // keep writing until all bytes written
+							}
+						}
+					})
+				);
 		}
 
 		public void fire() {
@@ -115,44 +132,10 @@ public class TestRx04 {
 			bytes = queue.poll();
 		}
 
-		@Override
-		public HeConnectionHandler createRxController(HeConnection connection){
-			return new DebugRxConnectionController(connection,
-					new DebugRxInboundController(connection.getInbound()) {
-
-				@Override
-				public void onReceived(ByteBuffer buffer) {
-					// TODO Auto-generated method stub
-
-				}
-			},
-					new DebugRxOutboundController(connection.getOutbound()) {
-
-				@Override
-				public void onSending(ByteBuffer buffer) {
-					if (bytes == null) {
-						pull();
-					}
-
-					if (bytes != null) {
-						writeNetworkBuffer(bytes);
-						pull();
-
-						send(); // keep writing until all bytes written
-					}
-				}
-			});
-
-		}
 
 		@Override
 		public void stop(Event stopping) { /* nothing */ }
 
-
-		@Override
-		public SiliconEngine getSiliconEngine() {
-			return ng;
-		}
 	}
 
 }

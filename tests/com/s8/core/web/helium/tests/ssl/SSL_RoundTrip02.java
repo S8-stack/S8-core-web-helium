@@ -5,10 +5,10 @@ import java.nio.ByteBuffer;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.std.StdRxClient;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.ssl.SslClient;
-import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslServer;
 
 public class SSL_RoundTrip02 {
@@ -28,99 +28,95 @@ public class SSL_RoundTrip02 {
 		ng.start();
 
 
-		SslServer server = new SslServer(serverConfig) {
+		StdRxServer rxServer = new StdRxServer(ng, serverConfig);
+		SslServer server = new SslServer(rxServer, serverConfig);
+
+		server.bindHandler(connection -> new DebugSslConnectionController(
+				connection, 
+				new DebugSslInboundController(connection.getInbound()) {
 
 
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
+					@Override
+					public void onReceived(ByteBuffer buffer) {
+						int n = buffer.limit();
+						byte[] bytes = new byte[n];
+						buffer.get(bytes);
 
-			@Override
-			public HeConnectionHandler createConnectionHandler(SslConnection connection) {
-				return new DebugSslConnectionController(
-						connection, 
-						new DebugSslInboundController(connection.getInbound()) {
+						System.out.println("[SSL_outbound (test)] "+new String(bytes));// TODO Auto-generated method stub
+					}
 
+				},
+				new DebugSslOutboundController(connection.getOutbound()) {
 
-							@Override
-							public void onReceived(ByteBuffer buffer) {
-								int n = buffer.limit();
-								byte[] bytes = new byte[n];
-								buffer.get(bytes);
-
-								System.out.println("[SSL_outbound (test)] "+new String(bytes));// TODO Auto-generated method stub
-							}
-
-						},
-						new DebugSslOutboundController(connection.getOutbound()) {
-
-							private int count = 0;
+					private int count = 0;
 
 
-							@Override
-							public void onSending(ByteBuffer buffer) {
-								if(count<4) {
-									byte[] bytes = "Hi! this is server side!!".getBytes();
-									int n = Math.min(buffer.remaining(), bytes.length);
-									buffer.put(bytes, 0, n);
+					@Override
+					public void onSending(ByteBuffer buffer) {
+						if(count<4) {
+							byte[] bytes = "Hi! this is server side!!".getBytes();
+							int n = Math.min(buffer.remaining(), bytes.length);
+							buffer.put(bytes, 0, n);
 
-									count++;
-								}
-							}
+							count++;
+						}
+					}
 
 
-						});
-			}
-		};
+				}));
 
 
 		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/ssl/client_config.xml");
 
 
-		SslClient client = new SslClient(clientConfig) {
+		StdRxClient rxClient = new StdRxClient(clientConfig) {
 
+			@Override
+			public void stop(Event stopping) throws Exception {
+			}
+		};
+
+		SslClient client = new SslClient(rxClient, clientConfig) {
 
 			@Override
 			public void stop(Event stopping) { /* nothing */ }
 
-
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-
-			@Override
-			protected HeConnectionHandler createConnectionHandler(SslConnection connection) {
-				return new DebugSslConnectionController(
-						connection,
-						new DebugSslInboundController(connection.getInbound()) {
-
-
-							public @Override void onReinitializing() {
-								System.out.println("[SSL_Inbound (test)] RE-INIT requested");
-							}
-
-							@Override
-							public void onReceived(ByteBuffer buffer) {
-								int n = buffer.limit();
-								byte[] bytes = new byte[n];
-								buffer.get(bytes);
-								System.out.println("[SSL_Inbound (test)] "+new String(bytes));
-							}
-						},
-						new DebugSslOutboundController(connection.getOutbound()) {
-							private int count = 0;
-
-							@Override
-							public void onSending(ByteBuffer buffer) {
-								if(count < 4) {
-									byte[] bytes = "Hi this is client!!".getBytes();
-									int n = Math.min(buffer.remaining(), bytes.length);
-									buffer.put(bytes, 0, n);
-								}
-								count++;		
-							}
-
-
-						});
-			}
 		};
+
+
+		client.bindHandler(connection -> new DebugSslConnectionController(connection,
+				new DebugSslInboundController(connection.getInbound()) {
+
+
+					public @Override void onReinitializing() {
+						System.out.println("[SSL_Inbound (test)] RE-INIT requested");
+					}
+
+					@Override
+					public void onReceived(ByteBuffer buffer) {
+						int n = buffer.limit();
+						byte[] bytes = new byte[n];
+						buffer.get(bytes);
+						System.out.println("[SSL_Inbound (test)] "+new String(bytes));
+					}
+				},
+				new DebugSslOutboundController(connection.getOutbound()) {
+					private int count = 0;
+
+					@Override
+					public void onSending(ByteBuffer buffer) {
+						if(count < 4) {
+							byte[] bytes = "Hi this is client!!".getBytes();
+							int n = Math.min(buffer.remaining(), bytes.length);
+							buffer.put(bytes, 0, n);
+						}
+						count++;		
+					}
+
+
+				})
+			);
+
 
 		// lauching sequence
 

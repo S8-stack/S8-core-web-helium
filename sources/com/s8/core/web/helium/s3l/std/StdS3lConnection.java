@@ -2,16 +2,16 @@ package com.s8.core.web.helium.s3l.std;
 
 import javax.crypto.SecretKey;
 
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeException;
-import com.s8.core.web.helium.rx.RxConnection;
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.s3l.S3lConnection;
-import com.s8.core.web.helium.s3l.S3lInbound;
-import com.s8.core.web.helium.s3l.S3lOutbound;
 import com.s8.core.web.helium.s3l.std.in.StdS3lInbound;
 import com.s8.core.web.helium.s3l.std.out.StdS3lOutbound;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.SslInbound;
-import com.s8.core.web.helium.ssl.SslOutbound;
 
 
 /**
@@ -28,19 +28,19 @@ public class StdS3lConnection extends S3lConnection {
 	
 	
 	
-	public StdS3lConnection(RxConnection rxConnection) throws HeException {
-		super(rxConnection);
+	public StdS3lConnection(HeConnection connection) throws HeException {
+		super(connection);
 		
 		
 		// StdS3lConnection s3lConnection, RxInbound rxInbound, S3lInboundHandler handler, SecretKey initialKey
-		inbound = new StdS3lInbound(this, rxConnection.getInbound());
-		outbound = new StdS3lOutbound(this, rxConnection.getOutbound());	
+		inbound = new StdS3lInbound(this, connection.getInbound());
+		outbound = new StdS3lOutbound(this, connection.getOutbound());	
 	}
 	
 	
-	void setHandler(SslConnectionHandler handler){
-		inbound.setHandler(handler.getSslInboundHandler());
-		outbound.setHandler(handler.getSslOutboundHandler());
+	void setHandler(HeConnectionHandler handler){
+		inbound.setHandler(handler.getInboundHandler());
+		outbound.setHandler(handler.getOutboundHandler());
 	}
 	
 	
@@ -60,14 +60,14 @@ public class StdS3lConnection extends S3lConnection {
 
 
 	@Override
-	public S3lInbound getS3lInbound() {
+	public HeInboundHandler getInboundHandler() {
 		return inbound;
 	}
 
 
 
 	@Override
-	public S3lOutbound getS3lOutbound() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outbound;
 	}
 
@@ -75,43 +75,38 @@ public class StdS3lConnection extends S3lConnection {
 
 	@Override
 	public void close() {
-		rxConnection.rx_initiateClosing();
+		handledConnection.close();
 	}
 
 
 	@Override
 	public void send() {
-		rxConnection.send();
+		handledConnection.send();
 	}
 
 
 	@Override
 	public void receive() {
-		rxConnection.receive();
+		handledConnection.receive();
 	}
 
 
 	@Override
-	public SslInbound getInbound() {
+	public HeInbound getInbound() {
 		return inbound;
 	}
 
 
 	@Override
-	public SslOutbound getOutbound() {
+	public HeOutbound getOutbound() {
 		return outbound;
 	}
 
 
-	/**
-	 * 
-	 */
 	@Override
-	public void resume() {
-		rxConnection.receive();	
-		rxConnection.send();
+	public void onBound() {
+		/* do nothing */
 	}
-
 
 
 }

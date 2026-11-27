@@ -14,14 +14,13 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.s8.core.arch.silicon.Event;
-import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
-import com.s8.core.web.helium.rx.RxServer;
 
 
 /**
@@ -29,12 +28,14 @@ import com.s8.core.web.helium.rx.RxServer;
  * @author pc
  *
  */
-public abstract class StdRxServer implements RxEndpoint, RxServer {
+public class StdRxServer implements RxEndpoint {
 
 
 	public final static int INITIAL_POOL_SIZE = 1024;
 	
 
+	private final SiliconEngine ng;
+	
 	public final String name;
 
 	private int port;
@@ -62,10 +63,14 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 
 	private List<StdRxConnection> pool = new ArrayList<>(INITIAL_POOL_SIZE);
 
+	
+	private HeEndpointHandler handler;
 
-	public StdRxServer(HeWebConfiguration configuration) {
+	public StdRxServer(SiliconEngine ng, HeWebConfiguration configuration) {
 		super();
 
+		this.ng = ng;
+		
 		// setup
 		this.name = configuration.name;
 		this.port = configuration.port;
@@ -92,6 +97,12 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 		connnectionConfig.isVerbose = rxIsVerbose;
 		connectionConfig = connnectionConfig;
 	}
+	
+	
+	@Override
+	public void bindHandler(HeEndpointHandler handler) {
+		this.handler = handler;
+	}
 
 
 	/**
@@ -103,16 +114,7 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 	public abstract RxWebConfiguration getConfiguration();
 	 */
 
-	/**
-	 * 
-	 * @param selector
-	 * @param channel
-	 * @return
-	 * @throws HeException 
-	 * @throws IOException
-	 */
-	@Override
-	public abstract HeConnectionHandler createRxController(HeConnection connection) throws HeException;
+	
 
 
 
@@ -156,7 +158,8 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 
 		// start the system
 		isRunning.set(true);
-		getSiliconEngine().pushWatchTask(new SelectKeysTask(this));
+		
+		ng.pushWatchTask(new SelectKeysTask(this));
 	}
 
 	
@@ -279,7 +282,7 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 	private StdRxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
 		StdRxConnection connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);		
 		try {
-			connection.bind(createRxController(connection));
+			connection.bind(handler.createConnectionHandler(connection));
 		} 
 		catch (HeException e) {
 			e.printStackTrace();
@@ -324,9 +327,7 @@ public abstract class StdRxServer implements RxEndpoint, RxServer {
 	@Override
 	public void keySelectorWakeup() {
 		selector.wakeup();
-	}
-	
-	
+	}	
 	
 
 }

@@ -5,8 +5,6 @@ import java.nio.ByteBuffer;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
@@ -26,34 +24,28 @@ public class TestRx02 {
 
 		ng.start();
 
-		StdRxServer server = new StdRxServer(webConfig) {
+		StdRxServer server = new StdRxServer(ng, webConfig);
 
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-			@Override
-			public HeConnectionHandler createRxController(HeConnection connection) {
-				return new DebugRxConnectionController(connection, 
-						new DebugRxInboundController(connection.getInbound()){
+		server.bindHandler(connection -> new DebugRxConnectionController(connection, 
+				new DebugRxInboundController(connection.getInbound()){
 
 					@Override
 					public void onReceived(ByteBuffer buffer) {
-
-						byte[] bytes = handledInbound.readNetworkBuffer();
+		
+						byte[] bytes = readNetworkBuffer();
 						System.out.println("Server > "+new String(bytes));
-
+		
 						handledInbound.receive(); // always reading
 					}
 				},
-						new DebugRxOutboundController(connection.getOutbound()) {
+				new DebugRxOutboundController(connection.getOutbound()) {
 
 					@Override
 					public void onSending(ByteBuffer buffer) {
 
 					}
-				});
-			}
-		};
-
+				})
+			);
 
 		HeWebConfiguration clientConfig = new HeWebConfiguration();
 
@@ -66,37 +58,28 @@ public class TestRx02 {
 
 		StdRxClient client = new StdRxClient(clientConfig) {
 
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-			private byte[] bytes = "Hi this is the client speaking now!!!zeoinzoicnpioz".getBytes();
-
-
-			@Override
-			public HeConnectionHandler createRxController(HeConnection connection) {
-
-
-				return new DebugRxConnectionController(connection, 
-						new DebugRxInboundController(connection.getInbound()) {
-					public @Override void onReceived(ByteBuffer buffer) { }
-
-				},
-						new DebugRxOutboundController(connection.getOutbound()) {
-					public @Override void onRemotelyClosed() { /* ... */ }
-
-					public @Override void onSending(ByteBuffer buffer) {
-						writeNetworkBuffer(bytes);
-						connection.send();
-					}
-				});
-			}
-
-
 			@Override
 			public void stop(Event stopping) { /* nothing */ }
 
 		};
 
 
+		byte[] bytes = "Hi this is the client speaking now!!!zeoinzoicnpioz".getBytes();
+		
+		client.bindHandler(connection -> new DebugRxConnectionController(connection, 
+				new DebugRxInboundController(connection.getInbound()) {
+			public @Override void onReceived(ByteBuffer buffer) { }
+
+		},
+				new DebugRxOutboundController(connection.getOutbound()) {
+			public @Override void onRemotelyClosed() { /* ... */ }
+
+			public @Override void onSending(ByteBuffer buffer) {
+				writeNetworkBuffer(bytes);
+				connection.send();
+			}
+		}));
+		
 
 		server.start();
 

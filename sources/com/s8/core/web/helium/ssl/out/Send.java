@@ -8,7 +8,7 @@ public class Send extends Step {
 
 	@Override
 	public void take() {
-		out.rxOutbound.send();
+		out.handledOutbound.send();
 	}
 
 }

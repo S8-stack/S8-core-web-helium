@@ -9,17 +9,22 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeClient;
+import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
 
-public abstract class StdRxClient implements RxEndpoint {
+public abstract class StdRxClient implements HeClient, RxEndpoint {
 
+
+	
+	
 	private StdRxConnection connection;
+	
+	private HeEndpointHandler handler;
 
 	private Selector selector;
 
@@ -35,6 +40,7 @@ public abstract class StdRxClient implements RxEndpoint {
 
 	public StdRxClient(HeWebConfiguration configuration) {
 		super();
+		
 		// setup
 		this.name = configuration.name;
 		this.host = configuration.host;
@@ -58,14 +64,11 @@ public abstract class StdRxClient implements RxEndpoint {
 		connectionConfig = config;
 	}
 
-	/**
-	 * 
-	 * @param args
-	 * @return
-	 * @throws HeException 
-	 * @throws IOException
-	 */
-	public abstract HeConnectionHandler createRxController(HeConnection connection) throws HeException;
+	
+	@Override
+	public void bindHandler(HeEndpointHandler handler) {
+		this.handler = handler;
+	}
 	
 	
 
@@ -90,7 +93,7 @@ public abstract class StdRxClient implements RxEndpoint {
 
 		/* create connection */
 		connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);
-		connection.bind(createRxController(connection));
+		connection.bind(handler.createConnectionHandler(connection));
 		connection.initialize();
 
 		if (!isEstablished) {
@@ -142,10 +145,12 @@ public abstract class StdRxClient implements RxEndpoint {
 		}
 	}
 
+	@Override
 	public void send() {
 		connection.send();
 	}
 	
+	@Override
 	public void receive() {
 		connection.receive();
 	}

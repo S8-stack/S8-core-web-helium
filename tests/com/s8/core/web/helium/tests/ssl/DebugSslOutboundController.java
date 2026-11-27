@@ -15,7 +15,7 @@ public abstract class DebugSslOutboundController extends HeOutboundHandler {
 	
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return -1;
 	}
 

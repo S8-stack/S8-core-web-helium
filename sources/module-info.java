@@ -65,6 +65,7 @@ module com.s8.core.web.helium {
 	requires transitive com.s8.base.io.files;
 	
 	requires transitive com.s8.core.arch.silicon;
+	requires java.management;
 	
 	
 }

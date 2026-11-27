@@ -52,9 +52,8 @@ public class DebugRxConnectionController extends HeConnectionHandler {
 
 
 	@Override
-	protected void onBound() {
-		// TODO Auto-generated method stub
-		
+	public void onBound() {
+		/* nothing */
 	}
 
 }

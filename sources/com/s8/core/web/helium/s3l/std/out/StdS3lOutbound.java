@@ -9,20 +9,20 @@ import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeException;
-import com.s8.core.web.helium.rx.RxOutbound;
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.s3l.S3lKey;
-import com.s8.core.web.helium.s3l.S3lOutbound;
 import com.s8.core.web.helium.s3l.S3lProtocol;
 import com.s8.core.web.helium.s3l.std.CircularAutoMap;
 import com.s8.core.web.helium.s3l.std.CypherUtilities;
 import com.s8.core.web.helium.s3l.std.StdS3lConnection;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 /**
  * 
  */
-public class StdS3lOutbound extends S3lOutbound {
+public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 
 
 	/**
@@ -42,7 +42,7 @@ public class StdS3lOutbound extends S3lOutbound {
 
 	private final StdS3lConnection s3lConnection;
 
-	private SslOutboundHandler handler;
+	private HeOutboundHandler handler;
 
 
 	final Cipher cipher;
@@ -77,8 +77,8 @@ public class StdS3lOutbound extends S3lOutbound {
 	 * @throws NoSuchAlgorithmException
 	 * @throws NoSuchPaddingException
 	 */
-	public StdS3lOutbound(StdS3lConnection s3lConnection, RxOutbound rxOutbound) throws HeException {
-		super(rxOutbound);
+	public StdS3lOutbound(StdS3lConnection s3lConnection, HeOutbound outbound) throws HeException {
+		super(outbound);
 		this.s3lConnection = s3lConnection;
 
 
@@ -95,7 +95,7 @@ public class StdS3lOutbound extends S3lOutbound {
 	}
 
 	
-	public void setHandler(SslOutboundHandler handler) {
+	public void setHandler(HeOutboundHandler handler) {
 		this.handler = handler;
 	}
 	
@@ -119,7 +119,7 @@ public class StdS3lOutbound extends S3lOutbound {
 
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return S3lProtocol.DEFAULT_NETWORK_BUFFER_CAPACITY;
 	}
 	
@@ -131,7 +131,7 @@ public class StdS3lOutbound extends S3lOutbound {
 
 
 	@Override
-	public void onPreSending() throws IOException {
+	public void onSending(ByteBuffer buffer) {
 		try {
 
 			/* Prepare buffer for writing */
@@ -144,7 +144,7 @@ public class StdS3lOutbound extends S3lOutbound {
 			while(!isDrainingRequired) {
 
 				/* actually compose here */
-				int output = composingTask.compose(this, rxOutbound.getBuffer());
+				int output = composingTask.compose(this, handledOutbound.getBuffer());
 
 				/*
 				if((output & Composing.SEND_NETWORK_BYTES) != 0) { 
@@ -170,12 +170,12 @@ public class StdS3lOutbound extends S3lOutbound {
 				drainApplicationBytes();
 			}
 
-			rxOutbound.send();	
+			handledOutbound.send();	
 
 		}
-		catch(Exception exception) {
+		catch(IOException exception) {
 			exception.printStackTrace();
-			throw new IOException("onReceived parsing failed, due to: "+exception.getMessage());
+			onFailed(exception);
 		}
 	}
 
@@ -202,15 +202,14 @@ public class StdS3lOutbound extends S3lOutbound {
 
 
 	@Override
-	public void onPostSending(int nBytesWritten) throws IOException {
-		// TODO Auto-generated method stub
+	public void onSent(int nBytesWritten) {
 
 	}
 
 
 	@Override
 	public void send() {
-		rxOutbound.send();
+		handledOutbound.send();
 	}
 
 
@@ -300,6 +299,49 @@ public class StdS3lOutbound extends S3lOutbound {
 	void rotateKey(S3lKey key) {
 		currentKeyIndex = key.index;
 		currentKey = key.key;
+	}
+
+
+	@Override
+	public String getName() {
+		return handledOutbound.getName();
+	}
+
+
+	@Override
+	public ByteBuffer getBuffer() {
+		return s3lBuffer;
+	}
+
+
+	@Override
+	public int getBufferPosition() {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public HeByteBufferInfo getBufferInfo() {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public String composeBufferInfo() {
+		throw new RuntimeException("Not implemented yet");
+	}
+
+
+	@Override
+	public void increaseNetworkBufferCapacity(int nc) {
+		throw new RuntimeException("Not implemented yet");
+		
+	}
+
+
+	@Override
+	public void flush() {
+		throw new RuntimeException("Not implemented yet");
 	}
 
 }

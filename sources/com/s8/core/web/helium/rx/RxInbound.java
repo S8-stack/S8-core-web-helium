@@ -49,7 +49,7 @@ public interface RxInbound extends HeInbound {
 	 * @param consumer
 	 * @return
 	 */
-	public ByteBuffer getNetworkBuffer();
+	public ByteBuffer getBuffer();
 
 
 	

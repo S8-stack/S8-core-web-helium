@@ -68,7 +68,7 @@ public class StandardRxOutbound implements HeOutbound {
 		/* bind to connection */
 		this.socketChannel = connection.getSocketChannel();
 
-		int initialBufferCapacity = handler.getRequiredInitialNetworkBufferCapacity();
+		int initialBufferCapacity = handler.getRequiredInitialBufferCapacity();
 
 		/* allocate buffer */
 		networkBuffer = ByteBuffer.allocate(initialBufferCapacity);

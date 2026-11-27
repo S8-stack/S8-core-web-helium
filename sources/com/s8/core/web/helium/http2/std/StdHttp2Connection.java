@@ -5,15 +5,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 
 /**
@@ -21,9 +21,8 @@ import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
  * @author pc
  *
  */
-public class StdHttp2Connection implements SslConnectionHandler {
+public class StdHttp2Connection extends HeConnectionHandler {
 	
-	final HeConnection sslConnection;
 	
 	private StdHttp2ConnectionController controller;
 
@@ -55,10 +54,9 @@ public class StdHttp2Connection implements SslConnectionHandler {
 	 * @param hpackContext
 	 * @param configuration
 	 */
-	public StdHttp2Connection(HeConnection sslConnection, String name, boolean isServerSide, Http2Configuration config) {
-		super();
+	public StdHttp2Connection(HeConnection connection, String name, boolean isServerSide, Http2Configuration config) {
+		super(connection);
 		
-		this.sslConnection = sslConnection;
 		this.isServerSide = isServerSide;
 		
 		
@@ -71,8 +69,8 @@ public class StdHttp2Connection implements SslConnectionHandler {
 		streamMap = new HashMap<Integer, Http2Stream>();
 		
 		
-		inbound = new Http2Inbound(name, this, sslConnection.getInbound(), config);
-		outbound = new Http2Outbound(name, this, sslConnection.getOutbound(), config);
+		inbound = new Http2Inbound(name, this, connection.getInbound(), config);
+		outbound = new Http2Outbound(name, this, connection.getOutbound(), config);
 		
 		/* cross referencing */
 		inbound.bindOutbound(outbound);
@@ -187,7 +185,7 @@ public class StdHttp2Connection implements SslConnectionHandler {
 	public void close() {
 
 		// close SSL
-		sslConnection.close();
+		handledConnection.close();
 
 		if(HTTP2_isVerbose()) {
 			System.out.println("[HTTP2_Connection] A close has been notified");
@@ -202,7 +200,7 @@ public class StdHttp2Connection implements SslConnectionHandler {
 
 
 	public void resumeSending() {
-		sslConnection.resume();
+		handledConnection.resume();
 	}
 
 
@@ -214,12 +212,12 @@ public class StdHttp2Connection implements SslConnectionHandler {
 	}
 
 	@Override
-	public SslInboundHandler getSslInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inbound;
 	}
 
 	@Override
-	public SslOutboundHandler getSslOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outbound;
 	}
 

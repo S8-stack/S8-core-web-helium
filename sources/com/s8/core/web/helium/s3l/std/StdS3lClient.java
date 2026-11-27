@@ -8,14 +8,13 @@ import java.security.NoSuchAlgorithmException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.s3l.S3lConfiguration;
 import com.s8.core.web.helium.s3l.S3lConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
 
 
 /**
@@ -98,12 +97,12 @@ public abstract class StdS3lClient extends StdRxClient {
 	 * @throws IOException
 	 */
 	@Override
-	public RxConnectionHandler createRxController(RxConnection rxConnection) throws HeException {
+	public HeConnectionHandler createRxController(HeConnection connection) throws HeException {
 		
 		//boolean isVerbose = s3lProperties.isVerbose;
 		
 		
-		StdS3lConnection connection = new StdS3lConnection(rxConnection);
+		StdS3lConnection connection = new StdS3lConnection(connection);
 		connection.setHandler(createS3lHandler(connection));
 		connection.initialize(initialSecretKey);
 		return connection;
