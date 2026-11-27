@@ -1,15 +1,17 @@
 package com.s8.core.web.helium.http1;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedDeque;
 
+import com.s8.core.web.helium.HeOutbound;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxOutbound;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
 
-public class Http1Outbound extends RxOutboundHandler {
+public class Http1Outbound extends HeOutboundHandler {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -26,7 +28,7 @@ public class Http1Outbound extends RxOutboundHandler {
 
 	Http1ConnectionController controller;
 
-	public Http1Outbound(RxOutbound rxOutbound, String name, Http1Connection connection, Http1Configuration configuration) {
+	public Http1Outbound(HeOutbound rxOutbound, String name, Http1Connection connection, Http1Configuration configuration) {
 		super(rxOutbound);
 		this.connection = connection;
 		queue = new ConcurrentLinkedDeque<>();
@@ -57,13 +59,13 @@ public class Http1Outbound extends RxOutboundHandler {
 	}
 
 	@Override
-	public void onPreSending() {
+	public void onSending(ByteBuffer buffer) {
 		pull();
 
 		boolean isSending = composing != null;
 		while (isSending) {
 
-			Result result = composing.onBytes(rxOutbound.getBuffer());
+			Result result = composing.onBytes(buffer);
 
 			switch (result) {
 			case OK:
@@ -85,7 +87,7 @@ public class Http1Outbound extends RxOutboundHandler {
 	}
 
 	@Override
-	public void onPostSending(int nBytesWritten) throws IOException {
+	public void onSent(int nBytesWritten) {
 	}
 
 	@Override
@@ -99,12 +101,14 @@ public class Http1Outbound extends RxOutboundHandler {
 	}
 
 	public void send() {
-		rxOutbound.send();
+		handledOutbound.send();
 	}
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return RxOutbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
 	}
+
+	
 
 }

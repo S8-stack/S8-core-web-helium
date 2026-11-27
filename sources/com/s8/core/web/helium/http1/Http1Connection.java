@@ -1,17 +1,17 @@
 package com.s8.core.web.helium.http1;
 
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-import com.s8.core.web.helium.rx.RxOutboundHandler;
 
 /**
  * 
  * @author pierreconvert
  *
  */
-public class Http1Connection extends RxConnectionHandler {
+public class Http1Connection extends HeConnectionHandler {
 
 	
 	private final Http1Inbound inbound;
@@ -20,7 +20,7 @@ public class Http1Connection extends RxConnectionHandler {
 
 	private Http1ConnectionController controller;
 
-	public Http1Connection(RxConnection rxConnection, Http1Configuration configuration) {
+	public Http1Connection(HeConnection rxConnection, Http1Configuration configuration) {
 		super(rxConnection);
 		inbound = new Http1Inbound(rxConnection.getInbound(), "server", this, configuration);
 		outbound = new Http1Outbound(rxConnection.getOutbound(), "server", this, configuration);
@@ -56,24 +56,31 @@ public class Http1Connection extends RxConnectionHandler {
 	public void resume() {
 		// inbound.receive();
 		// outbound.send();
-		rxConnection.receive();
-		rxConnection.send();
+		handledConnection.receive();
+		handledConnection.send();
 	}
 
 	public void close() {
-		rxConnection.rx_initiateClosing();
+		handledConnection.close();
 	}
 	
 
 
 	@Override
-	public RxInboundHandler getRxInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inbound;
 	}
 
+
 	@Override
-	public RxOutboundHandler getRxOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outbound;
+	}
+
+
+	@Override
+	public void onBound() {
+		/* do nothing */
 	}
 
 }

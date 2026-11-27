@@ -1,8 +1,8 @@
 package com.s8.core.web.helium.http1;
 
-import com.s8.core.web.helium.rx.RxEndpoint;
+import com.s8.core.web.helium.HeEndpoint;
 
-public interface HTTP1_Endpoint extends RxEndpoint {
+public interface HTTP1_Endpoint extends HeEndpoint {
 
 	
 }

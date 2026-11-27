@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.http1.pre;
 
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http1.HTTP1_Server;
 import com.s8.core.web.helium.http1.Http1ConnectionController;
@@ -10,6 +11,7 @@ import com.s8.core.web.helium.http1.headers.Location;
 import com.s8.core.web.helium.http1.headers.MIME_Type;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 
 
 /**
@@ -20,14 +22,12 @@ import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 public class HTTP1_Redirection extends HTTP1_Server {
 
 	
-	private SiliconEngine app;
 	
 	private String redirectionAddress;
 
 	
-	public HTTP1_Redirection(SiliconEngine app, HeWebConfiguration configuration, String redirectionAddress) {
-		super(configuration);
-		this.app = app;
+	public HTTP1_Redirection(HeEndpoint endpoint, HeWebConfiguration configuration, String redirectionAddress) {
+		super(endpoint, configuration);
 		this.redirectionAddress = redirectionAddress;
 	}
 
@@ -82,15 +82,17 @@ public class HTTP1_Redirection extends HTTP1_Server {
 		}
 	}
 
+
+
+
 	
 	public static void main(String[] args) throws Exception {
-		HTTP1_Redirection server = new HTTP1_Redirection(SiliconEngine.startBasic(), HeWebConfiguration.createDefault(), "https://google.com/index.html");
+		HeWebConfiguration config = HeWebConfiguration.createDefault();
+		StdRxServer rxServer = new StdRxServer(SiliconEngine.startBasic(), config);
+		HTTP1_Redirection server = new HTTP1_Redirection(rxServer, config, "https://google.com/index.html");
 		server.start();
 	}
 
 
-	@Override
-	public SiliconEngine getSiliconEngine() {
-		return app;
-	}
+
 }

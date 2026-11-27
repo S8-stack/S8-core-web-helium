@@ -1,16 +1,19 @@
 package com.s8.core.web.helium.http1;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
 import com.s8.core.web.helium.rx.RxInbound;
-import com.s8.core.web.helium.rx.RxInboundHandler;
-
-public class Http1Inbound extends RxInboundHandler {
 
 
-
+/**
+ * 
+ */
+public class Http1Inbound extends HeInboundHandler {
 
 	private final Http1Connection connection;
 	
@@ -25,7 +28,7 @@ public class Http1Inbound extends RxInboundHandler {
 
 	private HTTP1_IOReactive parsing;
 
-	public Http1Inbound(RxInbound rxInbound, String name, Http1Connection connection, Http1Configuration configuration) {
+	public Http1Inbound(HeInbound rxInbound, String name, Http1Connection connection, Http1Configuration configuration) {
 		super(rxInbound);
 		this.connection = connection;
 
@@ -39,11 +42,11 @@ public class Http1Inbound extends RxInboundHandler {
 	}
 
 	@Override
-	public void onReceived(int nBytes) {
+	public void onReceived(ByteBuffer buffer) {
 		boolean isReceiving = true;
 		while(isReceiving) {
 			
-			Result result = parsing.onBytes(rxInbound.getBuffer());
+			Result result = parsing.onBytes(buffer);
 			
 			switch(result) {
 
@@ -81,14 +84,20 @@ public class Http1Inbound extends RxInboundHandler {
 
 
 	public void receive() {
-		rxInbound.receive();
+		handledInbound.receive();
 	}
 
 
 
 	@Override
-	public int getRequiredInitialNetworkBufferCapacity() {
+	public int getRequiredInitialBufferCapacity() {
 		return RxInbound.DEFAULT_INITIAL_BUFFER_CAPACITY;
+	}
+
+
+	@Override
+	public void onReinitializing() {
+		/* do nothing */
 	}
 
 }

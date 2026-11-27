@@ -21,14 +21,13 @@ public abstract class StdRxClient implements HeClient, RxEndpoint {
 
 
 	
+	private final String name;
 	
 	private StdRxConnection connection;
 	
 	private HeEndpointHandler handler;
 
 	private Selector selector;
-
-	public final String name;
 	
 	public final String host;
 
@@ -49,6 +48,11 @@ public abstract class StdRxClient implements HeClient, RxEndpoint {
 		initialize(configuration.rxLayer);
 	}
 
+	@Override
+	public String getName() {
+		return name;
+	}
+	
 	/**
 	 * Make initial setup
 	 * 

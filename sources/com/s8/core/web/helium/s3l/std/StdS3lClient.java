@@ -8,11 +8,11 @@ import java.security.NoSuchAlgorithmException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
-import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeClient;
 import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.s3l.S3lConfiguration;
 import com.s8.core.web.helium.s3l.S3lConnection;
 
@@ -20,20 +20,26 @@ import com.s8.core.web.helium.s3l.S3lConnection;
 /**
  * 
  */
-public abstract class StdS3lClient extends StdRxClient {
+public abstract class StdS3lClient implements HeClient {
 	
 
+	private final HeClient rxClient;
+	
 	private S3lConfiguration s3lProperties;
 	
 	private SecretKey initialSecretKey;
+	
+	private HeEndpointHandler handler;
 	
 	/**
 	 * 
 	 * @param configuration
 	 * @throws HeException
 	 */
-	public StdS3lClient(HeWebConfiguration configuration) throws HeException {
-		super(configuration);
+	public StdS3lClient(HeClient rxClient, HeWebConfiguration configuration) throws HeException {
+		super();
+		
+		this.rxClient = rxClient;
 		
 		s3lProperties = configuration.s3lLayer;
 		
@@ -45,8 +51,24 @@ public abstract class StdS3lClient extends StdRxClient {
 			e.printStackTrace();
 			throw new HeException("Failed to initialize Standard S3L Server due to: "+e.getMessage());
 		}
+		
+	
+		
+		rxClient.bindHandler(rxConnection -> {
+			StdS3lConnection s3lConnection = new StdS3lConnection(rxConnection);
+			s3lConnection.setHandler(handler.createConnectionHandler(s3lConnection));
+			s3lConnection.initialize(initialSecretKey);
+			return s3lConnection;
+		});
 	}
 	
+	
+	/**
+	 * 
+	 */
+	public void bindHandler(HeEndpointHandler handler) {
+		this.handler = handler;
+	}
 	
 	
 	public S3lConfiguration getConfiguration() {
@@ -58,16 +80,12 @@ public abstract class StdS3lClient extends StdRxClient {
 
 	@Override
 	public void start() throws Exception {
-	
-		
-		startS3L();
-		
-		startRxLayer();
-		
+		rxClient.start();
+		startS3l();
 	}
 	
 	
-	public void start3SL() throws Exception {
+	public void startS3l() throws Exception {
 		// start lower level
 				
 	}
@@ -80,35 +98,11 @@ public abstract class StdS3lClient extends StdRxClient {
 	 * @return
 	 * @throws IOException
 	 */
-	public abstract SslConnectionHandler createS3lHandler(S3lConnection connection);
+	public abstract HeConnectionHandler createS3lHandler(S3lConnection connection);
 	
 	
-	public void startS3L() throws Exception {
-		// start lower level
-				
-	}
 
-	/**
-	 * 
-	 * @param selector
-	 * @param channel
-	 * @return
-	 * @throws HeException 
-	 * @throws IOException
-	 */
-	@Override
-	public HeConnectionHandler createRxController(HeConnection connection) throws HeException {
-		
-		//boolean isVerbose = s3lProperties.isVerbose;
-		
-		
-		StdS3lConnection connection = new StdS3lConnection(connection);
-		connection.setHandler(createS3lHandler(connection));
-		connection.initialize(initialSecretKey);
-		return connection;
-		
-	}
-
+	
 
 	
 }

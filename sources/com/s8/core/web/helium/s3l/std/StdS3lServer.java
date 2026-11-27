@@ -1,6 +1,5 @@
 package com.s8.core.web.helium.s3l.std;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -8,29 +7,34 @@ import java.security.NoSuchAlgorithmException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
+import com.s8.core.arch.silicon.Event;
+import com.s8.core.web.helium.HeEndpoint;
+import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.RxConnectionHandler;
-import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.s3l.S3lConfiguration;
-import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
 
-public abstract class StdS3lServer extends StdRxServer {
+public class StdS3lServer implements HeEndpoint {
 
 	
 	private S3lConfiguration s3lProperties;
 	
 	private SecretKey initialSecretKey;
 	
+	private final HeEndpoint rxServer;
+	
+	private HeEndpointHandler handler;
+	
+	
 	/**
 	 * 
 	 * @param configuration
 	 * @throws HeException
 	 */
-	public StdS3lServer(HeWebConfiguration configuration) throws HeException {
-		super(configuration);
+	public StdS3lServer(HeEndpoint rxServer, HeWebConfiguration configuration) throws HeException {
+		super();
+		
+		this.rxServer = rxServer;
 		
 		s3lProperties = configuration.s3lLayer;
 		
@@ -42,6 +46,23 @@ public abstract class StdS3lServer extends StdRxServer {
 			e.printStackTrace();
 			throw new HeException("Failed to initialize Standard S3L Server due to: "+e.getMessage());
 		}
+		
+		
+		this.rxServer.bindHandler(rxConnection -> {
+			StdS3lConnection s3lConnection = new StdS3lConnection(rxConnection);
+			s3lConnection.setHandler(handler.createConnectionHandler(s3lConnection));
+			s3lConnection.initialize(initialSecretKey);
+			return s3lConnection;
+		});
+	}
+	
+	
+	
+	/**
+	 * 
+	 */
+	public void bindHandler(HeEndpointHandler handler) {
+		this.handler = handler;
 	}
 	
 	
@@ -51,37 +72,35 @@ public abstract class StdS3lServer extends StdRxServer {
 	}
 	
 
-	/**
-	 * 
-	 * @param selector
-	 * @param channel
-	 * @return
-	 * @throws IOException
-	 */
-	public abstract SslConnectionHandler createS3lHandler(SslConnection connection);
-	
 	
 	public void startS3L() throws Exception {
 		// start lower level
 				
 	}
 
-	/**
-	 * 
-	 * @param selector
-	 * @param channel
-	 * @return
-	 * @throws HeException 
-	 * @throws IOException
-	 */
+
+
+
 	@Override
-	public RxConnectionHandler createRxController(RxConnection rxConnection) throws HeException {
-		
-		StdS3lConnection connection = new StdS3lConnection(rxConnection);
-		connection.setHandler(createS3lHandler(connection));
-		connection.initialize(initialSecretKey);
-		return connection;
+	public void start() throws Exception {
+		rxServer.start();
 	}
-	
+
+
+
+	@Override
+	public void stop(Event stopping) throws Exception {
+		rxServer.stop(stopping);
+	}
+
+
+
+	@Override
+	public String getName() {
+		return rxServer.getName();
+	}
+
+
+
 
 }

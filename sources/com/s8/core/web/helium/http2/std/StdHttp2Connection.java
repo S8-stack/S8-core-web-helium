@@ -6,7 +6,9 @@ import java.util.Map;
 
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -21,7 +23,7 @@ import com.s8.core.web.helium.http2.std.streams.Http2Stream;
  * @author pc
  *
  */
-public class StdHttp2Connection extends HeConnectionHandler {
+public class StdHttp2Connection extends HeConnectionHandler implements HeConnection {
 	
 	
 	private StdHttp2ConnectionController controller;
@@ -223,6 +225,27 @@ public class StdHttp2Connection extends HeConnectionHandler {
 
 	public boolean isServerSide() {
 		return isServerSide;
+	}
+
+	@Override
+	public void receive() {
+		handledConnection.receive();
+	}
+
+	@Override
+	public void send() {
+		handledConnection.send();
+	}
+
+	@Override
+	public HeInbound getInbound() {
+		return inbound;
+	}
+
+	@Override
+	public HeOutbound getOutbound() {
+		// TODO Auto-generated method stub
+		return null;
 	}
 
 

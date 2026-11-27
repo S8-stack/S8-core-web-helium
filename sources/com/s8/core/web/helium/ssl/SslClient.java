@@ -120,5 +120,10 @@ public class SslClient implements SslEndpoint, HeClient {
 		rxClient.receive();
 	}
 
+	@Override
+	public String getName() {
+		return rxClient.getName();
+	}
+
 
 }

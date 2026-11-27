@@ -12,6 +12,7 @@ import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -29,7 +30,7 @@ import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 /**
  * 
  */
-public class Http2Outbound extends HeOutboundHandler {
+public class Http2Outbound extends HeOutboundHandler implements HeOutbound {
 
 	public final StdHttp2Connection connection;
 
@@ -234,6 +235,62 @@ public class Http2Outbound extends HeOutboundHandler {
 
 	@Override
 	public void onFailed(IOException exception) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public String getName() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public ByteBuffer getBuffer() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public int getBufferPosition() {
+		// TODO Auto-generated method stub
+		return 0;
+	}
+
+
+	@Override
+	public HeByteBufferInfo getBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public String composeBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public void increaseNetworkBufferCapacity(int nc) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public void send() {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public void flush() {
 		// TODO Auto-generated method stub
 		
 	}

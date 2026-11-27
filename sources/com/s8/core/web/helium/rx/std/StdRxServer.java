@@ -327,7 +327,14 @@ public class StdRxServer implements RxEndpoint {
 	@Override
 	public void keySelectorWakeup() {
 		selector.wakeup();
-	}	
+	}
+
+
+
+	@Override
+	public String getName() {
+		return name;
+	}
 	
 
 }

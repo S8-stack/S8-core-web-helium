@@ -8,6 +8,7 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -17,7 +18,7 @@ import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 
-public class Http2Inbound extends HeInboundHandler {
+public class Http2Inbound extends HeInboundHandler implements HeInbound {
 
 	public final StdHttp2Connection connection;
 	
@@ -176,6 +177,62 @@ public class Http2Inbound extends HeInboundHandler {
 	@Override
 	public void onReceptionFailed(IOException exception) throws IOException {
 		/* event not caught */
+	}
+
+
+	@Override
+	public String getName() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public void receive() {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public String composeBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public ByteBuffer getBuffer() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public HeByteBufferInfo getBufferInfo() {
+		// TODO Auto-generated method stub
+		return null;
+	}
+
+
+	@Override
+	public void increaseBufferCapacity(int nc) {
+		// TODO Auto-generated method stub
+		
+	}
+
+
+	@Override
+	public boolean hasRemaingNetworkBytes() {
+		// TODO Auto-generated method stub
+		return false;
+	}
+
+
+	@Override
+	public byte[] purgeBytes() {
+		// TODO Auto-generated method stub
+		return null;
 	}
 
 

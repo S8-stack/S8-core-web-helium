@@ -16,4 +16,7 @@ public interface HeEndpoint {
 
 	public abstract void stop(Event stopping) throws Exception;
 
+
+	public abstract String getName();
+
 }

@@ -1,8 +1,10 @@
 package com.s8.core.web.helium.http1;
 
+
+import com.s8.core.arch.silicon.Event;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeWebConfiguration;
-import com.s8.core.web.helium.rx.RxConnection;
-import com.s8.core.web.helium.rx.std.StdRxServer;
 
 
 /**
@@ -10,21 +12,47 @@ import com.s8.core.web.helium.rx.std.StdRxServer;
  * @author pierreconvert
  *
  */
-public abstract class HTTP1_Server extends StdRxServer implements HTTP1_Endpoint {
+public class HTTP1_Server {
 
+	
+	private final HeEndpoint rxServer;
 	
 	private Http1Configuration configuration;
 	
-	public HTTP1_Server(HeWebConfiguration webConfiguration) {
-		super(webConfiguration);
-		
+	
+	public HTTP1_Server(HeEndpoint rxServer, HeWebConfiguration webConfiguration) {
+		super();
+		this.rxServer = rxServer;
 		this.configuration = webConfiguration.http1Layer;
+		
+		
+		this.rxServer.bindHandler(connection -> createRxController(connection));
 	}
 
 	
-	@Override
-	public Http1Connection createRxController(RxConnection rxConnection) {
-		return new Http1Connection(rxConnection, configuration);
+	
+	public Http1Connection createRxController(HeConnection rxConnection) {
+		Http1Connection http1Connection = new Http1Connection(rxConnection, configuration);
+		return http1Connection;
+	}
+
+
+
+
+	public void start() throws Exception {
+		rxServer.start();
+	}
+
+
+
+	public void stop(Event stopping) throws Exception {
+		rxServer.stop(stopping);
+	}
+
+
+
+	public String getName() {
+		return rxServer.getName();
 	}
 
 }

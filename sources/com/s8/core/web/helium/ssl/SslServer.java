@@ -108,5 +108,11 @@ public class SslServer implements SslEndpoint {
 	}
 
 
+	@Override
+	public String getName() {
+		return rxServer.getName();
+	}
+
+
 	
 }
