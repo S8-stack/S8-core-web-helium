@@ -37,6 +37,11 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.http1.pre;
 	
 	exports com.s8.core.web.helium.http2;
+	exports com.s8.core.web.helium.http2.client;
+	exports com.s8.core.web.helium.http2.router;
+	
+	/* un-encrypted pass-through layer (LAN links, e.g. router -> target) */
+	exports com.s8.core.web.helium.plain;
 	
 	exports com.s8.core.web.helium.http2.std;
 	exports com.s8.core.web.helium.http2.std.streams;
