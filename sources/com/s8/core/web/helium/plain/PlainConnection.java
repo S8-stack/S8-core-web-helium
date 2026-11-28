@@ -39,16 +39,12 @@ import com.s8.core.web.helium.HeOutboundHandler;
  * ("no clue") to {@code getRequiredInitialBufferCapacity()}, which the Rx
  * layer would pass to {@code ByteBuffer.allocate}. The adapter substitutes a
  * default capacity large enough for one maximum-size HTTP/2 frame.</li>
- * <li><b>Send continuity</b>: the Rx outbound clears its SEND need when the
- * network buffer is empty after a write. If the HTTP/2 outbound stopped on
- * {@code STOP_AND_GET_MORE_BUFFER_SPACE} and asked to resume <i>during</i>
- * {@code onSending}, the resume request is consumed by the current write and
- * the remaining operations stall. The adapter tracks send requests with the
- * {@link #sendRequested} flag and re-pumps the upper layer in {@code onSent}
- * (so the buffer is non-empty and the need is kept). Requests made by
- * <i>other threads</i> right after {@code onSent} can still be lost by the
- * Rx layer; {@link #isSendPending()} lets the hosting client loop re-assert
- * them at the next iteration (see {@code StdRxClient.addSelectLoopHook}).</li>
+ * <li><b>Send continuity</b>: the Rx outbound <i>consumes</i> the SEND need at
+ * the entry of its write cycle, so a {@code send()} issued by the upper layer
+ * during {@code onSending} (HTTP/2 resuming after
+ * {@code STOP_AND_GET_MORE_BUFFER_SPACE}) or by another thread at any time is
+ * recorded and served by the next cycle. The adapter therefore forwards
+ * {@code send()} as is and needs no re-pumping of its own.</li>
  * <li><b>Termination</b>: the Rx layer reports remote closure and failures but
  * does not close the connection. The adapter forwards the event to the upper
  * layer (once) and requests the closing of the transport connection so the
@@ -87,11 +83,6 @@ public class PlainConnection implements HeConnection, HeConnectionHandler, HeInb
 	private HeInboundHandler upperInbound;
 
 	private HeOutboundHandler upperOutbound;
-
-	/**
-	 * set by {@link #send()}, cleared when the upper layer has been pumped
-	 */
-	private final AtomicBoolean sendRequested = new AtomicBoolean(false);
 
 	/**
 	 * set once the connection is closed (locally or remotely)
@@ -138,15 +129,11 @@ public class PlainConnection implements HeConnection, HeConnectionHandler, HeInb
 
 
 	/**
-	 * Thread-safe. Flag a pending send request and request sending on the
-	 * transport.
+	 * Thread-safe. Request sending on the transport.
 	 */
 	@Override
 	public void send() {
-		if(!isClosed.get()) {
-			sendRequested.set(true);
-			transport.send();
-		}
+		if(!isClosed.get()) { transport.send(); }
 	}
 
 
@@ -198,15 +185,6 @@ public class PlainConnection implements HeConnection, HeConnectionHandler, HeInb
 		return isClosed.get();
 	}
 
-
-	/**
-	 * @return true if a send has been requested by the upper layer and has not
-	 *         been served by an {@code onSending} yet (used by the hosting loop
-	 *         to re-assert the SEND need of the transport)
-	 */
-	public boolean isSendPending() {
-		return sendRequested.get() && !isClosed.get();
-	}
 
 	/* </HeConnection> */
 
@@ -307,27 +285,20 @@ public class PlainConnection implements HeConnection, HeConnectionHandler, HeInb
 	/* <HeOutboundHandler> */
 
 	/**
-	 * Clear the pending-send flag (the request is being served) and let the
-	 * upper layer fill the buffer.
+	 * Let the upper layer fill the buffer.
 	 */
 	@Override
 	public void onSending(ByteBuffer buffer) {
-		sendRequested.set(false);
 		upperOutbound.onSending(buffer);
 	}
 
 
 	/**
-	 * Notify the upper layer, then, if a send was requested while the buffer was
-	 * being filled or written, pump the upper layer again right away so the
-	 * transport sees a non-empty buffer and keeps its SEND need.
+	 * Notify the upper layer.
 	 */
 	@Override
 	public void onSent(int nBytesWritten) {
 		upperOutbound.onSent(nBytesWritten);
-		if(!isClosed.get() && sendRequested.getAndSet(false)) {
-			upperOutbound.onSending(transport.getOutbound().getBuffer());
-		}
 	}
 
 

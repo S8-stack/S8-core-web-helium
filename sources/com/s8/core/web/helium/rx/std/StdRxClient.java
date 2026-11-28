@@ -133,6 +133,14 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	private volatile StdRxConnection primaryConnection;
 
 	/**
+	 * {@code true}: {@link #start()} opens the legacy primary connection towards
+	 * the configured host and port; {@code false}: connections are only opened
+	 * through {@link #connect(String, int, HeEndpointHandler)} (multi-connection
+	 * usage by the SSL / plain / HTTP/2 client layers)
+	 */
+	private final boolean isAutoConnecting;
+
+	/**
 	 * event fired once the loop has stopped (written by {@link #stop(Event)},
 	 * read by the loop after it observed {@code isRunning == false})
 	 */
@@ -140,13 +148,28 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 
 	/**
+	 * Legacy constructor: {@link #start()} opens the primary connection.
+	 *
 	 * @param ng            the engine whose watch unit hosts the selection loop
 	 * @param configuration the web configuration (name, host, port, rx layer)
 	 * @throws IOException if the selector cannot be opened
 	 */
 	public StdRxClient(SiliconEngine ng, HeWebConfiguration configuration) throws IOException {
+		this(ng, configuration, true);
+	}
+
+
+	/**
+	 * @param ng               the engine whose watch unit hosts the selection loop
+	 * @param configuration    the web configuration (name, host, port, rx layer)
+	 * @param isAutoConnecting whether {@link #start()} opens the legacy primary
+	 *                         connection (see {@link #isAutoConnecting})
+	 * @throws IOException if the selector cannot be opened
+	 */
+	public StdRxClient(SiliconEngine ng, HeWebConfiguration configuration, boolean isAutoConnecting) throws IOException {
 		super();
 		this.ng = ng;
+		this.isAutoConnecting = isAutoConnecting;
 		this.name = configuration.name;
 		this.host = configuration.host;
 		this.port = configuration.port;
@@ -194,18 +217,21 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 
 	/**
-	 * Push the loop task to the engine and open the legacy primary connection.
+	 * Push the loop task to the engine and, in auto-connect mode, open the
+	 * legacy primary connection.
 	 *
 	 * @throws IOException if the primary connection cannot be initiated
 	 * @throws HeException if no handler is bound or the handler cannot be created
 	 */
 	public void startRxLayer() throws IOException, HeException {
-		if(handler == null) {
+		if(isAutoConnecting && handler == null) {
 			throw new HeException("[StdRxClient] No handler bound for the primary connection");
 		}
 		isRunning.set(true);
 		ng.pushWatchTask(new LoopTask());
-		primaryConnection = connect(host, port, handler);
+		if(isAutoConnecting) {
+			primaryConnection = connect(host, port, handler);
+		}
 	}
 
 

@@ -9,9 +9,7 @@ import com.s8.core.web.helium.HeClient;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
-import com.s8.core.web.helium.rx.std.Need;
 import com.s8.core.web.helium.rx.std.StdRxClient;
-import com.s8.core.web.helium.rx.std.StdRxConnection;
 
 
 /**
@@ -24,14 +22,13 @@ import com.s8.core.web.helium.rx.std.StdRxConnection;
  * expects the services of the SSL layer) can run directly over TCP.
  * </p>
  *
- * <h2>Lost-wakeup protection</h2>
+ * <h2>Send requests from other threads</h2>
  * <p>
- * The client registers a loop hook on the Rx client that re-asserts the SEND
- * need of every connection whose {@link PlainConnection#isSendPending()} is
- * true. This closes the race where another thread (e.g. the router's front
- * selector loop) requests a send on a backend connection while the Rx loop is
- * finishing a write and about to clear the SEND need (see
- * {@link PlainConnection} for details).
+ * The Rx outbound consumes the SEND need at the entry of its write cycle, so a
+ * send requested by another thread (e.g. the router's front selector loop
+ * relaying a response on a back connection) while the Rx loop is writing is
+ * recorded and served by the next cycle. No protection is needed at this
+ * level.
  * </p>
  *
  * <h2>Modes</h2>
@@ -60,8 +57,7 @@ public class PlainClient implements HeClient {
 
 	/**
 	 * <p>
-	 * Create the plain client over an Rx client and install the lost-wakeup
-	 * protection hook on it.
+	 * Create the plain client over an Rx client.
 	 * </p>
 	 *
 	 * @param rxClient  the transport client
@@ -74,26 +70,6 @@ public class PlainClient implements HeClient {
 
 		/* legacy primary connection */
 		rxClient.bindHandler(rxConnection -> createPlainConnection(rxConnection, handler));
-
-		/* 
-		 * lost-wakeup protection + housekeeping. The SEND need is re-asserted only
-		 * when the transport has actually dropped it, otherwise a pending send on a
-		 * connection that is not yet connected would wake the selector up at every
-		 * iteration (busy loop).
-		 */
-		rxClient.addSelectLoopHook(() -> {
-			for(PlainConnection connection : connections) {
-				if(connection.isClosed()) {
-					connections.remove(connection);
-				}
-				else if(connection.isSendPending()) {
-					HeConnection transport = connection.getTransport();
-					if(transport instanceof StdRxConnection && !((StdRxConnection) transport).hasNeed(Need.SEND)) {
-						connection.send();
-					}
-				}
-			}
-		});
 	}
 
 
@@ -113,6 +89,7 @@ public class PlainClient implements HeClient {
 		}
 		PlainConnection connection = new PlainConnection(rxConnection, isVerbose);
 		connection.bind(upperHandler.createConnectionHandler(connection));
+		connections.removeIf(PlainConnection::isClosed);
 		connections.add(connection);
 		return connection;
 	}
@@ -133,9 +110,11 @@ public class PlainClient implements HeClient {
 	 * Open a new plain connection (see {@link HeClient#connect}).
 	 *
 	 * @return the plain connection
+	 * @throws IOException if the transport connection cannot be initiated
+	 * @throws HeException if the upper layer fails to create its handler
 	 */
 	@Override
-	public HeConnection connect(String host, int port, HeEndpointHandler upperHandler) throws IOException {
+	public HeConnection connect(String host, int port, HeEndpointHandler upperHandler) throws IOException, HeException {
 		PlainConnection[] capture = new PlainConnection[1];
 		rxClient.connect(host, port, rxConnection -> {
 			PlainConnection connection = createPlainConnection(rxConnection, upperHandler);

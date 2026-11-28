@@ -37,7 +37,7 @@ public class Http2ClientRoundTrip {
 		HeWebConfiguration clientConfig = new HeWebConfiguration();
 		clientConfig.name = "source";
 		clientConfig.http2Layer.isHTTP2Verbose = isVerbose;
-		StdRxClient rxClient = new StdRxClient(clientConfig, false);
+		StdRxClient rxClient = new StdRxClient(ng, clientConfig, false);
 		HTTP2_Client client = new HTTP2_Client(new PlainClient(rxClient, isVerbose), clientConfig);
 		client.start();
 

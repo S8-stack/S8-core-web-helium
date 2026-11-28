@@ -49,7 +49,7 @@ public class RouterSslFrontRoundTrip {
 		HeWebConfiguration backConfig = new HeWebConfiguration();
 		backConfig.name = "router-back";
 		backConfig.http2Layer.isHTTP2Verbose = isVerbose;
-		StdRxClient backRx = new StdRxClient(backConfig, false);
+		StdRxClient backRx = new StdRxClient(ng, backConfig, false);
 		HTTP2_Client backClient = new HTTP2_Client(new PlainClient(backRx, isVerbose), backConfig);
 
 		Http2Router router = new Http2Router(frontTransport, frontConfig, backClient, "localhost", targetPort);
@@ -60,7 +60,7 @@ public class RouterSslFrontRoundTrip {
 		sourceConfig.name = "source";
 		sourceConfig.http2Layer.isHTTP2Verbose = isVerbose;
 		sourceConfig.sslLayer.isVerbose = false;
-		StdRxClient sourceRx = new StdRxClient(sourceConfig, false);
+		StdRxClient sourceRx = new StdRxClient(ng, sourceConfig, false);
 		HTTP2_Client sourceClient = new HTTP2_Client(new SslClient(sourceRx, sourceConfig), sourceConfig);
 		sourceClient.start();
 

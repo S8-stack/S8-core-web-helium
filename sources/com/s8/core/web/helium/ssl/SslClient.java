@@ -14,7 +14,6 @@ import javax.net.ssl.SSLEngine;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.web.helium.HeClient;
 import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -170,9 +169,10 @@ public class SslClient implements SslEndpoint, HeClient {
 	 * </p>
 	 *
 	 * @return the SSL connection
+	 * @throws HeException 
 	 */
 	@Override
-	public HeConnection connect(String host, int port, HeEndpointHandler upperHandler) throws IOException {
+	public HeConnection connect(String host, int port, HeEndpointHandler upperHandler) throws IOException, HeException {
 		StdSslConnection[] capture = new StdSslConnection[1];
 		rxClient.connect(host, port, rxConnection -> {
 			StdSslConnection sslConnection = createSslConnection(rxConnection, upperHandler);

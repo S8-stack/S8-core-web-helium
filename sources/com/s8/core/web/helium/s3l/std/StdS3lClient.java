@@ -114,9 +114,10 @@ public abstract class StdS3lClient implements HeClient {
 	 * </p>
 	 *
 	 * @return the S3L connection
+	 * @throws HeException 
 	 */
 	@Override
-	public HeConnection connect(String host, int port, HeEndpointHandler upperHandler) throws IOException {
+	public HeConnection connect(String host, int port, HeEndpointHandler upperHandler) throws IOException, HeException {
 		StdS3lConnection[] capture = new StdS3lConnection[1];
 		rxClient.connect(host, port, rxConnection -> {
 			StdS3lConnection s3lConnection = createS3lConnection(rxConnection, upperHandler);
