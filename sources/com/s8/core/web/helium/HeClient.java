@@ -104,7 +104,8 @@ public interface HeClient extends HeEndpoint {
 	 *         for an SSL client)
 	 * @throws IOException if the socket cannot be created or the connection
 	 *                     attempt cannot be initiated
+	 * @throws HeException 
 	 */
-	public HeConnection connect(String host, int port, HeEndpointHandler handler) throws IOException;
+	public HeConnection connect(String host, int port, HeEndpointHandler handler) throws IOException, HeException;
 
 }

@@ -56,7 +56,7 @@ public class TestRx02 {
 
 
 
-		StdRxClient client = new StdRxClient(clientConfig) {
+		StdRxClient client = new StdRxClient(ng, clientConfig) {
 
 			@Override
 			public void stop(Event stopping) { /* nothing */ }

@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.web.helium.HeEndpoint;
+import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Client;
 import com.s8.core.web.helium.http2.HTTP2_Server;
@@ -207,6 +208,11 @@ public class Http2Router {
 				}
 			}
 			catch (IOException e) {
+				backConnectFailureCount.incrementAndGet();
+				back = null;
+				System.err.println("[Http2Router] Failed to open back connection: " + e.getMessage());
+			} 
+			catch (HeException e) {
 				backConnectFailureCount.incrementAndGet();
 				back = null;
 				System.err.println("[Http2Router] Failed to open back connection: " + e.getMessage());

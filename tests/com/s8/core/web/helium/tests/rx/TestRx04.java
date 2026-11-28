@@ -6,6 +6,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
+import java.io.IOException;
+
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.std.StdRxClient;
@@ -55,7 +57,7 @@ public class TestRx04 {
 			clientConfig.port = 1336;
 			clientConfig.host = "localhost";
 
-			TestClient client = new TestClient(clientConfig, "client" + i);
+			TestClient client = new TestClient(ng, clientConfig, "client" + i);
 			client.start();
 			clients[i] = client;
 		}
@@ -88,8 +90,8 @@ public class TestRx04 {
 
 		private byte[] bytes;
 
-		public TestClient(HeWebConfiguration config, String name) {
-			super(config);
+		public TestClient(SiliconEngine ng, HeWebConfiguration config, String name) throws IOException {
+			super(ng, config);
 			this.name = name;
 			queue = new ConcurrentLinkedQueue<byte[]>();
 			

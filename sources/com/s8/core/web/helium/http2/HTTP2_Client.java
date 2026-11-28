@@ -149,8 +149,9 @@ public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
 	 * @param controller the connection controller
 	 * @return the connection
 	 * @throws IOException if the transport connection cannot be initiated
+	 * @throws HeException 
 	 */
-	public Http2ClientConnection connect(String host, int port, Http2ClientController controller) throws IOException {
+	public Http2ClientConnection connect(String host, int port, Http2ClientController controller) throws IOException, HeException {
 		Http2ClientConnection[] capture = new Http2ClientConnection[1];
 		transport.connect(host, port, transportConnection -> {
 			Http2ClientConnection connection = createConnection(transportConnection, c -> controller);
@@ -167,9 +168,10 @@ public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
 	 * endpoint handler receives the {@link Http2ClientConnection} and must
 	 * return an {@link Http2ClientController}.
 	 * </p>
+	 * @throws HeException 
 	 */
 	@Override
-	public HeConnection connect(String host, int port, HeEndpointHandler endpointHandler) throws IOException {
+	public HeConnection connect(String host, int port, HeEndpointHandler endpointHandler) throws IOException, HeException {
 		Http2ClientConnection[] capture = new Http2ClientConnection[1];
 		transport.connect(host, port, transportConnection -> {
 			Http2ClientConnection connection = createConnection(transportConnection, endpointHandler);

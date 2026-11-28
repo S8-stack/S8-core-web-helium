@@ -18,26 +18,26 @@ import com.s8.core.web.helium.rx.RxSocketConfiguration;
  *
  */
 public class StdRxConnection implements HeConnection {
-	
-	
+
+
 	public enum State {
 		NOT_INITIATED, WAITING_FOR_CONNECTION_COMPLETION, CONNECTED, CLOSING, CLOSED;
 	}
-	
+
 
 	public final RxEndpoint endpoint;
-
-
-	/**
-	 * selection key
-	 */
-	private final SelectionKey selectionKey;
 
 
 	/**
 	 * the encapsulated channel
 	 */
 	private final SocketChannel socketChannel;
+
+
+	/**
+	 * selection key
+	 */
+	private SelectionKey selectionKey;
 
 
 	/**
@@ -74,7 +74,7 @@ public class StdRxConnection implements HeConnection {
 	private boolean rxIsLayerVerbose;
 
 	private RxConnectionConfiguration config;
-	
+
 	final StandardRxInbound inbound;
 
 	final StandardRxOutbound outbound;
@@ -88,30 +88,42 @@ public class StdRxConnection implements HeConnection {
 	 * @param socketChannel
 	 * @throws IOException 
 	 */
-	public StdRxConnection(RxEndpoint endpoint, String name, SelectionKey selectionKey, SocketChannel socketChannel, RxConnectionConfiguration config) throws IOException {
+	public StdRxConnection(RxEndpoint endpoint, String name, SocketChannel socketChannel, RxConnectionConfiguration config) throws IOException {
 		super();
-		
+
 		this.endpoint = endpoint;
-		
+
 		this.socketChannel = socketChannel;
-		this.selectionKey = selectionKey;
 
 		this.config = config.clone();
-		
+
 		addNeed(Need.RECEIVE);
 
 		boolean isVerbose = config.isVerbose;
-		
-		
+
+
 		/* create inbound and link it with its handler */
 		inbound = new StandardRxInbound(this, name, isVerbose);
-		
-		
+
+
 		/* create outbound and link it with its handler */
 		outbound = new StandardRxOutbound(this, name, isVerbose);
-	
+
 	}
 
+
+	/**
+	 * 
+	 * @param selectionKey
+	 */
+	public void setSelectionKey(SelectionKey selectionKey) {
+		this.selectionKey = selectionKey;
+	}
+
+
+	public boolean isRegistered() {
+		return selectionKey != null;
+	}
 
 
 	public void bind(HeConnectionHandler controller) {
@@ -120,26 +132,26 @@ public class StdRxConnection implements HeConnection {
 		this.controller = controller;
 	}
 
-	
+
 	public void initialize() throws IOException {
-		
+
 		/** Initialize controller first to allow settings override */
 		controller.initialize();
-		
+
 
 		rxInitialize();
-		
+
 		/* initialize inbound */
 		inbound.initialize();
-		
+
 
 		/* initialize outbound */
 		outbound.initialize();
-		
+
 	}
 
-	
-	
+
+
 	/**
 	 * Must be called right after connection creation
 	 * 
@@ -166,19 +178,24 @@ public class StdRxConnection implements HeConnection {
 	}
 
 
-	
+
 
 	/**
 	 * connect
 	 */
 	public void connect() {
 
-		// update status
-		state = State.WAITING_FOR_CONNECTION_COMPLETION;
+		if(isRegistered()) {
 
-		// notify selector
-		endpoint.keySelectorWakeup();
+			// update status
+			state = State.WAITING_FOR_CONNECTION_COMPLETION;
+
+			// notify selector
+			endpoint.keySelectorWakeup();
+		}
+
 	}
+
 
 	/**
 	 * @throws IOException 
@@ -233,6 +250,9 @@ public class StdRxConnection implements HeConnection {
 		synchronized (needLock) { return (need & code) == code; }
 	}
 
+	public boolean consumeNeed(int code) {
+		synchronized (needLock) { boolean t = (need & code) == code; need &= ~code; return t; }
+	}
 
 	/**
 	 * The underlying socket channel
@@ -260,57 +280,58 @@ public class StdRxConnection implements HeConnection {
 	 */
 	void updateInterestOps() {
 
+		if(isRegistered()) {
+			if(socketChannel.isOpen()) {
 
-		if(socketChannel.isOpen()) {
+				int ops = 0;
+				switch(state) {
 
-			int ops = 0;
-			switch(state) {
+				case WAITING_FOR_CONNECTION_COMPLETION:
 
-			case WAITING_FOR_CONNECTION_COMPLETION:
+					/* <update-observed> */
+					ops |= SelectionKey.OP_CONNECT;
 
-				/* <update-observed> */
-				ops |= SelectionKey.OP_CONNECT;
+					break;
 
-				break;
+				case CONNECTED :
 
-			case CONNECTED :
+					if(hasNeed(Need.RECEIVE)) { ops |= SelectionKey.OP_READ; }
 
-				if(hasNeed(Need.RECEIVE)) { ops |= SelectionKey.OP_READ; }
+					if(hasNeed(Need.SEND)) { ops |= SelectionKey.OP_WRITE; }
 
-				if(hasNeed(Need.SEND)) { ops |= SelectionKey.OP_WRITE; }
+					break;
 
-				break;
+				case NOT_INITIATED:
+				case CLOSING :
+				case CLOSED : 
+					// no interest ops
+					break;
+				}
 
-			case NOT_INITIATED:
-			case CLOSING :
-			case CLOSED : 
-				// no interest ops
-				break;
+				// if filter has been updated
+				if (ops != observerFilter) {
+
+					// update cache
+					observerFilter = ops;
+
+					// update key
+					selectionKey.interestOps(observerFilter);
+				}
+				/* </update-observed> */
+
 			}
+			else {
 
-			// if filter has been updated
-			if (ops != observerFilter) {
+				/*
+				 * No reason to observe anything else now
+				 */
+				selectionKey.interestOps(0);
 
-				// update cache
-				observerFilter = ops;
-
-				// update key
-				selectionKey.interestOps(observerFilter);
+				/*
+				 * Initiate closing sequence
+				 */
+				state = State.CLOSING;
 			}
-			/* </update-observed> */
-
-		}
-		else {
-
-			/*
-			 * No reason to observe anything else now
-			 */
-			selectionKey.interestOps(0);
-
-			/*
-			 * Initiate closing sequence
-			 */
-			state = State.CLOSING;
 		}
 	}
 
@@ -319,66 +340,69 @@ public class StdRxConnection implements HeConnection {
 	 * exploit ready set
 	 */
 	void processReadyOps() {
-		try {
-			// Duplicate security line
-			if(selectionKey.isValid()) {
+		if(isRegistered()) {
 
-				switch(state) {
+			try {
+				// Duplicate security line
+				if(selectionKey.isValid()) {
 
-				case NOT_INITIATED : // idle, do nothing
+					switch(state) {
+
+					case NOT_INITIATED : // idle, do nothing
+						break;
+
+					case WAITING_FOR_CONNECTION_COMPLETION :
+
+
+						// filter OP_CONNECT
+						if (selectionKey.isConnectable() && socketChannel.isConnectionPending()) {
+
+							// try to finish connection
+							boolean isNowConnected = socketChannel.finishConnect();
+
+							// stop requesting connection if now connected, continue otherwise
+							if(isNowConnected) { state = State.CONNECTED; }
+						}
+						break;
+
+					case CONNECTED :
+
+						// filter OP_READ
+						if (selectionKey.isReadable()) { inbound.read(); }
+
+						// filter OP_WRITE
+						if (selectionKey.isWritable()) { outbound.write(); }
+
+						break;
+
+					case CLOSING: handleClosing();
 					break;
 
-				case WAITING_FOR_CONNECTION_COMPLETION :
-
-
-					// filter OP_CONNECT
-					if (selectionKey.isConnectable() && socketChannel.isConnectionPending()) {
-
-						// try to finish connection
-						boolean isNowConnected = socketChannel.finishConnect();
-
-						// stop requesting connection if now connected, continue otherwise
-						if(isNowConnected) { state = State.CONNECTED; }
+					case CLOSED:
+						// idle, nothing to do
+						break;
 					}
-					break;
-
-				case CONNECTED :
-
-					// filter OP_READ
-					if (selectionKey.isReadable()) { inbound.read(); }
-
-					// filter OP_WRITE
-					if (selectionKey.isWritable()) { outbound.write(); }
-
-					break;
-
-				case CLOSING: handleClosing();
-					break;
-
-				case CLOSED:
-					// idle, nothing to do
-					break;
 				}
 			}
-		}
-		catch (IOException exception) {
+			catch (IOException exception) {
 
-			// try to re-launch, so don't stop
-			//
-			if(rxIsLayerVerbose) {
-				System.out.println("[RxConnection]: connection push has encountered an error: "+exception.getMessage());
-				System.out.println("[RxConnection]: SKIPPED and continued");	
+				// try to re-launch, so don't stop
+				//
+				if(rxIsLayerVerbose) {
+					System.out.println("[RxConnection]: connection push has encountered an error: "+exception.getMessage());
+					System.out.println("[RxConnection]: SKIPPED and continued");	
+				}
+
+				// close connection
+				close();
 			}
 
-			// close connection
-			close();
+
+			/**
+			 * If a shut down has been initiated, then close
+			 */
+			if(hasNeed(Need.SHUT_DOWN)) { close(); }
 		}
-
-
-		/**
-		 * If a shut down has been initiated, then close
-		 */
-		if(hasNeed(Need.SHUT_DOWN)) { close(); }
 	}
 
 	// public abstract void RX_onClosed();
@@ -395,11 +419,11 @@ public class StdRxConnection implements HeConnection {
 
 		// Requests that the registration of this key's channel with its selector be cancelled.
 		selectionKey.cancel();
-		
+
 		state = State.CLOSED;
 	}
 
-	
+
 	@Override
 	public void close() {
 		state = State.CLOSING;
@@ -411,7 +435,7 @@ public class StdRxConnection implements HeConnection {
 	public HeInbound getInbound() {
 		return inbound;
 	}
-	
+
 
 	@Override
 	public HeOutbound getOutbound() {
