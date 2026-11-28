@@ -11,7 +11,7 @@ import com.s8.core.web.helium.http1.HTTP1_IOReactive.Result;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
 import com.s8.core.web.helium.rx.RxOutbound;
 
-public class Http1Outbound extends HeOutboundHandler {
+public class Http1Outbound implements HeOutboundHandler {
 
 	/**
 	 * Typical required NETWORK_OUTPUT_STARTING_CAPACITY is 16709. Instead, we add
@@ -21,6 +21,7 @@ public class Http1Outbound extends HeOutboundHandler {
 
 	private final Http1Connection connection;
 	
+	final HeOutbound rxOutbound;
 
 	private Queue<HTTP1_Response> queue;
 
@@ -29,8 +30,9 @@ public class Http1Outbound extends HeOutboundHandler {
 	Http1ConnectionController controller;
 
 	public Http1Outbound(HeOutbound rxOutbound, String name, Http1Connection connection, Http1Configuration configuration) {
-		super(rxOutbound);
+		super();
 		this.connection = connection;
+		this.rxOutbound = rxOutbound;
 		queue = new ConcurrentLinkedDeque<>();
 	}
 
@@ -101,7 +103,7 @@ public class Http1Outbound extends HeOutboundHandler {
 	}
 
 	public void send() {
-		handledOutbound.send();
+		rxOutbound.send();
 	}
 
 	@Override

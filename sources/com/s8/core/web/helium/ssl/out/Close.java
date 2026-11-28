@@ -53,7 +53,7 @@ class Close extends Step {
 			/*
 			 * All data obtained from the wrap() method should be sent to the peer.
 			 */
-			out.handledOutbound.flush();
+			out.rxOutbound.flush();
 
 			out.sslConnection.close();
 

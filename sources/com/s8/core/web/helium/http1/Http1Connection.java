@@ -11,8 +11,10 @@ import com.s8.core.web.helium.http1.messages.HTTP1_Response;
  * @author pierreconvert
  *
  */
-public class Http1Connection extends HeConnectionHandler {
+public class Http1Connection implements HeConnectionHandler {
 
+	
+	private final HeConnection handledConnection;
 	
 	private final Http1Inbound inbound;
 
@@ -21,7 +23,8 @@ public class Http1Connection extends HeConnectionHandler {
 	private Http1ConnectionController controller;
 
 	public Http1Connection(HeConnection rxConnection, Http1Configuration configuration) {
-		super(rxConnection);
+		super();
+		this.handledConnection = rxConnection;
 		inbound = new Http1Inbound(rxConnection.getInbound(), "server", this, configuration);
 		outbound = new Http1Outbound(rxConnection.getOutbound(), "server", this, configuration);
 	}

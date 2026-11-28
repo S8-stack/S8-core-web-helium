@@ -5,9 +5,10 @@ import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.HeOutboundHandler;
 
-public class DebugSslConnectionController extends HeConnectionHandler {
+public class DebugSslConnectionController implements HeConnectionHandler {
 	
 	
+	public final HeConnection handledConnection;
 	
 	public final HeInboundHandler inbound;
 	
@@ -17,7 +18,8 @@ public class DebugSslConnectionController extends HeConnectionHandler {
 	
 
 	public DebugSslConnectionController(HeConnection connection, HeInboundHandler inbound, HeOutboundHandler outbound) {
-		super(connection);
+		super();
+		this.handledConnection = connection;
 		this.inbound = inbound;
 		this.outbound = outbound;
 	}

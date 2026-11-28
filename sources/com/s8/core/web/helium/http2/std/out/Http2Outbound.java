@@ -30,13 +30,15 @@ import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 /**
  * 
  */
-public class Http2Outbound extends HeOutboundHandler implements HeOutbound {
+public class Http2Outbound implements HeOutbound, HeOutboundHandler {
 
 	public final StdHttp2Connection connection;
 
 
 	/** direct cache of the othe side of the connection (managed by connection) */
 	private Http2Inbound inbound;
+	
+	final HeOutbound rxOutbound;
 	
 	/**
 	 * inbound settings represent the settings of this endpoint
@@ -56,8 +58,9 @@ public class Http2Outbound extends HeOutboundHandler implements HeOutbound {
 	public final OutboundFlowControl flowControl;
 
 	public Http2Outbound(String name, StdHttp2Connection connection, HeOutbound outbound, Http2Configuration config) {
-		super(outbound);
+		super();
 		this.connection = connection;
+		this.rxOutbound = outbound;
 		
 		this.settings = new OutboundSettings(config.isHTTP2Verbose);
 		this.flowControl = new OutboundFlowControl(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);

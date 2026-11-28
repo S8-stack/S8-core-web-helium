@@ -5,10 +5,14 @@ import java.io.IOException;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 
-public abstract class DebugSslOutboundController extends HeOutboundHandler {
+public abstract class DebugSslOutboundController implements HeOutboundHandler {
 
+	
+	public final HeOutbound outbound;
+	
 	public DebugSslOutboundController(HeOutbound outbound) {
-		super(outbound);
+		super();
+		this.outbound = outbound;
 	}
 
 	

@@ -24,7 +24,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StdSslInbound extends HeInboundHandler implements HeInbound {
+public class StdSslInbound implements HeInbound, HeInboundHandler {
 
 	/**
 	 * Typical required APPLICATION_INPUT_STARTING_CAPACITY is 16704. Instead, we
@@ -37,6 +37,8 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 	final StdSslConnection sslConnection;
 	
 
+	final HeInbound rxInbound; 
+	
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
 	 * level)
@@ -81,11 +83,13 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 	 * @param ctrl
 	 */
 	public StdSslInbound(StdSslConnection connection, HeInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
-		super(rxInbound);
+		super();
 		
 		this.sslConnection = connection;
 		this.engine = connection.engine;
 
+		this.rxInbound = rxInbound;
+		
 		this.networkBufferSize = networkBufferSize;
 		this.applicationBufferSize = applicationBufferSize;
 		this.isVerbose = isVerbose;
@@ -122,9 +126,9 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 		}
 	}
 
-	
+	@Override
 	public String getName() {
-		return handledInbound.getName();
+		return rxInbound.getName();
 	}
 
 	@Override
@@ -217,7 +221,7 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 
 			//result = rxInbound.unwrap(engine, applicationBuffer);
 			//return engine.unwrap(networkBuffer, applicationBuffer);
-			result = engine.unwrap(handledInbound.getBuffer(), applicationBuffer);
+			result = engine.unwrap(rxInbound.getBuffer(), applicationBuffer);
 
 			/* switch back application buffer into read mode */
 			applicationBuffer.flip();
@@ -228,7 +232,7 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 			String name = getName();
 			System.out.println("[SSL_Inbound] " + name + " :");
 			System.out.println("\tunwrap result: " + result);
-			System.out.println("\t" + name + " network buffer: " + handledInbound.composeBufferInfo());
+			System.out.println("\t" + name + " network buffer: " + rxInbound.composeBufferInfo());
 			System.out.println("\t" + name + " application buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\n");
 		}
@@ -338,7 +342,7 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 	boolean handleNetworkBufferUnderflow() {
 
 		/* inbound = network level (Rx) */
-		HeByteBufferInfo networkBufferState = handledInbound.getBufferInfo();
+		HeByteBufferInfo networkBufferState = rxInbound.getBufferInfo();
 
 		/**
 		 *
@@ -354,7 +358,7 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 				nc *= 2;
 			}
 
-			handledInbound.increaseBufferCapacity(nc);
+			rxInbound.increaseBufferCapacity(nc);
 
 			return false;
 		}
@@ -367,7 +371,7 @@ public class StdSslInbound extends HeInboundHandler implements HeInbound {
 		} else {
 			/* new capacity first guess */
 			int nc = 2 * networkBufferState.capacity;
-			handledInbound.increaseBufferCapacity(nc);
+			rxInbound.increaseBufferCapacity(nc);
 
 			return false;
 		}

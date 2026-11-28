@@ -23,8 +23,9 @@ import com.s8.core.web.helium.http2.std.streams.Http2Stream;
  * @author pc
  *
  */
-public class StdHttp2Connection extends HeConnectionHandler implements HeConnection {
+public class StdHttp2Connection implements HeConnection, HeConnectionHandler {
 	
+	private final HeConnection handledConnection;
 	
 	private StdHttp2ConnectionController controller;
 
@@ -57,8 +58,8 @@ public class StdHttp2Connection extends HeConnectionHandler implements HeConnect
 	 * @param configuration
 	 */
 	public StdHttp2Connection(HeConnection connection, String name, boolean isServerSide, Http2Configuration config) {
-		super(connection);
-		
+		super();
+		this.handledConnection = connection;
 		this.isServerSide = isServerSide;
 		
 		

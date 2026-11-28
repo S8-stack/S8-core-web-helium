@@ -13,9 +13,11 @@ import com.s8.core.web.helium.rx.RxInbound;
 /**
  * 
  */
-public class Http1Inbound extends HeInboundHandler {
+public class Http1Inbound implements HeInboundHandler {
 
 	private final Http1Connection connection;
+	
+	final HeInbound rxInbound;
 	
 	
 	Http1ConnectionController controller;
@@ -29,9 +31,9 @@ public class Http1Inbound extends HeInboundHandler {
 	private HTTP1_IOReactive parsing;
 
 	public Http1Inbound(HeInbound rxInbound, String name, Http1Connection connection, Http1Configuration configuration) {
-		super(rxInbound);
+		super();
 		this.connection = connection;
-
+		this.rxInbound = rxInbound;
 		this.request = new HTTP1_Request();
 		this.parsing = request.parse(); 
 	}
@@ -84,7 +86,7 @@ public class Http1Inbound extends HeInboundHandler {
 
 
 	public void receive() {
-		handledInbound.receive();
+		rxInbound.receive();
 	}
 
 

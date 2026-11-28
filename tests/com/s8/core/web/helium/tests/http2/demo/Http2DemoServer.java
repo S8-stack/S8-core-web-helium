@@ -9,6 +9,8 @@ import com.s8.core.web.helium.http2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
+import com.s8.core.web.helium.rx.std.StdRxServer;
+import com.s8.core.web.helium.ssl.SslServer;
 
 public class Http2DemoServer {
 
@@ -22,12 +24,10 @@ public class Http2DemoServer {
 		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/http2/server_config.xml");
 
 
-		HTTP2_Server server = new HTTP2_Server(serverConfig) {
-
-			@Override
-			public SiliconEngine getSiliconEngine() {
-				return siliconEngine;
-			}
+		StdRxServer rxServer = new StdRxServer(siliconEngine, serverConfig);
+		SslServer sslServer = new SslServer(rxServer, serverConfig);
+		
+		HTTP2_Server server = new HTTP2_Server(sslServer, serverConfig) {
 
 			@Override
 			public StdHttp2ConnectionController createHttp2Controller() {

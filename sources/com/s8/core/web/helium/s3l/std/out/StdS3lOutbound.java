@@ -22,7 +22,7 @@ import com.s8.core.web.helium.s3l.std.StdS3lConnection;
 /**
  * 
  */
-public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
+public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 
 
 	/**
@@ -41,6 +41,8 @@ public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 
 
 	private final StdS3lConnection s3lConnection;
+	
+	final HeOutbound rxOutbound;
 
 	private HeOutboundHandler handler;
 
@@ -78,9 +80,9 @@ public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 	 * @throws NoSuchPaddingException
 	 */
 	public StdS3lOutbound(StdS3lConnection s3lConnection, HeOutbound outbound) throws HeException {
-		super(outbound);
+		super();
 		this.s3lConnection = s3lConnection;
-
+		this.rxOutbound = outbound;
 
 		try {
 			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
@@ -144,7 +146,7 @@ public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 			while(!isDrainingRequired) {
 
 				/* actually compose here */
-				int output = composingTask.compose(this, handledOutbound.getBuffer());
+				int output = composingTask.compose(this, rxOutbound.getBuffer());
 
 				/*
 				if((output & Composing.SEND_NETWORK_BYTES) != 0) { 
@@ -170,7 +172,7 @@ public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 				drainApplicationBytes();
 			}
 
-			handledOutbound.send();	
+			rxOutbound.send();	
 
 		}
 		catch(IOException exception) {
@@ -209,7 +211,7 @@ public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 
 	@Override
 	public void send() {
-		handledOutbound.send();
+		rxOutbound.send();
 	}
 
 
@@ -304,7 +306,7 @@ public class StdS3lOutbound extends HeOutboundHandler implements HeOutbound {
 
 	@Override
 	public String getName() {
-		return handledOutbound.getName();
+		return rxOutbound.getName();
 	}
 
 

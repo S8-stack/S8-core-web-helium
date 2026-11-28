@@ -8,7 +8,7 @@ public class Receive extends Step {
 
 	@Override
 	public void take() {
-		in.handledInbound.receive();
+		in.rxInbound.receive();
 	}
 
 }

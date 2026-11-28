@@ -17,21 +17,8 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-public abstract class HeOutboundHandler {
+public interface HeOutboundHandler {
 
-
-	
-	/**
-	 * TODO -> to be removed (pure interfaces)
-	 */
-	public final HeOutbound handledOutbound;
-	
-	
-	
-	public HeOutboundHandler(HeOutbound rxOutbound) {
-		super();
-		this.handledOutbound = rxOutbound;
-	}
 
 
 	

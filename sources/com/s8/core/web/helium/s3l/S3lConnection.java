@@ -6,14 +6,17 @@ import com.s8.core.web.helium.HeConnectionHandler;
 /**
  * 
  */
-public abstract class S3lConnection extends HeConnectionHandler implements HeConnection {
+public abstract class S3lConnection implements HeConnection, HeConnectionHandler {
 	
 	
+	
+	public final HeConnection handledConnection;
 	
 
 
 	public S3lConnection(HeConnection connection) {
-		super(connection);
+		super();
+		this.handledConnection = connection;
 	}
 
 	

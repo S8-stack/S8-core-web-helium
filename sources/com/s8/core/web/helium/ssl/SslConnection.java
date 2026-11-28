@@ -7,11 +7,13 @@ import com.s8.core.web.helium.HeConnectionHandler;
 /**
  * 
  */
-public abstract class SslConnection extends HeConnectionHandler implements HeConnection  {
+public abstract class SslConnection implements HeConnection, HeConnectionHandler {
 	
+	public final HeConnection rxConnection;
 	
 	public SslConnection(HeConnection connection) {
-		super(connection);
+		super();
+		this.rxConnection = connection;
 	}
 	
 }

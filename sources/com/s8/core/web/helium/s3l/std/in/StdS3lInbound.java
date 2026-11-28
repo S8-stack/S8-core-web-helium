@@ -19,7 +19,7 @@ import com.s8.core.web.helium.s3l.std.StdS3lConnection;
 /**
  * 
  */
-public class StdS3lInbound extends HeInboundHandler implements HeInbound {
+public class StdS3lInbound implements HeInbound, HeInboundHandler {
 
 
 	/**
@@ -32,6 +32,7 @@ public class StdS3lInbound extends HeInboundHandler implements HeInbound {
 
 	private final StdS3lConnection s3lConnection;
 
+	final HeInbound rxInbound;
 
 
 	private HeInboundHandler handler;
@@ -67,8 +68,9 @@ public class StdS3lInbound extends HeInboundHandler implements HeInbound {
 	 * @throws NoSuchPaddingException
 	 */
 	public StdS3lInbound(StdS3lConnection s3lConnection, HeInbound rxInbound) throws HeException {
-		super(rxInbound);
+		super();
 		this.s3lConnection = s3lConnection;
+		this.rxInbound = rxInbound;
 		
 		try {
 			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
@@ -154,7 +156,7 @@ public class StdS3lInbound extends HeInboundHandler implements HeInbound {
 			}
 			
 			/* always pump more bytes from network */
-			handledInbound.receive();
+			rxInbound.receive();
 			
 		}
 		catch(IOException exception) {
@@ -241,14 +243,14 @@ public class StdS3lInbound extends HeInboundHandler implements HeInbound {
 
 	@Override
 	public String getName() {
-		return handledInbound.getName();
+		return rxInbound.getName();
 	}
 
 
 
 	@Override
 	public void receive() {
-		handledInbound.receive();
+		rxInbound.receive();
 	}
 
 

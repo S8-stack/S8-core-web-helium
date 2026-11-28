@@ -35,7 +35,7 @@ public class TestRx02 {
 						byte[] bytes = readNetworkBuffer();
 						System.out.println("Server > "+new String(bytes));
 		
-						handledInbound.receive(); // always reading
+						inbound.receive(); // always reading
 					}
 				},
 				new DebugRxOutboundController(connection.getOutbound()) {

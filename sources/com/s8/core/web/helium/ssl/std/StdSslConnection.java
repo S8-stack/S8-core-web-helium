@@ -126,10 +126,10 @@ public class StdSslConnection extends SslConnection {
 	 */
 	public void start() throws IOException {
 		if(isServerSide) {
-			handledConnection.receive();
+			rxConnection.receive();
 		}
 		else {
-			handledConnection.send();
+			rxConnection.send();
 		}
 	}
 
@@ -137,7 +137,7 @@ public class StdSslConnection extends SslConnection {
 	
 	@Override
 	public void send() {
-		handledConnection.send();
+		rxConnection.send();
 	}
 
 
@@ -167,12 +167,12 @@ public class StdSslConnection extends SslConnection {
 
 	@Override
 	public void receive() {
-		handledConnection.receive();
+		rxConnection.receive();
 	}
 	
 	@Override
 	public void close() {
-		handledConnection.close();
+		rxConnection.close();
 		isClosed = true;
 	}
 

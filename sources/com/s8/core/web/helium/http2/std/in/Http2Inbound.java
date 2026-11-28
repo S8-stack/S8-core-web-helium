@@ -18,7 +18,7 @@ import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 
-public class Http2Inbound extends HeInboundHandler implements HeInbound {
+public class Http2Inbound implements HeInbound, HeInboundHandler {
 
 	public final StdHttp2Connection connection;
 	
@@ -26,6 +26,8 @@ public class Http2Inbound extends HeInboundHandler implements HeInbound {
 	/** direct cache of the other side of the connection (managed by connection) */
 	private Http2Outbound outbound;
 	
+	
+	private final HeInbound sslInbound;
 	
 
 	/**
@@ -43,9 +45,9 @@ public class Http2Inbound extends HeInboundHandler implements HeInbound {
 
 	
 	public Http2Inbound(String name, StdHttp2Connection connection, HeInbound sslInbound, Http2Configuration config) {
-		super(sslInbound);
+		super();
 		this.connection = connection;
-		// save context
+		this.sslInbound = sslInbound;
 		
 		this.settings = new InboundSettings(config.isHTTP2Verbose);
 		this.decoder = new HPACK_Decoder(settings.getHeaderTableSize(), config.isHPACKVerbose);
@@ -189,8 +191,7 @@ public class Http2Inbound extends HeInboundHandler implements HeInbound {
 
 	@Override
 	public void receive() {
-		// TODO Auto-generated method stub
-		
+		sslInbound.receive();
 	}
 
 

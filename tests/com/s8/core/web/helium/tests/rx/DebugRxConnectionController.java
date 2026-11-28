@@ -9,8 +9,9 @@ import com.s8.core.web.helium.HeOutboundHandler;
 /**
  * 
  */
-public class DebugRxConnectionController extends HeConnectionHandler {
+public class DebugRxConnectionController implements HeConnectionHandler {
 	
+	public HeConnection handledConnection;
 	
 	public final HeInboundHandler inboundController;
 	
@@ -23,7 +24,9 @@ public class DebugRxConnectionController extends HeConnectionHandler {
 	public DebugRxConnectionController(HeConnection connection,
 			HeInboundHandler inboundController,
 			HeOutboundHandler outboundController) {
-		super(connection);
+		super();
+		
+		this.handledConnection = connection;
 		
 		this.inboundController = inboundController;
 		this.outboundController = outboundController;

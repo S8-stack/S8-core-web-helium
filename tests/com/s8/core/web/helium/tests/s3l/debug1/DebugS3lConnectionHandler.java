@@ -1,24 +1,26 @@
 package com.s8.core.web.helium.tests.s3l.debug1;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
-public abstract class DebugS3lConnectionHandler implements SslConnectionHandler {
+public abstract class DebugS3lConnectionHandler implements HeConnectionHandler {
 
 
 	public final SslConnection connection;
 
 	public final Queue<byte[]> queue;
 
-	public final SslInboundHandler inboundHandler;
+	public final HeInboundHandler inboundHandler;
 
-	public final SslOutboundHandler outboundHandler;
+	public final HeOutboundHandler outboundHandler;
 
 
 
@@ -29,7 +31,7 @@ public abstract class DebugS3lConnectionHandler implements SslConnectionHandler 
 
 		queue = new ConcurrentLinkedQueue<byte[]>();
 
-		this.inboundHandler = new SslInboundHandler(connection.getInbound()) {
+		this.inboundHandler = new HeInboundHandler() {
 
 
 			@Override
@@ -44,10 +46,28 @@ public abstract class DebugS3lConnectionHandler implements SslConnectionHandler 
 			@Override
 			public void onReinitializing() {
 			}
+
+			@Override
+			public int getRequiredInitialBufferCapacity() {
+				// TODO Auto-generated method stub
+				return 0;
+			}
+
+			@Override
+			public void onRemotelyClosed() throws IOException {
+				// TODO Auto-generated method stub
+				
+			}
+
+			@Override
+			public void onReceptionFailed(IOException exception) throws IOException {
+				// TODO Auto-generated method stub
+				
+			}
 		};
 
 
-		this.outboundHandler = new SslOutboundHandler(connection.getOutbound()) {
+		this.outboundHandler = new HeOutboundHandler() {
 
 			@Override
 			public void onSending(ByteBuffer buffer) {
@@ -60,12 +80,29 @@ public abstract class DebugS3lConnectionHandler implements SslConnectionHandler 
 				}
 			}
 
+
 			@Override
-			public void onHandshakingCompleted() {
+			public int getRequiredInitialBufferCapacity() {
+				// TODO Auto-generated method stub
+				return 0;
 			}
 
 			@Override
-			public void onReinitializing() {
+			public void onSent(int nBytesWritten) {
+				// TODO Auto-generated method stub
+				
+			}
+
+			@Override
+			public void onRemotelyClosed() {
+				// TODO Auto-generated method stub
+				
+			}
+
+			@Override
+			public void onFailed(IOException exception) {
+				// TODO Auto-generated method stub
+				
 			}
 
 		};
@@ -75,7 +112,7 @@ public abstract class DebugS3lConnectionHandler implements SslConnectionHandler 
 	
 	public void pushMessage(byte[] message) {
 		queue.add(message);
-		outboundHandler.sslOutbound.send();
+		outboundHandler.outbound.send();
 	}
 	
 	
@@ -88,12 +125,12 @@ public abstract class DebugS3lConnectionHandler implements SslConnectionHandler 
 	}
 
 	@Override
-	public SslInboundHandler getSslInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inboundHandler;
 	}
 
 	@Override
-	public SslOutboundHandler getSslOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outboundHandler;
 	}
 

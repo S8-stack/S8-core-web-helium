@@ -7,11 +7,13 @@ import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.rx.RxInbound;
 
-public abstract class DebugRxInboundController extends HeInboundHandler {
+public abstract class DebugRxInboundController implements HeInboundHandler {
 	
+	public final HeInbound inbound;
 	
 	public DebugRxInboundController(HeInbound inbound) {
-		super(inbound);
+		super();
+		this.inbound = inbound;
 	}
 
 	
@@ -45,7 +47,7 @@ public abstract class DebugRxInboundController extends HeInboundHandler {
 	 * read bytes from network buffer
 	 */
 	public byte[] readNetworkBuffer() {
-		ByteBuffer buffer = handledInbound.getBuffer();
+		ByteBuffer buffer = inbound.getBuffer();
 		byte[] bytes = null;
 		int length = buffer.remaining();
 		bytes = new byte[length];

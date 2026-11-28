@@ -7,13 +7,14 @@ import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.rx.RxOutbound;
 
-public abstract class DebugRxOutboundController extends HeOutboundHandler {
+public abstract class DebugRxOutboundController implements HeOutboundHandler {
 	
 	
-	
+	public final HeOutbound outbound;
 	
 	public DebugRxOutboundController(HeOutbound outbound) {
-		super(outbound);
+		super();
+		this.outbound = outbound;
 	}
 
 
@@ -43,7 +44,7 @@ public abstract class DebugRxOutboundController extends HeOutboundHandler {
 
 
 	public void writeNetworkBuffer(byte[] bytes) {
-		ByteBuffer networkBuffer = handledOutbound.getBuffer();
+		ByteBuffer networkBuffer = outbound.getBuffer();
 		int n = Math.min(networkBuffer.remaining(), bytes.length);
 		networkBuffer.put(bytes, 0, n);
 	}

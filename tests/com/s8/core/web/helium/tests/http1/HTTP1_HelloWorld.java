@@ -11,27 +11,19 @@ import com.s8.core.web.helium.http1.headers.MIME_Type;
 import com.s8.core.web.helium.http1.headers.TransferEncoding;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 
 public class HTTP1_HelloWorld {
 
 	
 	public static class H1Server extends HTTP1_Server {
 		
-		public final SiliconEngine ng;
-		
-		
-		public H1Server(SiliconEngine app, HeWebConfiguration configuration) {
-			super(configuration);
-			this.ng = app;
+		public H1Server(SiliconEngine ng, HeWebConfiguration configuration) {
+			super(new StdRxServer(ng, configuration), configuration);
 		}
 
 		public Http1ConnectionController createController() {
 			return new H1Connection();
-		}
-		
-		@Override
-		public SiliconEngine getSiliconEngine() {
-			return ng;
 		}
 	}
 	

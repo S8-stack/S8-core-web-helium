@@ -9,12 +9,13 @@ import com.s8.core.web.helium.HeInboundHandler;
 /**
  * 
  */
-public abstract class DebugSslInboundController extends HeInboundHandler {
+public abstract class DebugSslInboundController implements HeInboundHandler {
 
-	
+	public final HeInbound inbound;
 	
 	public DebugSslInboundController(HeInbound inbound) {
-		super(inbound);
+		super();
+		this.inbound = inbound;
 	}
 
 

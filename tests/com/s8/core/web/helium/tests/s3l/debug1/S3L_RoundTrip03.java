@@ -3,7 +3,12 @@ package com.s8.core.web.helium.tests.s3l.debug1;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeEndpointHandler;
+import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
@@ -28,28 +33,29 @@ public class S3L_RoundTrip03 {
 		byte[] requestBytes = "Hi this is client!".getBytes();
 		byte[] responseBytes = "Hello back from server side!".getBytes();
 
-		StdS3lServer server = new StdS3lServer(serverConfig) {
-
-
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
+		StdRxServer rxServer = new StdRxServer(ng, serverConfig);
+		
+		StdS3lServer server = new StdS3lServer(rxServer, serverConfig);
+		server.bindHandler(new HeEndpointHandler() {
+			
 			@Override
-			public SslConnectionHandler createS3lHandler(SslConnection connection) {
-				return new DebugS3lConnectionHandler(connection) {
-					
-					public void onMessageReceived(byte[] bytes) {
-						System.out.println("[server-side S3lInbound (test)] received:\n"+new String(bytes));
+			public HeConnectionHandler createConnectionHandler(HeConnection connection) throws HeException {
+					return new DebugS3lConnectionHandler(connection) {
+						
+						public void onMessageReceived(byte[] bytes) {
+							System.out.println("[server-side S3lInbound (test)] received:\n"+new String(bytes));
 
-						if(areByteArraysEqual(requestBytes, bytes)) {
-							pushMessage(responseBytes);
-							connection.send();
+							if(areByteArraysEqual(requestBytes, bytes)) {
+								pushMessage(responseBytes);
+								connection.send();
+							}
 						}
-					}
 
-					
-				};
+						
+					};
+				
 			}
-		};
+		});
 
 
 		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/s3l/client_config.xml");

@@ -9,17 +9,11 @@ import java.nio.ByteBuffer;
  * @author pc
  *
  */
-public abstract class HeInboundHandler {
+public interface HeInboundHandler {
 
 	
-	public final HeInbound handledInbound;
 	
 	
-	public HeInboundHandler(HeInbound inbound) {
-		super();
-		this.handledInbound = inbound;
-	}
-
 
 	/**
 	 * 
