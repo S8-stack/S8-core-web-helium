@@ -6,6 +6,8 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
+import java.io.IOException;
+
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.std.StdRxClient;
@@ -54,7 +56,7 @@ public class TestRx03 {
 		clientConfig.port = 1336;
 		clientConfig.host = "localhost";
 
-		TestClient client = new TestClient(clientConfig);
+		TestClient client = new TestClient(ng, clientConfig);
 		
 		
 		
@@ -75,8 +77,8 @@ public class TestRx03 {
 
 		private int index = 0;
 
-		public TestClient(HeWebConfiguration config) {
-			super(config);
+		public TestClient(SiliconEngine ng, HeWebConfiguration config) throws IOException {
+			super(ng, config);
 			queue = new ConcurrentLinkedQueue<byte[]>();
 			
 			this.bindHandler(connection -> new DebugRxConnectionController(

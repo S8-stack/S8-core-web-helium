@@ -69,7 +69,7 @@ public class SSL_RoundTrip02 {
 		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/ssl/client_config.xml");
 
 
-		StdRxClient rxClient = new StdRxClient(clientConfig) {
+		StdRxClient rxClient = new StdRxClient(ng, clientConfig) {
 
 			@Override
 			public void stop(Event stopping) throws Exception {
