@@ -96,7 +96,9 @@ public abstract class StdRxClient implements HeClient, RxEndpoint {
 		SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 		/* create connection */
-		connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);
+		connection = new StdRxConnection(this, name, socketChannel, connectionConfig);
+		connection.setSelectionKey(selectionKey);
+		
 		connection.bind(handler.createConnectionHandler(connection));
 		connection.initialize();
 

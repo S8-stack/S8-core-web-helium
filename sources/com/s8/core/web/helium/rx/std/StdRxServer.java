@@ -280,7 +280,8 @@ public class StdRxServer implements RxEndpoint {
 	
 	
 	private StdRxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
-		StdRxConnection connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);		
+		StdRxConnection connection = new StdRxConnection(this, name, socketChannel, connectionConfig);
+		connection.setSelectionKey(selectionKey);
 		try {
 			connection.bind(handler.createConnectionHandler(connection));
 		} 

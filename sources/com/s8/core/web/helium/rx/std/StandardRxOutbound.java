@@ -105,7 +105,7 @@ public class StandardRxOutbound implements HeOutbound {
 	public void write() {
 
 		try {
-			if (connection.hasNeed(Need.SEND)) {
+			if (connection.consumeNeed(Need.SEND)) {
 
 				// write as much as possible (I/O operation is always expensive)
 				handler.onSending(networkBuffer);
@@ -130,9 +130,9 @@ public class StandardRxOutbound implements HeOutbound {
 				handler.onSent(nBytesWritten);
 
 				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
-				if (networkBuffer.position() == 0) {
+				if (networkBuffer.position() > 0) {
 					//
-					connection.clearNeed(Need.SEND);
+					connection.addNeed(Need.SEND);
 				}
 				/* remote closing */
 				else if (nBytesWritten == -1) {
