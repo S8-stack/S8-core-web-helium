@@ -6,13 +6,12 @@ import java.net.InetSocketAddress;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.SocketChannel;
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.locks.ReentrantLock;
 
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconEngine;
@@ -50,11 +49,14 @@ import com.s8.core.web.helium.rx.RxEndpoint;
  * <li><b>Non-blocking connect</b>: sockets are put in non-blocking mode before
  * {@link SocketChannel#connect} so the caller never blocks on the network; the
  * connection completion is observed by the loop (OP_CONNECT).</li>
- * <li><b>Safe registration</b>: registering a channel with a selector blocks
- * while that selector is inside {@code select()}. A {@link ReentrantLock} guard
- * is taken by registering threads <i>and</i> by the loop around its
- * {@code select()} call, combined with a {@code wakeup()}, so registration
- * cannot dead-lock nor wait a full select cycle.</li>
+ * <li><b>Loop-owned selector</b>: the selector is touched by the loop thread
+ * only. {@link #connect} does not register anything: it pushes a new,
+ * <i>unregistered</i> entry to the (concurrent) pool and wakes the selector up.
+ * The loop then traverses the pool and, for every entry, either registers it
+ * (first pass of a new entry), finalizes it (closing), or refreshes its interest
+ * ops; only then does it select and dispatch ready ops. No lock is ever taken
+ * around {@code select()}, and the loop may legitimately sit in
+ * {@code select()} for as long as the network is quiet.</li>
  * <li><b>Closing finalization</b>: {@link StdRxConnection#close()} only flags
  * the connection as {@code CLOSING}; the shared connection class finalizes it
  * only when a ready operation shows up, which never happens since interest ops
@@ -69,6 +71,29 @@ import com.s8.core.web.helium.rx.RxEndpoint;
  * (default) or as a {@link WatchSiTask} of a {@link SiliconEngine} when one is
  * supplied, exactly like the server does.</li>
  * </ul>
+ *
+ * <h2>Registration performed by the loop, result awaited by the caller</h2>
+ * <p>
+ * The shared {@link StdRxConnection} takes its {@link SelectionKey} as a
+ * {@code final} constructor argument, so a connection object can only exist
+ * once its channel is registered, and registration belongs to the loop thread.
+ * {@link #connect} therefore pushes a {@link Entry} carrying the connected (or
+ * connecting) channel and the handler factory, wakes the selector up, and waits
+ * on the entry's latch until the loop has registered the channel, built the
+ * connection, bound and initialized it. The wait lasts one selector wakeup
+ * (sub-millisecond): the loop never sleeps while an unregistered entry is in the
+ * pool. The {@link HeClient#connect} contract (synchronous return of the
+ * connection so that upper layers build their stack on the caller thread) is
+ * thus preserved.
+ * </p>
+ * <p>
+ * Two situations are handled inline on the caller thread instead, because no
+ * other thread could perform the registration: when {@code connect} is invoked
+ * <i>from the loop thread itself</i> (a handler re-connecting during an I/O
+ * callback), and when the loop has not been started yet (the selector is idle
+ * and nobody else touches it). If the client is stopped while a caller waits,
+ * the caller gets an {@link IOException}.
+ * </p>
  *
  * <h2>Legacy mode</h2>
  * <p>
@@ -87,7 +112,10 @@ import com.s8.core.web.helium.rx.RxEndpoint;
  * All I/O callbacks (handlers' {@code onReceived}, {@code onSending}, ...) are
  * executed on the loop thread ("ENDPOINT OPERATED"). {@link #connect},
  * {@link #send}, {@link #receive}, {@link #stop}, {@link #keySelectorWakeup}
- * and {@link #addSelectLoopHook} are thread-safe.
+ * and {@link #addSelectLoopHook} are thread-safe. The pool is a
+ * {@link CopyOnWriteArrayList}: additions ({@link #connect}, any thread) and
+ * removals (loop thread) are atomic, and the loop iterates over a consistent
+ * snapshot at every iteration.
  * </p>
  *
  * @author pc
@@ -105,19 +133,61 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 
 	/**
-	 * Entry of the connection pool, pairing a connection with the handler that
-	 * was bound to it (the handler is needed to notify upper layers when the
-	 * connection is finalized by the loop).
+	 * <h1>Entry</h1>
+	 * <p>
+	 * Entry of the connection pool. An entry is created by {@link #connect} in
+	 * the <b>unregistered</b> state (channel opened and connect initiated, no
+	 * connection object yet) and is completed by the loop thread
+	 * ({@link #register(Entry)}), which registers the channel, builds the
+	 * connection, binds it to the handler produced by the factory and
+	 * initializes it. The latch is released at that point (or on failure), and
+	 * the thread blocked in {@link #connect} resumes.
+	 * </p>
+	 * <p>
+	 * Fields written by the loop and read by the connecting thread are
+	 * {@code volatile}; the latch provides the happens-before edge for the
+	 * final hand-over.
+	 * </p>
 	 */
 	private static class Entry {
 
-		final StdRxConnection connection;
+		/** target, for diagnostics */
+		final String host;
 
-		final HeConnectionHandler handler;
+		final int port;
 
-		Entry(StdRxConnection connection, HeConnectionHandler handler) {
-			this.connection = connection;
-			this.handler = handler;
+		/** non-blocking channel, connect already initiated */
+		final SocketChannel socketChannel;
+
+		/** {@code true} when {@code SocketChannel.connect} completed immediately */
+		final boolean isEstablished;
+
+		/** factory of the handler of the layer above */
+		final HeEndpointHandler factory;
+
+		/** released once the entry is registered (or failed) */
+		final CountDownLatch latch = new CountDownLatch(1);
+
+		/** set by the loop once registered */
+		volatile StdRxConnection connection;
+
+		/** set by the loop once registered (needed to notify upper layers) */
+		volatile HeConnectionHandler handler;
+
+		/** set by the loop when registration failed */
+		volatile IOException failure;
+
+		Entry(String host, int port, SocketChannel socketChannel, boolean isEstablished, HeEndpointHandler factory) {
+			this.host = host;
+			this.port = port;
+			this.socketChannel = socketChannel;
+			this.isEstablished = isEstablished;
+			this.factory = factory;
+		}
+
+		/** @return {@code true} once the loop has produced the connection */
+		boolean isRegistered() {
+			return connection != null;
 		}
 	}
 
@@ -145,21 +215,18 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	 */
 	private final SiliconEngine ng;
 
+	/**
+	 * The selector. <b>LOOP THREAD ONLY</b>, except for {@code wakeup()} which
+	 * is thread-safe and the only selector method other threads ever call.
+	 */
 	private final Selector selector;
 
 	/**
-	 * Guard taken around {@code select()} by the loop and around channel
-	 * registration by other threads (see class documentation).
+	 * Pool of connections: unregistered entries pushed by {@link #connect},
+	 * live connections, and closing connections not yet finalized. Concurrent:
+	 * appended by any thread, traversed and pruned by the loop thread.
 	 */
-	private final ReentrantLock selectorGuard = new ReentrantLock();
-
-	/**
-	 * Pool of live connections. Only accessed by the loop thread, except for
-	 * additions in {@link #connect} which are made under {@link #poolLock}.
-	 */
-	private final List<Entry> pool = new ArrayList<>();
-
-	private final Object poolLock = new Object();
+	private final List<Entry> pool = new CopyOnWriteArrayList<>();
 
 	/**
 	 * Hooks executed by the loop at every iteration (thread-safe list).
@@ -169,6 +236,19 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	private final AtomicBoolean isRunning = new AtomicBoolean(false);
 
 	private final AtomicBoolean isLoopStarted = new AtomicBoolean(false);
+
+	/**
+	 * {@code true} once {@link #finalizeStop()} has run: the selector is closed
+	 * and no entry will ever be registered again.
+	 */
+	private volatile boolean isTerminated = false;
+
+	/**
+	 * The thread currently running the loop iteration (volatile so that
+	 * {@link #connect} can detect re-entrance from an I/O callback, whichever
+	 * engine thread hosts the loop).
+	 */
+	private volatile Thread loopThread;
 
 	/**
 	 * Legacy primary connection handler and connection
@@ -366,89 +446,144 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 	/**
 	 * <p>
-	 * Open a new connection (see {@link HeClient#connect}). The whole stack is
-	 * built synchronously on the caller thread:
+	 * Open a new connection (see {@link HeClient#connect}).
 	 * </p>
 	 * <ol>
-	 * <li>a non-blocking {@link SocketChannel} is created and
-	 * {@code connect} is initiated;</li>
-	 * <li>the channel is registered with the selector (under the registration
-	 * guard, see class documentation);</li>
-	 * <li>a {@link StdRxConnection} is created, bound to the handler produced by
-	 * the given endpoint handler, and initialized (which cascades
-	 * {@code initialize()} to all upper layers);</li>
-	 * <li>the connection is added to the pool and the selector is woken up so the
-	 * loop starts observing OP_CONNECT.</li>
+	 * <li>a non-blocking {@link SocketChannel} is created and {@code connect}
+	 * is initiated (never blocks on the network);</li>
+	 * <li>an <b>unregistered</b> {@link Entry} is pushed to the pool and the
+	 * selector is woken up: that is all this method does to the selector;</li>
+	 * <li>the loop thread, in its next iteration, registers the channel, builds
+	 * the {@link StdRxConnection}, binds it to the handler produced by the given
+	 * endpoint handler and initializes it (which cascades {@code initialize()}
+	 * to all upper layers), then releases the entry's latch;</li>
+	 * <li>this method returns the connection once the latch is released.</li>
 	 * </ol>
+	 * <p>
+	 * The handler factory is therefore invoked <b>on the loop thread</b>, not on
+	 * the caller thread. When invoked from the loop thread itself, or before the
+	 * loop is started, step 3 is performed inline by the caller (see class
+	 * documentation).
+	 * </p>
 	 * <p>
 	 * The connection returned is the <b>Rx connection</b>; upper layers wrap it.
 	 * </p>
+	 *
+	 * @throws IOException if the socket cannot be opened, if the upper layer
+	 *                     fails to create its handler, or if the client is
+	 *                     stopped before the registration happens
 	 */
 	@Override
 	public StdRxConnection connect(String host, int port, HeEndpointHandler connectionHandlerFactory) throws IOException {
+
+		if(isTerminated) {
+			throw new IOException("[StdRxClient] Client is stopped");
+		}
 
 		SocketChannel socketChannel = SocketChannel.open();
 		socketChannel.configureBlocking(false);
 		boolean isEstablished = socketChannel.connect(new InetSocketAddress(host, port));
 
-		SelectionKey selectionKey = register(socketChannel);
+		Entry entry = new Entry(host, port, socketChannel, isEstablished, connectionHandlerFactory);
 
-		StdRxConnection connection = new StdRxConnection(this, name, selectionKey, socketChannel, connectionConfig);
-		selectionKey.attach(connection);
-
-		HeConnectionHandler connectionHandler;
-		try {
-			connectionHandler = connectionHandlerFactory.createConnectionHandler(connection);
+		boolean isInline = Thread.currentThread() == loopThread || !isLoopStarted.get();
+		if(isInline) {
+			/* nobody else can do it: selector is idle (not started) or this is the loop thread */
+			pool.add(entry);
+			register(entry);
 		}
-		catch (HeException e) {
-			selectionKey.cancel();
-			socketChannel.close();
-			throw new IOException("[StdRxClient] Failed to create connection handler: " + e.getMessage(), e);
-		}
-
-		connection.bind(connectionHandler);
-		connection.initialize();
-
-		/*
-		 * initialize() sets the state from socketChannel.isConnected(); when the
-		 * connection is still pending, switch to WAITING_FOR_CONNECTION_COMPLETION so
-		 * the loop observes OP_CONNECT.
-		 */
-		if(!isEstablished) {
-			connection.connect();
+		else {
+			pool.add(entry);
+			selector.wakeup();
+			if(isTerminated) {
+				/* the loop finalized while we were pushing: it will never see the entry */
+				fail(entry, new IOException("[StdRxClient] Client is stopped"));
+				pool.remove(entry);
+			}
+			try {
+				entry.latch.await();
+			}
+			catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				throw new IOException("[StdRxClient] Interrupted while waiting for registration", e);
+			}
 		}
 
-		synchronized (poolLock) { pool.add(new Entry(connection, connectionHandler)); }
+		if(entry.failure != null) {
+			throw entry.failure;
+		}
 
 		if(isVerbose) {
 			System.out.println("[StdRxClient] connection initiated towards " + host + ":" + port);
 		}
-
-		selector.wakeup();
-		return connection;
+		return entry.connection;
 	}
 
 
 	/**
-	 * Register a channel with the selector without dead-locking against a loop
-	 * blocked in {@code select()}: take the guard (so the loop cannot re-enter
-	 * {@code select()}), wake the selector up (so the loop leaves a pending
-	 * {@code select()}), then register.
+	 * <p>
+	 * Complete an unregistered entry. <b>LOOP THREAD ONLY</b> (or caller thread
+	 * when inline, see {@link #connect}). Registers the channel with interest
+	 * ops 0 (they are computed by the connection), builds the connection, binds
+	 * and initializes it, switches it to {@code WAITING_FOR_CONNECTION_COMPLETION}
+	 * when the TCP connect is still pending so the loop observes OP_CONNECT,
+	 * and releases the latch.
+	 * </p>
+	 * <p>
+	 * On failure the channel is closed, the entry is removed from the pool, the
+	 * failure is recorded and the latch released, so the connecting thread
+	 * rethrows.
+	 * </p>
 	 *
-	 * @param socketChannel the channel to register (interest ops left to 0, they
-	 *                      are computed by the connection)
-	 * @return the selection key
-	 * @throws IOException if registration fails
+	 * @param entry the entry to register
 	 */
-	private SelectionKey register(SocketChannel socketChannel) throws IOException {
-		selectorGuard.lock();
+	private void register(Entry entry) {
+		SelectionKey selectionKey = null;
 		try {
-			selector.wakeup();
-			return socketChannel.register(selector, 0);
+			selectionKey = entry.socketChannel.register(selector, 0);
+
+			StdRxConnection connection = new StdRxConnection(this, name, selectionKey, entry.socketChannel, connectionConfig);
+			selectionKey.attach(connection);
+
+			HeConnectionHandler connectionHandler;
+			try {
+				connectionHandler = entry.factory.createConnectionHandler(connection);
+			}
+			catch (HeException e) {
+				throw new IOException("[StdRxClient] Failed to create connection handler: " + e.getMessage(), e);
+			}
+
+			connection.bind(connectionHandler);
+			connection.initialize();
+
+			/*
+			 * initialize() sets the state from socketChannel.isConnected(); when the
+			 * connection is still pending, switch to WAITING_FOR_CONNECTION_COMPLETION so
+			 * the loop observes OP_CONNECT.
+			 */
+			if(!entry.isEstablished) {
+				connection.connect();
+			}
+
+			entry.handler = connectionHandler;
+			entry.connection = connection;
+			entry.latch.countDown();
 		}
-		finally {
-			selectorGuard.unlock();
+		catch (IOException e) {
+			if(selectionKey != null) { selectionKey.cancel(); }
+			try { entry.socketChannel.close(); } catch (IOException ignored) { }
+			pool.remove(entry);
+			fail(entry, e);
 		}
+	}
+
+
+	/**
+	 * Record a registration failure and release the connecting thread.
+	 */
+	private void fail(Entry entry, IOException e) {
+		entry.failure = e;
+		entry.latch.countDown();
 	}
 
 
@@ -483,35 +618,43 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	 * </p>
 	 * <ol>
 	 * <li>run hooks;</li>
-	 * <li>finalize connections flagged {@code CLOSING} (and drop them from the
-	 * pool);</li>
-	 * <li>refresh interest ops of all connections;</li>
-	 * <li>select (under the registration guard);</li>
+	 * <li>traverse the pool: register unregistered entries, finalize connections
+	 * flagged {@code CLOSING} (and drop them from the pool), refresh interest ops
+	 * of the others;</li>
+	 * <li>select (blocks until a network event, a {@code wakeup()} or the safety
+	 * timeout);</li>
 	 * <li>dispatch ready ops to connections.</li>
 	 * </ol>
+	 * <p>
+	 * Because {@link #connect} wakes the selector up right after pushing an
+	 * entry, an unregistered entry is picked up by step 2 of the very next
+	 * iteration, whether the loop was blocked in {@code select()} or not (a
+	 * wakeup issued outside {@code select()} makes the next {@code select()}
+	 * return immediately).
+	 * </p>
 	 */
 	void runLoopIteration() {
+		loopThread = Thread.currentThread();
 		try {
 			for(Runnable hook : loopHooks) {
 				try { hook.run(); } catch (Throwable t) { t.printStackTrace(); }
 			}
 
-			List<Entry> snapshot;
-			synchronized (poolLock) { snapshot = new ArrayList<>(pool); }
-
-			for(Entry entry : snapshot) {
-				StdRxConnection connection = entry.connection;
-				if(connection.state == StdRxConnection.State.CLOSING || !connection.getSocketChannel().isOpen()) {
-					finalizeConnection(entry);
+			/* CopyOnWriteArrayList: iteration over a snapshot, removals are safe */
+			for(Entry entry : pool) {
+				if(!entry.isRegistered()) {
+					register(entry);
 				}
 				else {
-					connection.updateInterestOps();
+					StdRxConnection connection = entry.connection;
+					if(connection.state == StdRxConnection.State.CLOSING || !connection.getSocketChannel().isOpen()) {
+						finalizeConnection(entry);
+					}
+					else {
+						connection.updateInterestOps();
+					}
 				}
 			}
-
-			/* guard lets registering threads interleave safely (see register()) */
-			selectorGuard.lock();
-			selectorGuard.unlock();
 
 			selector.select(SELECT_TIMEOUT_MS);
 
@@ -531,6 +674,9 @@ public class StdRxClient implements HeClient, RxEndpoint {
 		catch (Throwable t) {
 			t.printStackTrace();
 		}
+		finally {
+			loopThread = null;
+		}
 	}
 
 
@@ -546,7 +692,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	 * because its interest ops are empty in that state.
 	 * </p>
 	 *
-	 * @param entry the pool entry to finalize
+	 * @param entry the pool entry to finalize (registered)
 	 */
 	private void finalizeConnection(Entry entry) {
 		StdRxConnection connection = entry.connection;
@@ -560,7 +706,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 			if(isVerbose) { e.printStackTrace(); }
 		}
 		connection.state = StdRxConnection.State.CLOSED;
-		synchronized (poolLock) { pool.remove(entry); }
+		pool.remove(entry);
 		if(connection == primaryConnection) { primaryConnection = null; }
 		if(isVerbose) {
 			System.out.println("[StdRxClient] connection finalized, remaining: " + getConnectionCount());
@@ -569,11 +715,12 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 
 	/**
-	 * @return the number of connections currently in the pool (initiated,
-	 *         connected or closing but not yet finalized)
+	 * @return the number of connections currently in the pool (pushed but not
+	 *         yet registered, initiated, connected, or closing but not yet
+	 *         finalized)
 	 */
 	public int getConnectionCount() {
-		synchronized (poolLock) { return pool.size(); }
+		return pool.size();
 	}
 
 
@@ -640,15 +787,22 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 
 	/**
-	 * Last step of the loop after {@link #stop(Event)}: close every connection,
+	 * Last step of the loop after {@link #stop(Event)}: fail entries not yet
+	 * registered (releasing their connecting threads), close every connection,
 	 * close the selector, fire the stopping event. <b>LOOP THREAD ONLY</b>.
 	 */
 	private void finalizeStop() {
-		List<Entry> snapshot;
-		synchronized (poolLock) { snapshot = new ArrayList<>(pool); }
-		for(Entry entry : snapshot) {
-			entry.connection.close();
-			finalizeConnection(entry);
+		isTerminated = true;
+		for(Entry entry : pool) {
+			if(!entry.isRegistered()) {
+				try { entry.socketChannel.close(); } catch (IOException ignored) { }
+				pool.remove(entry);
+				fail(entry, new IOException("[StdRxClient] Client stopped before registration"));
+			}
+			else {
+				entry.connection.close();
+				finalizeConnection(entry);
+			}
 		}
 		try { selector.close(); } catch (IOException e) { if(isVerbose) { e.printStackTrace(); } }
 		Event event;
