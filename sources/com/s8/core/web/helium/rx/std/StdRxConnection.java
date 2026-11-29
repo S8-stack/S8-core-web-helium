@@ -81,6 +81,7 @@ public class StdRxConnection implements HeConnection {
 
 
 	private HeConnectionHandler controller;
+	
 
 	/**
 	 * 
@@ -277,9 +278,13 @@ public class StdRxConnection implements HeConnection {
 	 * 
 	 * MUST only be called by the endpoint
 	 * Update interest set
+	 * 
+	 * @return true if the connection has to be deleted, false otherwise
 	 */
-	void updateInterestOps() {
+	boolean updateInterestOps() {
 
+		
+		boolean isRemoved = false;
 		if(isRegistered()) {
 			if(socketChannel.isOpen()) {
 
@@ -290,7 +295,7 @@ public class StdRxConnection implements HeConnection {
 
 					/* <update-observed> */
 					ops |= SelectionKey.OP_CONNECT;
-
+					/* isRemoved = false; (already set as false) */
 					break;
 
 				case CONNECTED :
@@ -299,12 +304,23 @@ public class StdRxConnection implements HeConnection {
 
 					if(hasNeed(Need.SEND)) { ops |= SelectionKey.OP_WRITE; }
 
+					/* isRemoved = false; (already set as false) */
 					break;
 
 				case NOT_INITIATED:
+					/* isRemoved = false; (already set as false) */
+					break;
+					
 				case CLOSING :
+					handleClosing();
+					isRemoved = true;
+					break;
+					
+					
 				case CLOSED : 
 					// no interest ops
+					/* security, but should not have any effect */
+					isRemoved = true;
 					break;
 				}
 
@@ -333,6 +349,8 @@ public class StdRxConnection implements HeConnection {
 				state = State.CLOSING;
 			}
 		}
+		
+		return isRemoved;
 	}
 
 
@@ -340,6 +358,7 @@ public class StdRxConnection implements HeConnection {
 	 * exploit ready set
 	 */
 	void processReadyOps() {
+		
 		if(isRegistered()) {
 
 			try {
@@ -407,7 +426,12 @@ public class StdRxConnection implements HeConnection {
 
 	// public abstract void RX_onClosed();
 
-
+	/**
+	 * Close the socket, cancel the key (if registered), mark {@code CLOSED} and
+	 * drop the connection from the pool. <b>LOOP ONLY</b>.
+	 *
+	 * @param connection the connection to finalize
+	 */
 	private void handleClosing() {
 		// close underlying channel
 		try {
@@ -428,7 +452,7 @@ public class StdRxConnection implements HeConnection {
 	public void close() {
 		state = State.CLOSING;
 	}
-
+	
 
 
 	@Override
@@ -441,9 +465,6 @@ public class StdRxConnection implements HeConnection {
 	public HeOutbound getOutbound() {
 		return outbound;
 	}
-
-
-
 
 
 	/* </connection-processing> */

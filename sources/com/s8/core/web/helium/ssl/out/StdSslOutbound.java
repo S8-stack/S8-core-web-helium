@@ -144,12 +144,21 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 
 	@Override
 	public void onRemotelyClosed() {
+		
+		/* transmit to higher layer */
+		handler.onRemotelyClosed();
+		
 		sslConnection.isClosed = true;
 		steps.add(new Close(this));
 	}
 
 	@Override
 	public void onFailed(IOException exception) {
+		
+
+		/* transmit to higher layer */
+		handler.onFailed(exception);
+		
 		if (isVerbose) {
 			exception.printStackTrace();
 		}

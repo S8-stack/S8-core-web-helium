@@ -7,9 +7,7 @@ import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
-import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -61,7 +59,8 @@ public class StdRxServer implements RxEndpoint {
 	final Object lock = new Object();
 
 
-	private List<StdRxConnection> pool = new ArrayList<>(INITIAL_POOL_SIZE);
+	private final Pool<StdRxConnection> connections = new Pool<>(n -> new StdRxConnection[n], INITIAL_POOL_SIZE);
+
 
 	
 	private HeEndpointHandler handler;
@@ -178,7 +177,7 @@ public class StdRxServer implements RxEndpoint {
 			}
 
 			// update observables
-			pool.forEach(connection -> connection.updateInterestOps());
+			connections.traverse(connection -> connection.updateInterestOps());
 
 			// select the right channels
 			selector.select();
@@ -263,7 +262,7 @@ public class StdRxServer implements RxEndpoint {
 				selectionKey.attach(connection);
 
 				/* add connection to the pool */
-				pool.add(connection);			
+				connections.add(connection);			
 				
 				/* trigger connection reception */
 				connection.receive();
@@ -336,6 +335,8 @@ public class StdRxServer implements RxEndpoint {
 	public String getName() {
 		return name;
 	}
+	
+	
 	
 
 }

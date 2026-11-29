@@ -138,12 +138,20 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 
 	@Override
 	public void onRemotelyClosed() throws IOException {
+		
+		/* transmit to higher layer */
+		handler.onRemotelyClosed();
+		
 		sslConnection.isClosed = true;
 		steps.add(new Close(this));
 	}
 
 	@Override
 	public void onReceptionFailed(IOException exception) throws IOException {
+		
+		/* transmit to higher layer */
+		handler.onReceptionFailed(exception);
+		
 		sslConnection.isClosed = true;
 		steps.add(new Close(this));
 	}
