@@ -10,6 +10,7 @@ import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
@@ -177,7 +178,7 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
-			s3lConnection.onFailed(exception);
+			s3lConnection.onInterrupted(HeEvent.S3D_IO_FAILED);
 		}
 	}
 

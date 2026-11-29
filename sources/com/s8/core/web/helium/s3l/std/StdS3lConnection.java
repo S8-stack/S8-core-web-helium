@@ -4,6 +4,7 @@ import javax.crypto.SecretKey;
 
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
@@ -113,14 +114,8 @@ public class StdS3lConnection extends S3lConnection {
 
 
 	@Override
-	public void onRemotelyClosed() {
-		handler.onRemotelyClosed();
-	}
-
-
-	@Override
-	public void onFailed(Exception exception) {
-		handler.onFailed(exception);
+	public void onInterrupted(HeEvent event) {
+		handler.onInterrupted(event);
 	}
 
 

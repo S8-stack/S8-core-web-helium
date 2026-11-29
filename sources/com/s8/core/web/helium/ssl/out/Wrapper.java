@@ -5,6 +5,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 
+import com.s8.core.web.helium.HeEvent;
+
 class Wrapper  {
 	
 	public final StdSslOutbound out;
@@ -369,6 +371,7 @@ class Wrapper  {
 					}
 
 				case CLOSED:
+					/* On the outbound side CLOSED should close quietly */
 					out.onSslClosedNotified();
 					return false;
 					
@@ -386,7 +389,7 @@ class Wrapper  {
 				exception.printStackTrace();
 			}
 			// Everything went wrong, so try launching the closing procedure
-			out.onSslFailed(exception);
+			out.onSslInterrupted(HeEvent.SSL_ENGINE_EXCEPTION);
 			return false;
 		}
 		catch (RuntimeException exception) {
@@ -395,7 +398,7 @@ class Wrapper  {
 				exception.printStackTrace();
 			}
 			// Everything went wrong, so try launching the closing procedure
-			out.onSslFailed(exception);
+			out.onSslInterrupted(HeEvent.SSL_RUNTIME_EXCEPTION);
 			return false;
 		}
 	}

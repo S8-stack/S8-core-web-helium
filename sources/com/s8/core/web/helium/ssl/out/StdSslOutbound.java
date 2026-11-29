@@ -8,6 +8,7 @@ import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLSession;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.in.StdSslInbound;
@@ -224,16 +225,18 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 	
 
 	/**
-	 * An SSL close_notify message has been caught
+	 * On the outbound side CLOSED should close quietly
 	 */
 	void onSslClosedNotified() {
-		sslConnection.onSslClosedNotified();
+		
+		/* this is downwards propagating event since, WE initiate the close_notify */
+		sslConnection.close();
 	}
 
 
 
-	public void onSslFailed(Exception exception) {
-		sslConnection.onSslFailed(exception);
+	public void onSslInterrupted(HeEvent event) {
+		sslConnection.onSslInterrupted(event);
 	}
 	
 	

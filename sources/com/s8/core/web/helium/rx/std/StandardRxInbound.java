@@ -7,6 +7,7 @@ import java.nio.channels.SocketChannel;
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -117,52 +118,48 @@ class StandardRxInbound implements HeInbound {
 	 *         otherwise
 	 * @throws IOException
 	 */
-	public void read() throws IOException {
+	public HeEvent read() {
+		
+		/* clear need, wait for upper layer ot decide if we need more receive */
+		if (connection.consumeNeed(Need.RECEIVE)) {
 
-		try {
-			if (connection.hasNeed(Need.RECEIVE)) {
+			int nBytes = 0;
+			/* buffer WRITE_MODE start of section */
+			// optimize inbound buffer free space
+			buffer.compact();
 
-
-				int nBytes = 0;
-				/* buffer WRITE_MODE start of section */
-				// optimize inbound buffer free space
-				buffer.compact();
-
-				// read
+			// read
+			try {
 				nBytes = socketChannel.read(buffer);
+			} 
+			catch (IOException exception) {
 
-				// flip
-				buffer.flip();
-				/* buffer WRITE_MODE end of section */
-
-
-				if (nBytes == -1) {
-
-					connection.clearNeed(Need.RECEIVE);
-
-					connection.onRxRemotelyClosed();
+				if (isVerbose) {
+					System.out.println("[RxInbound] read encounters an exception: " + exception.getMessage());
+					System.out.println("\t --> require SHUT_DOWN");
 				}
-
-				// trigger callback function with buffer ready for reading
-				else if (nBytes > 0) {
-
-					/* clear need, wait for upper layer ot decide if we need more receive */
-					connection.clearNeed(Need.RECEIVE);
-
-					/* transmit to upper layer */
-					handler.onReceived(buffer);
-				}
-
-			}
-		} catch (IOException exception) {
-
-			if (isVerbose) {
-				System.out.println("[RxInbound] read encounters an exception: " + exception.getMessage());
-				System.out.println("\t --> require SHUT_DOWN");
+				return HeEvent.RX_READ_FAILED;
 			}
 
-			connection.handler.onFailed(exception);
+			// flip
+			buffer.flip();
+			/* buffer WRITE_MODE end of section */
+
+
+			if (nBytes == -1) {
+				return HeEvent.RX_REMOTELY_CLOSED;
+				//connection.onRxRemotelyClosed();
+			}
+
+			// trigger callback function with buffer ready for reading
+			else if (nBytes > 0) {
+
+				/* transmit to upper layer */
+				handler.onReceived(buffer);
+			}
 		}
+		
+		return HeEvent.NONE;
 	};
 
 
@@ -206,7 +203,7 @@ class StandardRxInbound implements HeInbound {
 		return HeUtilities.printInfo(buffer);
 	}
 
-	
+
 	@Override
 	public byte[] purgeBytes() {
 		int nBytes = buffer.limit();

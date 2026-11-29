@@ -7,6 +7,7 @@ import java.util.Map;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.HTTP2_Error;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -227,17 +228,9 @@ public class StdHttp2Connection implements HeConnectionHandler {
 	}
 
 	@Override
-	public void onRemotelyClosed() {
-		
-		/* upward notification, no need to resend it backward onto the SSL layer and so on */
-		controller.onRemotelyClosed();
+	public void onInterrupted(HeEvent event) {
+		controller.onInterrupted(event);
 	}
 
-	@Override
-	public void onFailed(Exception exception) {
-
-		/* upward notification, no need to resend it backward onto the SSL layer and so on */
-		controller.onFailed(exception);
-	}
 	
 }

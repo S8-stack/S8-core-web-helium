@@ -9,6 +9,7 @@ import javax.net.ssl.SSLException;
 import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -102,59 +103,62 @@ class StandardRxOutbound implements HeOutbound {
 	 * @return false if write operation did NOT result into an outbound termination,
 	 *         true otherwise
 	 */
-	public void write() {
+	public HeEvent write() {
 
-		try {
-			if (connection.consumeNeed(Need.SEND)) {
 
-				// write as much as possible (I/O operation is always expensive)
-				handler.onSending(networkBuffer);
+		if (connection.consumeNeed(Need.SEND)) {
 
-				int nBytesWritten = 0;
+			// write as much as possible (I/O operation is always expensive)
+			handler.onSending(networkBuffer);
 
-				/* buffer READ_MODE start of section */
-				// flip to prepare passing on socket channel
-				networkBuffer.flip();
+			int nBytesWritten = 0;
 
-				// write operation
+			/* buffer READ_MODE start of section */
+			// flip to prepare passing on socket channel
+			networkBuffer.flip();
+
+			// write operation
+			try {
 				nBytesWritten = socketChannel.write(networkBuffer);
+			} 
+			catch (IOException exception) {
 
-				/*
-				 * Everything might not have been written, so compact (and switch to direct
-				 * write mode)
-				 */
-				networkBuffer.compact();
-				/* buffer READ_MODE end of section */
-
-
-				handler.onSent(nBytesWritten);
-
-				/* network buffer MUST be cleared to declare that we don't need anymore SEND */
-				if (networkBuffer.position() > 0) {
-					//
-					connection.addNeed(Need.SEND);
+				// print exception
+				if (isVerbose) {
+					System.out.println("[RxOutbound] write encounters an exception:");
+					System.out.println("\t" + exception.getMessage());
+					System.out.println("\t--> SHUT_DOWN required");
+					exception.printStackTrace();
 				}
-				/* remote closing */
-				else if (nBytesWritten == -1) {
 
-					connection.onRxRemotelyClosed();
-				}
-			}
-		} catch (IOException exception) {
-
-			// print exception
-			if (isVerbose) {
-				System.out.println("[RxOutbound] write encounters an exception:");
-				System.out.println("\t" + exception.getMessage());
-				System.out.println("\t--> SHUT_DOWN required");
-				exception.printStackTrace();
+				// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);
+				return HeEvent.RX_WRITE_FAILED;
 			}
 
-			// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);
+			/*
+			 * Everything might not have been written, so compact (and switch to direct
+			 * write mode)
+			 */
+			networkBuffer.compact();
+			/* buffer READ_MODE end of section */
 
-			connection.onRxFailed(exception);
+
+			handler.onSent(nBytesWritten);
+
+			/* network buffer MUST be cleared to declare that we don't need anymore SEND */
+			if (networkBuffer.position() > 0) {
+				//
+				connection.addNeed(Need.SEND);
+			}
+			/* remote closing */
+			/* (not possible)
+			else if (nBytesWritten == -1) {
+
+				return HeEvent.RX_REMOTELY_CLOSED;
+			}
+			*/
 		}
-
+		return HeEvent.NONE;
 	}
 
 	/**

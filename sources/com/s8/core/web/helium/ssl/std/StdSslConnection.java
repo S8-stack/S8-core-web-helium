@@ -10,6 +10,7 @@ import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
@@ -180,7 +181,7 @@ public class StdSslConnection extends SslConnection {
 	 * <li>UPWARDS : to the handler so it is notified of this closure</li>
 	 * </ul> 
 	 */
-	public void onSslClosedNotified() {
+	public void onSslInterrupted(HeEvent event) {
 		
 		/* downward order */
 		rxConnection.close();
@@ -189,24 +190,11 @@ public class StdSslConnection extends SslConnection {
 		sslClose();
 		
 		/* upward notification */
-		handler.onRemotelyClosed();
+		handler.onInterrupted(event);
 
 		isClosed = true;
 	}
 	
-	
-	public void onSslFailed(Exception e) {
-		/* downward order */
-		rxConnection.close();
-		
-		/* SSL level handling */
-		sslClose();
-		
-		/* upward notification */
-		handler.onFailed(e);
-
-		isClosed = true;
-	}
 	
 	
 
@@ -218,7 +206,6 @@ public class StdSslConnection extends SslConnection {
 		
 		/* then propagate downwards */
 		rxConnection.close();
-		isClosed = true;
 	}
 
 
@@ -258,25 +245,12 @@ public class StdSslConnection extends SslConnection {
 
 
 	@Override
-	public void onRemotelyClosed() {
+	public void onInterrupted(HeEvent event) {
 
 		sslClose();
 		
 		/* transmit to higher layer */
-		handler.onRemotelyClosed();
-
-		/* no further actions since upward moving */
-		//steps.add(new Close(this));
-	}
-
-	@Override
-	public void onFailed(Exception exception) {
-
-		sslClose();
-		isClosed = true;
-		
-		/* transmit to higher layer */
-		handler.onFailed(exception);
+		handler.onInterrupted(event);
 
 		
 

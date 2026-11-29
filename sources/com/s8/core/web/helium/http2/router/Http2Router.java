@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.web.helium.HeEndpoint;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Client;
@@ -315,16 +316,9 @@ public class Http2Router {
 		}
 
 
+	
 		@Override
-		public void onRemotelyClosed() {
-			// TODO Auto-generated method stub
-			
-		}
-
-
-
-		@Override
-		public void onFailed(Exception exception) {
+		public void onInterrupted(HeEvent event) {
 			// TODO Auto-generated method stub
 			
 		}
@@ -357,15 +351,10 @@ public class Http2Router {
 			if(front.connection != null) { front.connection.close(); }
 		}
 
-		@Override
-		public void onRemotelyClosed() {
-			// TODO Auto-generated method stub
-			
-		}
+		
 
 		@Override
-		public void onFailed(Exception exception) {
-			// TODO Auto-generated method stub
+		public void onInterrupted(HeEvent event) {
 			
 		}
 	}

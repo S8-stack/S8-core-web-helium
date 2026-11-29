@@ -300,6 +300,13 @@ public class StdRxServer implements RxEndpoint {
 	
 	
 	void close() {
+		
+
+		connections.traverse(connection -> {
+			connection.rxClose();
+			return false;
+		});
+		
 		try {
 			serverSocketChannel.close();
 		} 
@@ -309,6 +316,8 @@ public class StdRxServer implements RxEndpoint {
 		synchronized (socketClosingEventLock) { 
 			if(socketClosing != null) { socketClosing.onHappen(); }
 		}
+		
+		
 	}
 	
 

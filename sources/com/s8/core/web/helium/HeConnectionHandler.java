@@ -24,19 +24,11 @@ public interface HeConnectionHandler {
 
 	/**
 	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * @throws IOException
-	 */
-	public abstract void onRemotelyClosed();
-
-
-	/**
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
 	 * Always assume that caster has closed at its level
 	 * @param exception
 	 * @throws IOException
 	 */
-	public abstract void onFailed(Exception exception);
+	public abstract void onInterrupted(HeEvent event);
 
 	
 }

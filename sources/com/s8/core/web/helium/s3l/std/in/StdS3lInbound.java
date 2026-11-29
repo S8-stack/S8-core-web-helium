@@ -9,6 +9,7 @@ import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
 import com.s8.core.web.helium.HeByteBufferInfo;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
@@ -161,7 +162,7 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
-			s3lConnection.handler.onFailed(exception);
+			s3lConnection.handler.onInterrupted(HeEvent.S3D_IO_FAILED);
 		}
 	}
 

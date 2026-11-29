@@ -294,15 +294,4 @@ public class Http2ClientConnection extends StdHttp2Connection {
 		
 	}
 	
-	@Override
-	public void onRemotelyClosed() {
-		//inbound.onRemotelyClosed();
-		terminate("remotely closed");
-	}
-
-	@Override
-	public void onFailed(Exception exception) {
-		//inbound.onReceptionFailed(exception);
-		terminate("reception failed: " + exception.getMessage());
-	}
 }

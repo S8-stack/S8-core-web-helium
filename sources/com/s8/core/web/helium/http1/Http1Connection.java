@@ -2,6 +2,7 @@ package com.s8.core.web.helium.http1;
 
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http1.messages.HTTP1_Response;
@@ -88,14 +89,9 @@ public class Http1Connection implements HeConnectionHandler {
 
 
 	@Override
-	public void onRemotelyClosed() {
-		/* do nothing */
-	}
-
-
-	@Override
-	public void onFailed(Exception exception) {
-		/* do nothing */
+	public void onInterrupted(HeEvent event) {
+		// TODO Auto-generated method stub
+		
 	}
 
 }

@@ -5,6 +5,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 
+import com.s8.core.web.helium.HeEvent;
+
 class Unwrapper  {
 
 	public final StdSslInbound in;
@@ -271,7 +273,7 @@ class Unwrapper  {
 			 * client tries to renegotiate, Java may terminate the connection.
 			 */
 
-			in.onSslFailed(exception);
+			in.onSslInterrupted(HeEvent.SSL_ENGINE_EXCEPTION);
 			return false;
 		}
 		catch (RuntimeException exception) {
@@ -286,7 +288,7 @@ class Unwrapper  {
 				System.out.println("Try casting to plain text: " + new String(bytes));
 			}
 
-			in.onSslFailed(exception);
+			in.onSslInterrupted(HeEvent.SSL_RUNTIME_EXCEPTION);
 			return false;
 		}
 	}

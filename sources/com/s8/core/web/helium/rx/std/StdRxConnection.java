@@ -8,12 +8,48 @@ import java.nio.channels.SocketChannel;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeInbound;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
 import com.s8.core.web.helium.rx.RxSocketConfiguration;
 
 /**
+ * 
+ * Important notice
+ * 
+ * The rule is: only the selector thread touches the SelectionKey and the
+ * SocketChannel. close() is called from anywhere else: a Silicon engine thread
+ * inside onReceived, the HTTP/2 layer sending GOAWAY, Tungsten's watchdog, the
+ * agent on SHUTDOWN. If close() closed the channel directly from that thread,
+ * three things go wrong:
+ * 
+ * Cancelled key during the loop's own work. Closing a channel cancels its key.
+ * If the selector thread is at that moment inside process() for that
+ * connection, its next isReadable() / isWritable() / interestOps() call throws
+ * CancelledKeyException. That is unchecked, serve() catches only IOException,
+ * and the loop dies. This is the exact crash you just nailed, in its
+ * cross-thread form. The in-thread form was inbound.read() closing while
+ * process() still had isWritable() to run, which you fixed by returning an
+ * HeEvent and closing after all ops. Concurrent I/O on the channel. The loop
+ * may be in socketChannel.read() or write() while the other thread closes it.
+ * You get AsynchronousCloseException on the loop thread, again reported as an
+ * error rather than a clean closure. Pool consistency. Removing the connection
+ * from the Pool is not thread safe (its javadoc says so). Only the loop may
+ * null the slot, and it does that from update() when it sees CLOSING or CLOSED.
+ * 
+ * So close() publishes an intent, state = CLOSING (volatile, so visible), and
+ * wakeup() makes the loop act on it right away. The loop then runs update() at
+ * the top of the next iteration, finds CLOSING, and calls rxClose() at a point
+ * where it is not in the middle of any key or channel operation. Same reason
+ * receive() and send() set a need flag and wake up instead of calling
+ * interestOps() themselves: interestOps() from a foreign thread blocks until
+ * the selector returns from select() on some JDKs, and races with the loop's
+ * own cache observerFilter.
+ * 
+ * The one exception is rxClose() called from runOperations()'s case CLOSING and
+ * from onRxInterrupted(): both run on the loop thread, after all ops of that
+ * pass, so they respect the rule.
  * 
  * @author pc
  *
@@ -55,7 +91,7 @@ public class StdRxConnection implements HeConnection {
 	/**
 	 * the current state of connection
 	 */
-	State state;
+	volatile State state;
 
 
 	// private AtomicBoolean isConnectingRequested;
@@ -121,7 +157,6 @@ public class StdRxConnection implements HeConnection {
 		this.selectionKey = selectionKey;
 	}
 
-
 	public boolean isRegistered() {
 		return selectionKey != null;
 	}
@@ -186,14 +221,11 @@ public class StdRxConnection implements HeConnection {
 	 */
 	public void connect() {
 
-		if(isRegistered()) {
+		// update status
+		state = State.WAITING_FOR_CONNECTION_COMPLETION;
 
-			// update status
-			state = State.WAITING_FOR_CONNECTION_COMPLETION;
-
-			// notify selector
-			endpoint.keySelectorWakeup();
-		}
+		// notify selector
+		endpoint.keySelectorWakeup();
 
 	}
 
@@ -269,8 +301,6 @@ public class StdRxConnection implements HeConnection {
 	}
 
 
-
-
 	/* <connection-processing> */
 
 	/**
@@ -290,7 +320,7 @@ public class StdRxConnection implements HeConnection {
 	 */
 	boolean update() {
 
-		if(isRegistered()) {
+		if(selectionKey != null) { /* is registered */
 			if(socketChannel.isOpen()) {
 
 				int ops = 0;
@@ -361,80 +391,88 @@ public class StdRxConnection implements HeConnection {
 	 */
 	void process() {
 		
-		if(isRegistered()) {
+		if(selectionKey != null) {
 
-			try {
-				// Duplicate security line
-				if(selectionKey.isValid()) {
-					
-					switch(state) {
-
-					case NOT_INITIATED : // idle, do nothing
-						break;
-
-					case WAITING_FOR_CONNECTION_COMPLETION :
-
-
-						// filter OP_CONNECT
-						if (selectionKey.isConnectable() && socketChannel.isConnectionPending()) {
-
-							// try to finish connection
-							boolean isNowConnected = socketChannel.finishConnect();
-
-							// stop requesting connection if now connected, continue otherwise
-							if(isNowConnected) { state = State.CONNECTED; }
-						}
-						break;
-
-					case CONNECTED :
-
-						// filter OP_READ
-						if (selectionKey.isReadable()) { inbound.read(); }
-
-						// filter OP_WRITE
-						if (selectionKey.isWritable()) { outbound.write(); }
-
-						break;
-
-					case CLOSING: rxClose();
-					break;
-
-					case CLOSED:
-						// idle, nothing to do
-						break;
-					}
-				}
+			HeEvent event = runOperations();
+			if(event != HeEvent.NONE) {
+				onRxInterrupted(event);
 			}
-			catch (IOException exception) {
-
-				// try to re-launch, so don't stop
-				//
-				if(rxIsLayerVerbose) {
-					System.out.println("[RxConnection]: connection push has encountered an error: "+exception.getMessage());
-					System.out.println("[RxConnection]: SKIPPED and continued");	
-				}
-
-				// close connection
-				onRxFailed(exception);
-			}
-
 		}
 	}
 
+		
+	private HeEvent runOperations() {
+		// Duplicate security line
+		if(selectionKey.isValid()) {
+			
+			switch(state) {
+
+			case NOT_INITIATED : // idle, do nothing
+				break;
+
+			case WAITING_FOR_CONNECTION_COMPLETION :
+
+
+				// filter OP_CONNECT
+				if (selectionKey.isConnectable() && socketChannel.isConnectionPending()) {
+
+					// try to finish connection
+					boolean isNowConnected = false;
+					try {
+						isNowConnected = socketChannel.finishConnect();
+					}
+					catch (IOException exception) {
+
+						// try to re-launch, so don't stop
+						//
+						if(rxIsLayerVerbose) {
+							System.out.println("[RxConnection]: connection push has encountered an error: "+exception.getMessage());
+							System.out.println("[RxConnection]: SKIPPED and continued");	
+						}
+
+						// close connection
+						return HeEvent.RX_CONNECT_FAILED;
+					}
+
+					// stop requesting connection if now connected, continue otherwise
+					if(isNowConnected) { state = State.CONNECTED; }
+				}
+				break;
+
+			case CONNECTED :
+
+				// filter OP_READ
+				if (selectionKey.isReadable()) { 
+					HeEvent result = inbound.read();
+					if(result != HeEvent.NONE) { return result; }
+				}
+
+				// filter OP_WRITE
+				if (selectionKey.isWritable()) { 
+					HeEvent result = outbound.write();
+					if(result != HeEvent.NONE) { return result; }
+				}
+
+				break;
+
+			case CLOSING: rxClose();
+			break;
+
+			case CLOSED:
+				// idle, nothing to do
+				break;
+			}
+		}
+		return HeEvent.NONE;
+	}
 
 	
 	/**
 	 * To be called exclusively from within inbound.read, outbound.write (for thread safety reason)
 	 */
-	void onRxRemotelyClosed() {
+	void onRxInterrupted(HeEvent event) {
 		rxClose();
-		handler.onRemotelyClosed();
-	}
-
-
-	void onRxFailed(IOException exception) {
-		rxClose();
-		handler.onFailed(exception);
+		handler.onInterrupted(event);
 	}
 	
 	
@@ -444,7 +482,7 @@ public class StdRxConnection implements HeConnection {
 	 *
 	 * @param connection the connection to finalize
 	 */
-	private void rxClose() {
+	void rxClose() {
 		// close underlying channel
 		try {
 			socketChannel.close();	
@@ -454,17 +492,22 @@ public class StdRxConnection implements HeConnection {
 		}
 
 		// Requests that the registration of this key's channel with its selector be cancelled.
-		try {
-			selectionKey.cancel();
-		}
-		catch (CancelledKeyException exception) {
-			exception.printStackTrace();
+		if(selectionKey != null) {
+			try {
+				selectionKey.cancel();
+			}
+			catch (CancelledKeyException exception) {
+				exception.printStackTrace();
+			}	
 		}
 		state = State.CLOSED;
 	}
 	
 	
 	
+	/**
+	 * see rule of the rx connection to get why not closed direclty
+	 */
 	@Override
 	public void close() {
 		state = State.CLOSING;
@@ -483,6 +526,8 @@ public class StdRxConnection implements HeConnection {
 	public HeOutbound getOutbound() {
 		return outbound;
 	}
+
+
 
 
 

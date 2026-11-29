@@ -8,7 +8,7 @@ import com.s8.core.arch.silicon.watch.WatchSiTask;
  * @author pierreconvert
  *
  */
-public class SelectKeysTask implements WatchSiTask {
+class SelectKeysTask implements WatchSiTask {
 
 
 	/**

@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.http2.std;
 
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 
 public abstract class StdHttp2ConnectionController {
@@ -24,8 +25,6 @@ public abstract class StdHttp2ConnectionController {
 	 */
 	public abstract void onMessageReceived(Http2Request request);
 	
-	
-	public abstract void onRemotelyClosed();
 
-	public abstract void onFailed(Exception exception);
+	public abstract void onInterrupted(HeEvent event);
 }
