@@ -1,5 +1,6 @@
 package com.s8.core.web.helium.http2.client;
 
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 
@@ -74,6 +75,22 @@ public abstract class Http2ClientController extends StdHttp2ConnectionController
 	 * @param cause human-readable cause of the termination
 	 */
 	public abstract void onClosed(String cause);
+
+
+	/**
+	 * <p>
+	 * Raw transport interruption event (see {@link HeEvent}), forwarded by the
+	 * connection right before it terminates itself. Default: nothing, since
+	 * {@link #onClosed(String)} fires immediately after with the event as
+	 * cause. Override only to inspect the raw event.
+	 * </p>
+	 *
+	 * @param event the interruption event reported by the transport
+	 */
+	@Override
+	public void onInterrupted(HeEvent event) {
+		/* default: nothing, onClosed follows */
+	}
 
 
 	/**

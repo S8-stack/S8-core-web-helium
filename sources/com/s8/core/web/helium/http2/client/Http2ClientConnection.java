@@ -1,6 +1,5 @@
 package com.s8.core.web.helium.http2.client;
 
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -9,8 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeInboundHandler;
-import com.s8.core.web.helium.HeOutboundHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
@@ -32,22 +30,20 @@ import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
  * receivers (which call {@code connection.getStream(id)}) transparently feed
  * client streams. {@link #openStream()} allocates odd identifiers in
  * increasing order (RFC 7540 §5.1.1).</li>
- * <li><b>Termination detection</b>: the shared HTTP/2 inbound and outbound
- * ignore {@code onRemotelyClosed} / {@code onReceptionFailed} /
- * {@code onFailed}. The handlers exposed to the transport are wrapped so that
- * these events terminate the connection: pending streams are aborted and the
- * {@link Http2ClientController#onClosed(String)} callback fires exactly
- * once. {@link #close()} (local closing, GOAWAY, protocol error) goes through
- * the same path.</li>
- * <li><b>Outbound accessor</b>: {@link #getOutbound()} returns the HTTP/2
- * outbound (the shared class returns {@code null}).</li>
+ * <li><b>Termination</b>: a transport-level interruption (remote closure, I/O
+ * failure, SSL close_notify...) reaches the connection through the
+ * {@code HeConnectionHandler} contract, {@link #onInterrupted(HeEvent)}. It is
+ * overridden to terminate the connection: pending streams are aborted and the
+ * {@link Http2ClientController#onClosed(String)} callback fires exactly once.
+ * {@link #close()} (local closing, GOAWAY, protocol error) goes through the
+ * same path.</li>
  * </ul>
  *
  * <h2>Threading</h2>
  * <p>
  * {@link #openStream()}, {@link #send}, {@link #close()} and the accessors are
- * thread-safe. Frame processing is ENDPOINT OPERATED by the transport selector
- * loop.
+ * thread-safe. Frame processing and {@link #onInterrupted(HeEvent)} are
+ * ENDPOINT OPERATED by the transport selector loop.
  * </p>
  *
  * @author pc
@@ -75,21 +71,15 @@ public class Http2ClientConnection extends StdHttp2Connection {
 
 	private Http2ClientController clientController;
 
-	private final HeInboundHandler inboundHandler;
-
-	private final HeOutboundHandler outboundHandler;
-
 
 	/**
-	 * @param transport     the transport connection (SSL or plain)
+	 * @param transport     the transport connection (Rx, or SSL over Rx)
 	 * @param name          the endpoint name (for logs)
 	 * @param configuration the HTTP/2 layer configuration
 	 */
 	public Http2ClientConnection(HeConnection transport, String name, Http2Configuration configuration) {
 		super(transport, name, false /* client side */, configuration);
 		this.transport = transport;
-		this.inboundHandler = new InboundHandler();
-		this.outboundHandler = new OutboundHandler();
 	}
 
 
@@ -182,32 +172,31 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	/* </streams> */
 
 
-
-	/**
-	 * Handler exposed to the transport: the shared inbound, wrapped to detect
-	 * termination.
-	 */
-	@Override
-	public HeInboundHandler getInboundHandler() {
-		return inboundHandler;
-	}
-
-
-	/**
-	 * Handler exposed to the transport: the shared outbound, wrapped to detect
-	 * termination.
-	 */
-	@Override
-	public HeOutboundHandler getOutboundHandler() {
-		return outboundHandler;
-	}
-
-
 	/**
 	 * @return the transport connection this HTTP/2 connection runs on
 	 */
 	public HeConnection getTransport() {
 		return transport;
+	}
+
+
+	/**
+	 * <p>
+	 * ENDPOINT OPERATED. The transport was interrupted (see {@link HeEvent}:
+	 * remote closure, read/write/connect failure, SSL close_notify or engine
+	 * failure) and <b>has already closed at its level</b>. The raw event is
+	 * forwarded to the controller (shared behaviour), then the connection is
+	 * terminated without closing the transport again: pending streams are
+	 * aborted and {@link Http2ClientController#onClosed(String)} fires with the
+	 * event name as cause.
+	 * </p>
+	 *
+	 * @param event the interruption event reported by the transport
+	 */
+	@Override
+	public void onInterrupted(HeEvent event) {
+		super.onInterrupted(event);
+		terminate("interrupted: " + event, false);
 	}
 
 
@@ -220,7 +209,7 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	 */
 	@Override
 	public void close() {
-		terminate("closed");
+		terminate("closed", true);
 	}
 
 
@@ -233,17 +222,21 @@ public class Http2ClientConnection extends StdHttp2Connection {
 
 
 	/**
-	 * Terminate once: close the transport (shared behaviour), abort every
-	 * pending stream, notify the controller.
+	 * Terminate once: optionally close the transport (shared behaviour), abort
+	 * every pending stream, notify the controller.
 	 *
-	 * @param cause human-readable cause
+	 * @param cause            human-readable cause
+	 * @param isClosingTransport false when the transport already closed itself
+	 *                         (interruption), true for a local closing
 	 */
-	private void terminate(String cause) {
+	private void terminate(String cause, boolean isClosingTransport) {
 		if(isClosed.compareAndSet(false, true)) {
 			if(HTTP2_isVerbose()) {
 				System.out.println("[Http2ClientConnection] terminated: " + cause);
 			}
-			try { super.close(); } catch (Throwable t) { t.printStackTrace(); }
+			if(isClosingTransport) {
+				try { super.close(); } catch (Throwable t) { t.printStackTrace(); }
+			}
 
 			List<Http2ClientStream> pending = new ArrayList<>(streams.values());
 			streams.clear();
@@ -256,42 +249,4 @@ public class Http2ClientConnection extends StdHttp2Connection {
 		}
 	}
 
-
-	/**
-	 * Inbound handler wrapper: delegates to the shared inbound and turns
-	 * transport-level termination events into connection termination.
-	 */
-	private class InboundHandler implements HeInboundHandler {
-
-		@Override
-		public void onReinitializing() { inbound.onReinitializing(); }
-
-		@Override
-		public int getRequiredInitialBufferCapacity() { return inbound.getRequiredInitialBufferCapacity(); }
-
-		@Override
-		public void onReceived(ByteBuffer buffer) { inbound.onReceived(buffer); }
-
-		
-	}
-
-
-	/**
-	 * Outbound handler wrapper: delegates to the shared outbound and turns
-	 * transport-level termination events into connection termination.
-	 */
-	private class OutboundHandler implements HeOutboundHandler {
-
-		@Override
-		public int getRequiredInitialBufferCapacity() { return outbound.getRequiredInitialBufferCapacity(); }
-
-		@Override
-		public void onSending(ByteBuffer buffer) { outbound.onSending(buffer); }
-
-		@Override
-		public void onSent(int nBytesWritten) { outbound.onSent(nBytesWritten); }
-
-		
-	}
-	
 }

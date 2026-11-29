@@ -72,8 +72,6 @@ public class TestRx02 {
 
 		},
 				new DebugRxOutboundController(connection.getOutbound()) {
-			public @Override void onRemotelyClosed() { /* ... */ }
-
 			public @Override void onSending(ByteBuffer buffer) {
 				writeNetworkBuffer(bytes);
 				connection.send();

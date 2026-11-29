@@ -46,12 +46,13 @@ import com.s8.core.web.helium.http2.std.out.response.Http2Response;
  * (and a fresh back connection is opened).
  * </p>
  *
- * <h2>Known limitation</h2>
  * <p>
- * The shared server-side classes offer no hook on front connection closure, so
- * a back connection outlives the front connection that spawned it until the
- * target closes it. Mirroring is therefore exact in the opening direction and
- * best-effort in the closing direction.
+ * Closing is mirrored too: when a front connection is interrupted (source
+ * closed, I/O failure, SSL close_notify), the front controller receives
+ * {@code onInterrupted(HeEvent)} and closes its back connection, so the target
+ * sees the closure. Requests still pending on that back connection are
+ * aborted; their 502 responses target a front connection that is gone and are
+ * dropped by the transport.
  * </p>
  *
  * <h2>Header handling (RFC 7540 §8.1.2, RFC 7230 §5.7.1)</h2>
@@ -94,6 +95,7 @@ public class Http2Router {
 
 	/* <counters> */
 	private final AtomicInteger frontConnectionCount = new AtomicInteger();
+	private final AtomicInteger frontInterruptedCount = new AtomicInteger();
 	private final AtomicInteger backConnectionCount = new AtomicInteger();
 	private final AtomicInteger backConnectFailureCount = new AtomicInteger();
 	private final AtomicInteger backClosedCount = new AtomicInteger();
@@ -161,6 +163,9 @@ public class Http2Router {
 
 	/** @return number of front connections accepted so far */
 	public int getFrontConnectionCount() { return frontConnectionCount.get(); }
+
+	/** @return number of front connections interrupted by the source or the network */
+	public int getFrontInterruptedCount() { return frontInterruptedCount.get(); }
 
 	/** @return number of back connections successfully initiated so far */
 	public int getBackConnectionCount() { return backConnectionCount.get(); }
@@ -316,11 +321,23 @@ public class Http2Router {
 		}
 
 
-	
+
+		/**
+		 * ENDPOINT OPERATED (front loop). The front connection was interrupted
+		 * (source closed, I/O failure, SSL close_notify) and the front transport
+		 * has already closed at its level. Mirroring in the closing direction:
+		 * the back connection is closed so the target sees the closure too.
+		 * Streams still pending on it are aborted; their 502 handlers produce a
+		 * response on the gone front connection, which the transport drops.
+		 */
 		@Override
 		public void onInterrupted(HeEvent event) {
-			// TODO Auto-generated method stub
-			
+			frontInterruptedCount.incrementAndGet();
+			if(isVerbose) {
+				System.out.println("[Http2Router] front connection interrupted (" + event + "), closing back connection");
+			}
+			Http2ClientConnection backConnection = back;
+			if(backConnection != null && !backConnection.isClosed()) { backConnection.close(); }
 		}
 	}
 
@@ -351,11 +368,15 @@ public class Http2Router {
 			if(front.connection != null) { front.connection.close(); }
 		}
 
-		
 
+
+		/**
+		 * ENDPOINT OPERATED (back loop). Raw interruption of the back transport;
+		 * nothing to do here, {@link #onClosed(String)} follows at once.
+		 */
 		@Override
 		public void onInterrupted(HeEvent event) {
-			
+			/* nothing: onClosed follows */
 		}
 	}
 }

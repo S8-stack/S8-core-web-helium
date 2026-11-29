@@ -1,7 +1,5 @@
 package com.s8.core.web.helium.tests.s3l.debug2;
 
-import java.io.IOException;
-
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 
@@ -11,8 +9,8 @@ import com.s8.core.web.helium.HeOutboundHandler;
  * <p>
  * Base outbound handler for S3L tests: keeps a reference to the S3L outbound
  * and provides no-op defaults for every callback but {@code onSending}, which
- * the test implements. Replaces the former {@code SslOutboundHandler}
- * dependency, which no longer exists.
+ * the test implements. Interruptions are reported to the connection handler,
+ * not here.
  * </p>
  */
 public abstract class DebugS3lOutboundHandler implements HeOutboundHandler {
@@ -40,14 +38,5 @@ public abstract class DebugS3lOutboundHandler implements HeOutboundHandler {
 
 	@Override
 	public void onSent(int nBytesWritten) {
-	}
-
-	@Override
-	public void onRemotelyClosed() {
-	}
-
-	@Override
-	public void onFailed(IOException exception) {
-		System.err.println("[DebugS3lOutboundHandler] sending failed: " + exception.getMessage());
 	}
 }

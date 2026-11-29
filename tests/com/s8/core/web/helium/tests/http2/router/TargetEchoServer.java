@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeEndpoint;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Server;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
@@ -39,6 +40,9 @@ public class TargetEchoServer {
 
 	public final AtomicInteger requestCount = new AtomicInteger();
 
+	/** number of connections interrupted (closed by the client or the network) */
+	public final AtomicInteger interruptedCount = new AtomicInteger();
+
 	private final HTTP2_Server server;
 
 
@@ -61,6 +65,18 @@ public class TargetEchoServer {
 			public StdHttp2ConnectionController createHttp2Controller() {
 				connectionCount.incrementAndGet();
 				return new StdHttp2ConnectionController() {
+
+					/**
+					 * The client connection was interrupted and closed by the
+					 * transport: nothing to release on this side, count it.
+					 */
+					@Override
+					public void onInterrupted(HeEvent event) {
+						interruptedCount.incrementAndGet();
+						if(isVerbose) {
+							System.out.println("[TargetEchoServer] connection interrupted: " + event);
+						}
+					}
 
 					@Override
 					public void onBound() { /* nothing */ }

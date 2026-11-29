@@ -1,12 +1,12 @@
 package com.s8.core.web.helium.tests.s3l.debug1;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.HeOutboundHandler;
 
@@ -80,16 +80,6 @@ public abstract class DebugS3lConnectionHandler implements HeConnectionHandler {
 			public int getRequiredInitialBufferCapacity() {
 				return -1;
 			}
-
-			@Override
-			public void onRemotelyClosed() throws IOException {
-				System.out.println("[DebugS3lConnectionHandler] remotely closed");
-			}
-
-			@Override
-			public void onReceptionFailed(IOException exception) throws IOException {
-				System.err.println("[DebugS3lConnectionHandler] reception failed: " + exception.getMessage());
-			}
 		};
 
 
@@ -119,15 +109,6 @@ public abstract class DebugS3lConnectionHandler implements HeConnectionHandler {
 
 			@Override
 			public void onSent(int nBytesWritten) {
-			}
-
-			@Override
-			public void onRemotelyClosed() {
-			}
-
-			@Override
-			public void onFailed(IOException exception) {
-				System.err.println("[DebugS3lConnectionHandler] sending failed: " + exception.getMessage());
 			}
 		};
 	}
@@ -168,5 +149,13 @@ public abstract class DebugS3lConnectionHandler implements HeConnectionHandler {
 
 	@Override
 	public void initialize() {
+	}
+
+	/**
+	 * The connection was interrupted and closed at S3L/Rx level: just log it.
+	 */
+	@Override
+	public void onInterrupted(HeEvent event) {
+		System.out.println("[DebugS3lConnectionHandler] interrupted: " + event);
 	}
 }
