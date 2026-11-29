@@ -29,7 +29,7 @@ import com.s8.core.web.helium.http2.std.out.response.Http2Response;
  * HTTP/2 reverse proxy: an {@link HTTP2_Server} on the <b>front</b> side
  * (facing source clients, usually over SSL) coupled with an
  * {@link HTTP2_Client} on the <b>back</b> side (facing one target server,
- * usually over a plain LAN link). Every request received on a front connection
+ * usually directly over Rx on a LAN link). Every request received on a front connection
  * is forwarded on the back connection mirroring it, and the target's response
  * is relayed back on the same front stream.
  * </p>
@@ -108,9 +108,10 @@ public class Http2Router {
 	 * </p>
 	 *
 	 * @param frontTransport     the front transport server endpoint (an
-	 *                           {@code SslServer} or a {@code PlainServer} over
-	 *                           an {@code StdRxServer}); the router installs
-	 *                           the HTTP/2 server on it
+	 *                           {@code SslServer} over an {@code StdRxServer},
+	 *                           or the {@code StdRxServer} itself for an
+	 *                           un-encrypted front); the router installs the
+	 *                           HTTP/2 server on it
 	 * @param frontConfiguration the front web configuration (HTTP/2 layer
 	 *                           settings)
 	 * @param backClient         the HTTP/2 client used to reach the target

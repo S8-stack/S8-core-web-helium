@@ -1,8 +1,5 @@
 package com.s8.core.web.helium.http2.client;
 
-import com.s8.core.web.helium.HeConnectionHandler;
-import com.s8.core.web.helium.HeInboundHandler;
-import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 
@@ -13,7 +10,9 @@ import com.s8.core.web.helium.http2.std.in.request.Http2Request;
  * Application-side controller of a client HTTP/2 connection
  * ({@link Http2ClientConnection}). It extends the shared
  * {@link StdHttp2ConnectionController} so that the shared connection class can
- * bind it, and adds the connection-level events a client cares about.
+ * bind it, and adds the connection-level events a client cares about. HTTP/2
+ * is the top of the stack: the controller is the only thing driving the
+ * connection, nothing wraps it as an {@code HeConnection}.
  * </p>
  * <p>
  * On the client side, messages are not dispatched at connection level: each
@@ -31,7 +30,7 @@ import com.s8.core.web.helium.http2.std.in.request.Http2Request;
  *
  * @author pc
  */
-public abstract class Http2ClientController extends StdHttp2ConnectionController implements HeConnectionHandler {
+public abstract class Http2ClientController extends StdHttp2ConnectionController {
 
 
 	/**
@@ -82,23 +81,5 @@ public abstract class Http2ClientController extends StdHttp2ConnectionController
 	 */
 	public Http2ClientConnection getClientConnection() {
 		return (Http2ClientConnection) connection;
-	}
-
-
-	/**
-	 * {@link HeConnectionHandler} convenience: the connection's inbound handler.
-	 */
-	@Override
-	public HeInboundHandler getInboundHandler() {
-		return connection != null ? connection.getInboundHandler() : null;
-	}
-
-
-	/**
-	 * {@link HeConnectionHandler} convenience: the connection's outbound handler.
-	 */
-	@Override
-	public HeOutboundHandler getOutboundHandler() {
-		return connection != null ? connection.getOutboundHandler() : null;
 	}
 }

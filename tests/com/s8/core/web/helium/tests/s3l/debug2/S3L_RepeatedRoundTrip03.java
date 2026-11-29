@@ -3,26 +3,45 @@ package com.s8.core.web.helium.tests.s3l.debug2;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.std.StdRxClient;
+import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
-import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
 
 
+/**
+ * <h1>S3L_RepeatedRoundTrip03</h1>
+ * <p>
+ * Stress round trip over the S3L layer: the client sends
+ * {@value #MAX_PING_NUMBER} numbered PING messages, the server echoes each one
+ * back, and the client checks that the echoes come back in order. Prints
+ * "[client-side] all N pings acknowledged" at the end, and "Ping number
+ * mismatch" on any out-of-order echo.
+ * </p>
+ * <p>
+ * Each message is {@link #REQUEST_HEADER} followed by a 4-byte big-endian ping
+ * number. Producers only write whole messages that fit in the buffer offered by
+ * the S3L outbound, and re-request a send when some remain.
+ * </p>
+ */
 public class S3L_RepeatedRoundTrip03 {
 
 
 	private final static byte[] REQUEST_HEADER = "This is a PING request: ping=".getBytes(StandardCharsets.US_ASCII);
 
 	private final static int REQUEST_HEADER_LENGTH = REQUEST_HEADER.length;
+
+	private final static int MESSAGE_LENGTH = REQUEST_HEADER_LENGTH + 4;
+
+	public final static int MAX_PING_NUMBER = 27800;
 
 
 	public static void main(String[] args) throws Exception {
@@ -33,145 +52,128 @@ public class S3L_RepeatedRoundTrip03 {
 
 		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/s3l/server_config.xml");
 
-		//serverConfig.isRxVerbose = true;
-
-		//SSLContext context = SSL_Module.createContext(serverConfig);
 		SiliconEngine ng = new SiliconEngine(appConfiguration);
 		ng.start();
 
 
-		StdS3lServer server = new StdS3lServer(serverConfig) {
+		/* server: echo every ping back, per connection */
+		StdS3lServer server = new StdS3lServer(new StdRxServer(ng, serverConfig), serverConfig);
+		server.bindHandler(connection -> {
 
-			private final ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<Integer>();
+			ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<Integer>();
 
+			return new DebugS3lConnectionHandler(
+					connection,
+					new DebugS3lInboundHandler(connection.getInbound()) {
 
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-			@Override
-			public SslConnectionHandler createS3lHandler(SslConnection connection) {
-				return new DebugS3lConnectionHandler(
-						connection, 
-						new SslInboundHandler(connection.getInbound()) {
-
-
-							@Override
-							public void onReceived(ByteBuffer buffer) {
-								while(buffer.remaining() >= REQUEST_HEADER_LENGTH + 4) {
-									byte[] bytes = new byte[REQUEST_HEADER_LENGTH];
-									buffer.get(bytes);
-									int pingNumber = buffer.getInt();
-									System.out.println("[server-side S3lInbound (test)] received: "+new String(bytes)+" "+pingNumber);
-									queue.add(pingNumber);
-									connection.send();
-								}
+						@Override
+						public void onReceived(ByteBuffer buffer) {
+							boolean hasReceived = false;
+							while(buffer.remaining() >= MESSAGE_LENGTH) {
+								byte[] bytes = new byte[REQUEST_HEADER_LENGTH];
+								buffer.get(bytes);
+								int pingNumber = buffer.getInt();
+								System.out.println("[server-side S3lInbound (test)] received: " + new String(bytes) + " " + pingNumber);
+								queue.add(pingNumber);
+								hasReceived = true;
 							}
+							if(hasReceived) { connection.send(); }
+						}
+					},
+					new DebugS3lOutboundHandler(connection.getOutbound()) {
 
-							@Override
-							public void onReinitializing() {
+						@Override
+						public void onSending(ByteBuffer buffer) {
+							while(!queue.isEmpty() && buffer.remaining() >= MESSAGE_LENGTH) {
+								int pingNumber = queue.poll();
+								buffer.put(REQUEST_HEADER);
+								buffer.putInt(pingNumber);
 							}
-
-						},
-						new SslOutboundHandler(connection.getOutbound()) {
-
-							@Override
-							public void onSending(ByteBuffer buffer) {
-								while(!queue.isEmpty()) {
-									int pingNumber = queue.poll();
-									buffer.put(REQUEST_HEADER);
-									buffer.putInt(pingNumber);
-								}
-							}
-
-							@Override
-							public void onHandshakingCompleted() {
-							}
-
-							@Override
-							public void onReinitializing() {
-							}
-						});
-			}
-		};
+							if(!queue.isEmpty()) { connection.send(); }
+						}
+					});
+		});
 
 
 		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/s3l/client_config.xml");
 
+		/* client: S3L over an auto-connecting Rx client (primary connection opened on start) */
+		StdRxClient rxClient = new StdRxClient(ng, clientConfig);
 
-		StdS3lClient client = new StdS3lClient(clientConfig) {
+		StdS3lClient client = new StdS3lClient(rxClient, clientConfig) {
 
+			/** next ping number to send */
 			private volatile int pingNumber = 0;
 
-			private int maxPingNumber = 27800;
-			
+			/** ping numbers sent and not yet acknowledged, in order */
 			private final ConcurrentLinkedQueue<Integer> queue = new ConcurrentLinkedQueue<Integer>();
-			
+
+			private final AtomicInteger acknowledged = new AtomicInteger();
+
+
+			/**
+			 * Application handler of the (primary) S3L connection: send all pings
+			 * as fast as the buffer allows, verify the echoes in order.
+			 */
 			@Override
-			public void stop(Event stopping) { /* nothing */ }
-
-
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-
-			@Override
-			public SslConnectionHandler createS3lHandler(S3lConnection connection) {
+			public HeConnectionHandler createS3lHandler(S3lConnection connection) {
 				return new DebugS3lConnectionHandler(
 						connection,
-						new SslInboundHandler(connection.getInbound()) {
-
+						new DebugS3lInboundHandler(connection.getInbound()) {
 
 							@Override
 							public void onReceived(ByteBuffer buffer) {
-								while(buffer.remaining() >= REQUEST_HEADER_LENGTH + 4) {
+								while(buffer.remaining() >= MESSAGE_LENGTH) {
 									byte[] bytes = new byte[REQUEST_HEADER_LENGTH];
 									buffer.get(bytes);
 									int value = buffer.getInt();
-									if(value != queue.poll()) { System.err.print("Ping number mismatch"); }
-									System.out.println("[client-side S3lInbound (test)] received: "+new String(bytes)+" "+value);	
+									Integer expected = queue.poll();
+									if(expected == null || value != expected) {
+										System.err.println("Ping number mismatch: got " + value + ", expected " + expected);
+									}
+									System.out.println("[client-side S3lInbound (test)] received: " + new String(bytes) + " " + value);
+									if(acknowledged.incrementAndGet() == MAX_PING_NUMBER) {
+										System.out.println("[client-side] all " + MAX_PING_NUMBER + " pings acknowledged");
+									}
 								}
-								send();
-								
-							}
-
-							@Override
-							public void onReinitializing() {
-								
 							}
 						},
-						new SslOutboundHandler(connection.getOutbound()) {
+						new DebugS3lOutboundHandler(connection.getOutbound()) {
 
 							@Override
 							public void onSending(ByteBuffer buffer) {
-								while(pingNumber < maxPingNumber) {
+								while(pingNumber < MAX_PING_NUMBER && buffer.remaining() >= MESSAGE_LENGTH) {
 									buffer.put(REQUEST_HEADER);
 									buffer.putInt(pingNumber);
 									queue.add(pingNumber);
-									System.out.println("[client-side S3lOutbound (test)] sending: "+new String(REQUEST_HEADER)+" "+pingNumber);
-									pingNumber++;	
+									System.out.println("[client-side S3lOutbound (test)] sending: " + new String(REQUEST_HEADER) + " " + pingNumber);
+									pingNumber++;
 								}
+								if(pingNumber < MAX_PING_NUMBER) { connection.send(); }
 							}
-
-							@Override
-							public void onHandshakingCompleted() {
-								// TODO Auto-generated method stub
-								
-							}
-
-							@Override
-							public void onReinitializing() {
-								// TODO Auto-generated method stub
-								
-							}
-
 						});
 			}
+
+			@Override
+			public void stop(Event stopping) throws Exception { rxClient.stop(stopping); }
+
+			@Override
+			public String getName() { return rxClient.getName(); }
+
+			@Override
+			public void send() { rxClient.send(); }
+
+			@Override
+			public void receive() { rxClient.receive(); }
 		};
 
-		// lauching sequence
+		/* route the S3L connection created by the transport to createS3lHandler */
+		client.bindHandler(connection -> client.createS3lHandler((S3lConnection) connection));
 
+		// launching sequence
 		server.start();
 
 		client.start();
 		client.send();
 	}
-
 }

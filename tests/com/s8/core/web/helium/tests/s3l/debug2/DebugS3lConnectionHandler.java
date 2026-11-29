@@ -1,23 +1,37 @@
 package com.s8.core.web.helium.tests.s3l.debug2;
 
-import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
-import com.s8.core.web.helium.ssl.in.SslInboundHandler;
-import com.s8.core.web.helium.ssl.out.SslOutboundHandler;
+import com.s8.core.web.helium.HeConnection;
+import com.s8.core.web.helium.HeConnectionHandler;
+import com.s8.core.web.helium.HeInboundHandler;
+import com.s8.core.web.helium.HeOutboundHandler;
 
-public class DebugS3lConnectionHandler implements SslConnectionHandler {
-	
-	
-	public final SslConnection connection;
-	
-	public final SslInboundHandler inbound;
-	
-	public final SslOutboundHandler outbound;
-	
-	
-	
 
-	public DebugS3lConnectionHandler(SslConnection connection, SslInboundHandler inbound, SslOutboundHandler outbound) {
+/**
+ * <h1>DebugS3lConnectionHandler</h1>
+ * <p>
+ * Test-side connection handler of an S3L connection assembled from an inbound
+ * handler and an outbound handler (see {@link DebugS3lInboundHandler} and
+ * {@link DebugS3lOutboundHandler}). Mirrors the SSL test helper
+ * {@code DebugSslConnectionController}: the S3L connection is a plain
+ * {@link HeConnection} for the layer above.
+ * </p>
+ */
+public class DebugS3lConnectionHandler implements HeConnectionHandler {
+
+
+	public final HeConnection connection;
+
+	public final HeInboundHandler inbound;
+
+	public final HeOutboundHandler outbound;
+
+
+	/**
+	 * @param connection the S3L connection
+	 * @param inbound    handler of delivered application bytes
+	 * @param outbound   producer of application bytes to send
+	 */
+	public DebugS3lConnectionHandler(HeConnection connection, HeInboundHandler inbound, HeOutboundHandler outbound) {
 		super();
 		this.connection = connection;
 		this.inbound = inbound;
@@ -25,29 +39,21 @@ public class DebugS3lConnectionHandler implements SslConnectionHandler {
 	}
 
 
-
 	@Override
-	public SslInboundHandler getSslInboundHandler() {
+	public HeInboundHandler getInboundHandler() {
 		return inbound;
 	}
 
 	@Override
-	public SslOutboundHandler getSslOutboundHandler() {
+	public HeOutboundHandler getOutboundHandler() {
 		return outbound;
 	}
-
-
 
 	@Override
 	public void onBound() {
 	}
 
-
-
 	@Override
 	public void initialize() {
 	}
-
-	
-
 }

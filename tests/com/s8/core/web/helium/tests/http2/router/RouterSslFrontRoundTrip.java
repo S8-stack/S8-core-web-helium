@@ -5,7 +5,6 @@ import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Client;
 import com.s8.core.web.helium.http2.router.Http2Router;
-import com.s8.core.web.helium.plain.PlainClient;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.ssl.SslClient;
@@ -15,7 +14,7 @@ import com.s8.core.web.helium.ssl.SslServer;
 /**
  * <h1>RouterSslFrontRoundTrip</h1>
  * <p>
- * Production-like scenario: source client → (TLS) → router → (plain LAN) →
+ * Production-like scenario: source client → (TLS) → router → (raw Rx, LAN) →
  * target server. The front side of the router runs over SSL using the
  * keystore of {@code config/http2/server_config.xml}; the source client runs
  * over {@code SslClient}. Exit code 0 on PASS, 1 on FAIL.
@@ -38,7 +37,7 @@ public class RouterSslFrontRoundTrip {
 		TargetEchoServer target = new TargetEchoServer(ng, targetPort, isVerbose);
 		target.start();
 
-		/* router: SSL front, plain back */
+		/* router: SSL front, Rx back */
 		HeWebConfiguration frontConfig = HeWebConfiguration.loadConfig("config/http2/server_config.xml");
 		frontConfig.name = "router-front";
 		frontConfig.port = routerPort;
@@ -50,7 +49,7 @@ public class RouterSslFrontRoundTrip {
 		backConfig.name = "router-back";
 		backConfig.http2Layer.isHTTP2Verbose = isVerbose;
 		StdRxClient backRx = new StdRxClient(ng, backConfig, false);
-		HTTP2_Client backClient = new HTTP2_Client(new PlainClient(backRx, isVerbose), backConfig);
+		HTTP2_Client backClient = new HTTP2_Client(backRx, backConfig);
 
 		Http2Router router = new Http2Router(frontTransport, frontConfig, backClient, "localhost", targetPort);
 		router.start();

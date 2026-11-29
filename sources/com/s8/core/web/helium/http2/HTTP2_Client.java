@@ -7,28 +7,40 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.web.helium.HeClient;
-import com.s8.core.web.helium.HeConnection;
-import com.s8.core.web.helium.HeConnectionHandler;
-import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.client.Http2ClientConnection;
 import com.s8.core.web.helium.http2.client.Http2ClientController;
+import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 
 
 /**
  * <h1>HTTP2_Client</h1>
  * <p>
- * HTTP/2 client endpoint: the client-side counterpart of {@link HTTP2_Server}.
- * It runs over any {@link HeClient} transport (an {@code SslClient} for
- * encrypted links, a {@code PlainClient} for un-encrypted LAN links) and
- * creates one {@link Http2ClientConnection} per transport connection.
+ * HTTP/2 client endpoint, counterpart of {@link HTTP2_Server}. It runs over an
+ * {@link HeClient} transport (an {@code StdRxClient} directly for un-encrypted
+ * LAN links, or an {@code SslClient} over it for encrypted links) and creates
+ * one {@link Http2ClientConnection} per transport connection.
+ * </p>
+ *
+ * <h2>HTTP/2 is the top of the stack</h2>
+ * <p>
+ * Like {@link StdHttp2Connection}, an {@link Http2ClientConnection} is an
+ * {@code HeConnectionHandler} for the transport below but is <b>not</b> an
+ * {@code HeConnection}: nothing stacks above HTTP/2. It is driven by an
+ * {@link Http2ClientController} (a {@code StdHttp2ConnectionController}), the
+ * way a server-side connection is driven by the controller returned by
+ * {@link HTTP2_Server#createHttp2Controller()}. Consequently this class is
+ * <b>not</b> an {@code HeClient}: it exposes no generic
+ * {@code connect(host, port, HeEndpointHandler)} and no legacy
+ * {@code send()} / {@code receive()}; connections are opened with
+ * {@link #connect(String, int, Http2ClientController)} only.
  * </p>
  *
  * <h2>Usage</h2>
  * <pre>
- * StdRxClient rx = new StdRxClient(config, false);
- * HTTP2_Client client = new HTTP2_Client(new PlainClient(rx, false), config);
+ * StdRxClient rx = new StdRxClient(ng, config, false);   // no auto-connect
+ * HTTP2_Client client = new HTTP2_Client(rx, config);
  * client.start();
  * Http2ClientConnection connection = client.connect("target", 8080, new Http2ClientController() {
  *     public void onClosed(String cause) { ... }
@@ -36,38 +48,22 @@ import com.s8.core.web.helium.http2.client.Http2ClientController;
  * connection.send(request, new Http2ResponseHandler() { ... });
  * </pre>
  *
- * <h2>Modes</h2>
- * <ul>
- * <li><b>Multi-connection</b>:
- * {@link #connect(String, int, Http2ClientController)} opens a connection per
- * call and returns it synchronously (the TCP connection completes
- * asynchronously; requests may be queued right away).</li>
- * <li><b>Legacy</b>: {@link #bindHandler(HeEndpointHandler)} declares the
- * handler of the primary connection opened by {@link #start()}. The handler
- * receives the {@link Http2ClientConnection} and must return an
- * {@link Http2ClientController} (which implements
- * {@link HeConnectionHandler} for this purpose).</li>
- * </ul>
- *
- * <h2>Previous state</h2>
+ * <h2>Transport requirement</h2>
  * <p>
- * The former implementation was a stub that threw "Not implemented yet" when
- * a connection was created; this is the first working revision.
+ * The transport must <b>not</b> auto-connect a primary connection on
+ * {@code start()}: the HTTP/2 client has no controller to give to a connection
+ * it did not open. The transport handler bound by this class therefore rejects
+ * any such connection with an {@link HeException}.
  * </p>
  *
  * @author pc
  */
-public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
+public class HTTP2_Client implements HTTP2_Endpoint {
 
 
 	private final HeClient transport;
 
 	private final Http2Configuration configuration;
-
-	/**
-	 * legacy primary connection handler
-	 */
-	protected HeEndpointHandler handler;
 
 	/**
 	 * connections created by this client (closed ones are pruned lazily)
@@ -81,7 +77,8 @@ public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
 	 * configuration is {@code configuration.http2Layer}.
 	 * </p>
 	 *
-	 * @param transport     the transport client (SSL or plain)
+	 * @param transport     the transport client (Rx, or SSL over Rx), configured
+	 *                      without auto-connect
 	 * @param configuration the web configuration
 	 */
 	public HTTP2_Client(HeClient transport, HeWebConfiguration configuration) {
@@ -89,72 +86,41 @@ public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
 		this.transport = transport;
 		this.configuration = configuration.http2Layer;
 
-		/* legacy primary connection */
-		transport.bindHandler(transportConnection -> createConnection(transportConnection, handler));
-	}
-
-
-	/**
-	 * Build the HTTP/2 connection over a transport connection, ask the endpoint
-	 * handler for its controller and bind it.
-	 *
-	 * @param transportConnection the transport connection
-	 * @param endpointHandler     factory of the controller (must return an
-	 *                            {@link Http2ClientController})
-	 * @return the HTTP/2 connection (also the connection handler of the
-	 *         transport)
-	 * @throws HeException if no handler is bound or the handler returns a
-	 *                     controller of the wrong type
-	 */
-	private Http2ClientConnection createConnection(HeConnection transportConnection, HeEndpointHandler endpointHandler) throws HeException {
-		if(endpointHandler == null) {
-			throw new HeException("[HTTP2_Client] No handler bound");
-		}
-		Http2ClientConnection connection = new Http2ClientConnection(transportConnection, transport.getName(), configuration);
-		HeConnectionHandler connectionHandler = endpointHandler.createConnectionHandler(connection);
-		if(!(connectionHandler instanceof Http2ClientController)) {
-			throw new HeException("[HTTP2_Client] handler must return an Http2ClientController");
-		}
-		connection.bind((Http2ClientController) connectionHandler);
-		connections.add(connection);
-		return connection;
+		/* a transport-initiated (auto-connect) connection has no controller: refuse it */
+		transport.bindHandler(transportConnection -> {
+			throw new HeException("[HTTP2_Client] connections must be opened through connect(host, port, controller); "
+					+ "configure the transport without auto-connect");
+		});
 	}
 
 
 	/**
 	 * <p>
-	 * <b>Legacy mode</b>: declare the handler of the primary connection (must
-	 * return an {@link Http2ClientController}).
-	 * </p>
-	 */
-	@Override
-	public void bindHandler(HeEndpointHandler handler) {
-		this.handler = handler;
-	}
-
-
-	/**
-	 * <p>
-	 * Open an HTTP/2 connection towards the given host and port, bound to the
-	 * given controller. Returns synchronously; the connection completes
-	 * asynchronously and the client preface/SETTINGS are sent as soon as the
-	 * transport is up. Requests sent before completion are queued.
+	 * Open an HTTP/2 connection towards the given host and port, driven by the
+	 * given controller. The transport connection is opened by the transport
+	 * client; the {@link Http2ClientConnection} is built over it and bound to the
+	 * controller inside the transport's handler callback, then returned.
 	 * </p>
 	 * <p>
-	 * Thread-safe.
+	 * Returns synchronously; the TCP connection completes asynchronously on the
+	 * transport loop and the client preface/SETTINGS are sent as soon as it is
+	 * up. Requests sent before completion are queued. Thread-safe.
 	 * </p>
 	 *
 	 * @param host       the target host
 	 * @param port       the target port
-	 * @param controller the connection controller
+	 * @param controller the connection controller (notified of termination
+	 *                   through {@link Http2ClientController#onClosed})
 	 * @return the connection
 	 * @throws IOException if the transport connection cannot be initiated
-	 * @throws HeException 
+	 * @throws HeException if the transport refuses the connection
 	 */
 	public Http2ClientConnection connect(String host, int port, Http2ClientController controller) throws IOException, HeException {
 		Http2ClientConnection[] capture = new Http2ClientConnection[1];
 		transport.connect(host, port, transportConnection -> {
-			Http2ClientConnection connection = createConnection(transportConnection, c -> controller);
+			Http2ClientConnection connection = new Http2ClientConnection(transportConnection, transport.getName(), configuration);
+			connection.bind(controller);
+			connections.add(connection);
 			capture[0] = connection;
 			return connection;
 		});
@@ -163,29 +129,8 @@ public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
 
 
 	/**
-	 * <p>
-	 * Generic form of {@link #connect(String, int, Http2ClientController)}: the
-	 * endpoint handler receives the {@link Http2ClientConnection} and must
-	 * return an {@link Http2ClientController}.
-	 * </p>
-	 * @throws HeException 
+	 * Start the transport.
 	 */
-	@Override
-	public HeConnection connect(String host, int port, HeEndpointHandler endpointHandler) throws IOException, HeException {
-		Http2ClientConnection[] capture = new Http2ClientConnection[1];
-		transport.connect(host, port, transportConnection -> {
-			Http2ClientConnection connection = createConnection(transportConnection, endpointHandler);
-			capture[0] = connection;
-			return connection;
-		});
-		return capture[0];
-	}
-
-
-	/**
-	 * Start the transport (and, in legacy mode, the primary connection).
-	 */
-	@Override
 	public void start() throws Exception {
 		startHTTP2();
 		transport.start();
@@ -200,35 +145,14 @@ public class HTTP2_Client implements HTTP2_Endpoint, HeClient {
 	}
 
 
-	@Override
+	/**
+	 * Stop the transport (which closes every connection).
+	 */
 	public void stop(Event stopping) throws Exception {
 		transport.stop(stopping);
 	}
 
 
-	/**
-	 * <p>
-	 * <b>Legacy mode</b>: request sending on the primary connection.
-	 * </p>
-	 */
-	@Override
-	public void send() {
-		transport.send();
-	}
-
-
-	/**
-	 * <p>
-	 * <b>Legacy mode</b>: request receiving on the primary connection.
-	 * </p>
-	 */
-	@Override
-	public void receive() {
-		transport.receive();
-	}
-
-
-	@Override
 	public String getName() {
 		return transport.getName();
 	}

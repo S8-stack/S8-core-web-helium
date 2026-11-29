@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeInboundHandler;
-import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
@@ -183,14 +182,6 @@ public class Http2ClientConnection extends StdHttp2Connection {
 
 	/* </streams> */
 
-
-	/**
-	 * The HTTP/2 outbound (the shared class returns {@code null}).
-	 */
-	@Override
-	public HeOutbound getOutbound() {
-		return outbound;
-	}
 
 
 	/**

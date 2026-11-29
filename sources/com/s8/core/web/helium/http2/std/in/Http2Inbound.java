@@ -8,7 +8,6 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -18,7 +17,18 @@ import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 
-public class Http2Inbound implements HeInbound, HeInboundHandler {
+public class Http2Inbound implements HeInboundHandler {
+	
+
+	/**
+	 * Default network buffer capacity for the Http2 layer.
+	 * Typical required NETWORK_INPUT_STARTING_CAPACITY is 16709. Instead, we add 
+	 * security margin up to: 2^14+2^10 = 17408.
+	 * And we finally settled at: 
+	 */
+	public final static int DEFAULT_BUFFER_CAPACITY = 17408;
+	
+	
 
 	public final StdHttp2Connection connection;
 	
@@ -106,43 +116,56 @@ public class Http2Inbound implements HeInbound, HeInboundHandler {
 	
 	@Override
 	public void onReceived(ByteBuffer buffer) {
-		
+
 		boolean isRunning = true;
+
+		/* false once a protocol error closed the connection: no re-arm then */
+		boolean isAlive = true;
 		try {
 			while(isRunning && reactFunc!=null && buffer.hasRemaining()) {
-				
+
 				int result = reactFunc.read(buffer);
-				
+
 				switch(result & 0xff) {
-				
-				
+
+
 				case MOVE_NEXT : {
 					reactFunc = reactFunc.getNextFunction();
 				} break;
-				
+
 				case STOP : {
 					isRunning = false;
 				} break;
-				
+
 				case STOP_AND_GET_MORE_NETWORK_BYTES : {
 					isRunning = false;
-					// TODO sslInbound.receive();
 				} break;
-				
+
 				case THROW_ERROR : {
 					if(isVerbose) {
-						System.out.println("[HTTP2 Inbound] Failed due to : "+HTTP2_Error.read(result >> 8));	
+						System.out.println("[HTTP2 Inbound] Failed due to : "+HTTP2_Error.read(result >> 8));
 					}
 					isRunning = false;
+					isAlive = false;
 					connection.close();
 				} break;
-				
+
 				}
 			}
+
+			/*
+			 * Re-arm the underlying layer (pull model: the Rx inbound clears its RECEIVE
+			 * need before delivering). This must happen whatever stopped the loop, not
+			 * only on STOP_AND_GET_MORE_NETWORK_BYTES: when the delivered bytes end
+			 * exactly on a frame boundary the loop exits on an empty buffer right after
+			 * MOVE_NEXT, and without this call the connection never reads again (seen
+			 * on a target that received a lone preface + SETTINGS).
+			 */
+			if(isAlive) { sslInbound.receive(); }
 		}
 		catch(Throwable throwable) {
 			if(isVerbose) {
-				throwable.printStackTrace();	
+				throwable.printStackTrace();
 			}
 			connection.close();
 		}
@@ -166,75 +189,23 @@ public class Http2Inbound implements HeInbound, HeInboundHandler {
 
 	@Override
 	public int getRequiredInitialBufferCapacity() {
-		return -1;
+		return DEFAULT_BUFFER_CAPACITY;
 	}
 
 
 	@Override
 	public void onRemotelyClosed() throws IOException {
-		/* event not caught */
+		connection.close();
 	}
 
 
 	@Override
 	public void onReceptionFailed(IOException exception) throws IOException {
-		/* event not caught */
+		connection.close();
 	}
 
 
-	@Override
-	public String getName() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-
-	@Override
-	public void receive() {
-		sslInbound.receive();
-	}
-
-
-	@Override
-	public String composeBufferInfo() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-
-	@Override
-	public ByteBuffer getBuffer() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-
-	@Override
-	public HeByteBufferInfo getBufferInfo() {
-		// TODO Auto-generated method stub
-		return null;
-	}
-
-
-	@Override
-	public void increaseBufferCapacity(int nc) {
-		// TODO Auto-generated method stub
-		
-	}
-
-
-	@Override
-	public boolean hasRemaingNetworkBytes() {
-		// TODO Auto-generated method stub
-		return false;
-	}
-
-
-	@Override
-	public byte[] purgeBytes() {
-		// TODO Auto-generated method stub
-		return null;
-	}
+	
 
 
 }

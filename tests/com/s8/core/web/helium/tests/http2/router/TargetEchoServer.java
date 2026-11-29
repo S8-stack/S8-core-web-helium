@@ -12,14 +12,13 @@ import com.s8.core.web.helium.http2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
-import com.s8.core.web.helium.plain.PlainServer;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 
 
 /**
  * <h1>TargetEchoServer</h1>
  * <p>
- * Test fixture: an HTTP/2 server over a plain (un-encrypted) TCP transport,
+ * Test fixture: an HTTP/2 server sitting directly on the Rx (un-encrypted) TCP transport,
  * acting as the destination behind the router. It answers:
  * </p>
  * <ul>
@@ -55,10 +54,9 @@ public class TargetEchoServer {
 		config.port = port;
 		config.http2Layer.isHTTP2Verbose = isVerbose;
 
-		StdRxServer rxServer = new StdRxServer(ng, config);
-		HeEndpoint plainServer = new PlainServer(rxServer, false);
+		HeEndpoint rxServer = new StdRxServer(ng, config);
 
-		server = new HTTP2_Server(plainServer, config) {
+		server = new HTTP2_Server(rxServer, config) {
 			@Override
 			public StdHttp2ConnectionController createHttp2Controller() {
 				connectionCount.incrementAndGet();

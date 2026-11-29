@@ -4,7 +4,6 @@ import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.HTTP2_Client;
-import com.s8.core.web.helium.plain.PlainClient;
 import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.tests.http2.router.SourceClientDriver;
 import com.s8.core.web.helium.tests.http2.router.TargetEchoServer;
@@ -13,7 +12,7 @@ import com.s8.core.web.helium.tests.http2.router.TargetEchoServer;
 /**
  * <h1>Http2ClientRoundTrip</h1>
  * <p>
- * Proves the HTTP/2 client alone (no router): several plain connections to a
+ * Proves the HTTP/2 client alone (no router): several raw Rx connections to a
  * {@link TargetEchoServer}, concurrent GET/POST/large requests on each, all
  * responses verified. Exit code 0 on PASS, 1 on FAIL.
  * </p>
@@ -38,7 +37,7 @@ public class Http2ClientRoundTrip {
 		clientConfig.name = "source";
 		clientConfig.http2Layer.isHTTP2Verbose = isVerbose;
 		StdRxClient rxClient = new StdRxClient(ng, clientConfig, false);
-		HTTP2_Client client = new HTTP2_Client(new PlainClient(rxClient, isVerbose), clientConfig);
+		HTTP2_Client client = new HTTP2_Client(rxClient, clientConfig);
 		client.start();
 
 		SourceClientDriver driver = new SourceClientDriver(client, "localhost", port);

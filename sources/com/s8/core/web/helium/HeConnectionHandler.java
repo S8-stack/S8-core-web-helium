@@ -1,7 +1,7 @@
 package com.s8.core.web.helium;
 
 /**
- * 
+ * A base connection handler for lower layers
  */
 public interface HeConnectionHandler {
 	

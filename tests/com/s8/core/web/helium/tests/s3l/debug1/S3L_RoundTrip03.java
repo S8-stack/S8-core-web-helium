@@ -3,18 +3,31 @@ package com.s8.core.web.helium.tests.s3l.debug1;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
-import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
-import com.s8.core.web.helium.HeEndpointHandler;
-import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
+import com.s8.core.web.helium.rx.std.StdRxClient;
 import com.s8.core.web.helium.rx.std.StdRxServer;
 import com.s8.core.web.helium.s3l.S3lConnection;
 import com.s8.core.web.helium.s3l.std.StdS3lClient;
 import com.s8.core.web.helium.s3l.std.StdS3lServer;
-import com.s8.core.web.helium.ssl.SslConnection;
-import com.s8.core.web.helium.ssl.SslConnectionHandler;
 
+
+/**
+ * <h1>S3L_RoundTrip03</h1>
+ * <p>
+ * Single request/response over the S3L layer: an {@code StdS3lServer} over an
+ * {@code StdRxServer}, an {@code StdS3lClient} over an auto-connecting
+ * {@code StdRxClient} (both hosted by the same {@link SiliconEngine}). The
+ * client pushes one request as soon as its connection handler is created, the
+ * server answers when the request matches, and the client prints
+ * "Successful response from server side" when the answer matches.
+ * </p>
+ * <p>
+ * The stacks are built the way the SSL round trip builds them: the S3L
+ * endpoints wrap an Rx endpoint, and application handlers are bound through
+ * {@code bindHandler} on the S3L endpoint.
+ * </p>
+ */
 public class S3L_RoundTrip03 {
 
 	public static void main(String[] args) throws Exception {
@@ -25,75 +38,70 @@ public class S3L_RoundTrip03 {
 
 		HeWebConfiguration serverConfig = HeWebConfiguration.loadConfig("config/s3l/server_config.xml");
 
-		//serverConfig.isRxVerbose = true;
-
-		//SSLContext context = SSL_Module.createContext(serverConfig);
 		SiliconEngine ng = new SiliconEngine(appConfiguration);
 		ng.start();
 		byte[] requestBytes = "Hi this is client!".getBytes();
 		byte[] responseBytes = "Hello back from server side!".getBytes();
 
+		/* server: S3L over Rx */
 		StdRxServer rxServer = new StdRxServer(ng, serverConfig);
-		
 		StdS3lServer server = new StdS3lServer(rxServer, serverConfig);
-		server.bindHandler(new HeEndpointHandler() {
-			
+		server.bindHandler(connection -> new DebugS3lConnectionHandler(connection) {
+
 			@Override
-			public HeConnectionHandler createConnectionHandler(HeConnection connection) throws HeException {
-					return new DebugS3lConnectionHandler(connection) {
-						
-						public void onMessageReceived(byte[] bytes) {
-							System.out.println("[server-side S3lInbound (test)] received:\n"+new String(bytes));
-
-							if(areByteArraysEqual(requestBytes, bytes)) {
-								pushMessage(responseBytes);
-								connection.send();
-							}
-						}
-
-						
-					};
-				
+			public void onMessageReceived(byte[] bytes) {
+				System.out.println("[server-side S3lInbound (test)] received:\n" + new String(bytes));
+				if(areByteArraysEqual(requestBytes, bytes)) {
+					pushMessage(responseBytes);
+				}
 			}
 		});
 
 
 		HeWebConfiguration clientConfig = HeWebConfiguration.loadConfig("config/s3l/client_config.xml");
 
+		/* client: S3L over an auto-connecting Rx client (primary connection opened on start) */
+		StdRxClient rxClient = new StdRxClient(ng, clientConfig);
 
-		StdS3lClient client = new StdS3lClient(clientConfig) {
+		StdS3lClient client = new StdS3lClient(rxClient, clientConfig) {
 
-
+			/**
+			 * Application handler of the (primary) S3L connection: push the
+			 * request right away, check the response.
+			 */
 			@Override
-			public void stop(Event stopping) { /* nothing */ }
-
-
-			public @Override SiliconEngine getSiliconEngine() { return ng; }
-
-
-			@Override
-			public SslConnectionHandler createS3lHandler(S3lConnection connection) {
+			public HeConnectionHandler createS3lHandler(S3lConnection connection) {
 				DebugS3lConnectionHandler ch = new DebugS3lConnectionHandler(connection) {
 
 					@Override
 					public void onMessageReceived(byte[] bytes) {
-						System.out.println("[client-side S3lInbound (test)] received:\n"+new String(bytes));
-
+						System.out.println("[client-side S3lInbound (test)] received:\n" + new String(bytes));
 						if(areByteArraysEqual(responseBytes, bytes)) {
 							System.out.println("Successful response from server side");
 						}
 					}
-					
 				};
-				
 				ch.pushMessage(requestBytes);
-				
 				return ch;
 			}
+
+			@Override
+			public void stop(Event stopping) throws Exception { rxClient.stop(stopping); }
+
+			@Override
+			public String getName() { return rxClient.getName(); }
+
+			@Override
+			public void send() { rxClient.send(); }
+
+			@Override
+			public void receive() { rxClient.receive(); }
 		};
 
-		// lauching sequence
+		/* route the S3L connection created by the transport to createS3lHandler */
+		client.bindHandler(connection -> client.createS3lHandler((S3lConnection) connection));
 
+		// launching sequence
 		server.start();
 
 		client.start();
@@ -101,12 +109,8 @@ public class S3L_RoundTrip03 {
 	}
 
 
-
 	/**
-	 * 
-	 * @param left
-	 * @param right
-	 * @return
+	 * @return true if both arrays are null or have the same content
 	 */
 	public static boolean areByteArraysEqual(byte[] left, byte[] right) {
 		if(left == null && right == null) { return true; }
@@ -119,5 +123,4 @@ public class S3L_RoundTrip03 {
 			return true;
 		}
 	}
-
 }

@@ -34,11 +34,13 @@ import java.io.IOException;
  * <h2>Layering</h2>
  * <p>
  * Clients are stacked like servers: an Rx client (raw TCP, NIO selector) is
- * wrapped by an SSL client or a plain pass-through client, itself wrapped by an
- * HTTP/2 client. Each layer implements {@link #connect} by delegating to the
- * layer below and inserting its own connection object in between, so the
- * {@link HeConnection} returned by a layer is always a connection <i>of that
- * layer</i> (e.g. an SSL connection for the SSL client).
+ * optionally wrapped by an SSL client. Each layer implements {@link #connect}
+ * by delegating to the layer below and inserting its own connection object in
+ * between, so the {@link HeConnection} returned by a layer is always a
+ * connection <i>of that layer</i> (e.g. an SSL connection for the SSL client).
+ * The HTTP/2 client sits on top of an {@code HeClient} but is not one itself:
+ * HTTP/2 connections are driven by controllers, not wrapped by a further
+ * layer.
  * </p>
  *
  * @author pc
