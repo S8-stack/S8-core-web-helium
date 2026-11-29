@@ -23,7 +23,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StandardRxInbound implements HeInbound {
+class StandardRxInbound implements HeInbound {
 
 	public final StdRxConnection connection;
 
@@ -140,7 +140,7 @@ public class StandardRxInbound implements HeInbound {
 
 					connection.clearNeed(Need.RECEIVE);
 
-					handler.onRemotelyClosed();
+					connection.onRxRemotelyClosed();
 				}
 
 				// trigger callback function with buffer ready for reading
@@ -161,11 +161,7 @@ public class StandardRxInbound implements HeInbound {
 				System.out.println("\t --> require SHUT_DOWN");
 			}
 
-			handler.onReceptionFailed(exception);
-
-			/* exception -> requires shut-down */
-			connection.clearNeed(Need.RECEIVE);
-			connection.clearNeed(Need.SHUT_DOWN);
+			connection.handler.onFailed(exception);
 		}
 	};
 

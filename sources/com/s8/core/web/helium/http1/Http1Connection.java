@@ -86,4 +86,16 @@ public class Http1Connection implements HeConnectionHandler {
 		/* do nothing */
 	}
 
+
+	@Override
+	public void onRemotelyClosed() {
+		/* do nothing */
+	}
+
+
+	@Override
+	public void onFailed(Exception exception) {
+		/* do nothing */
+	}
+
 }

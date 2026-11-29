@@ -27,6 +27,8 @@ public class StdS3lConnection extends S3lConnection {
 	private final StdS3lOutbound outbound;
 	
 	
+	public HeConnectionHandler handler;
+	
 	
 	public StdS3lConnection(HeConnection connection) throws HeException {
 		super(connection);
@@ -39,6 +41,7 @@ public class StdS3lConnection extends S3lConnection {
 	
 	
 	void setHandler(HeConnectionHandler handler){
+		this.handler = handler;
 		inbound.setHandler(handler.getInboundHandler());
 		outbound.setHandler(handler.getOutboundHandler());
 	}
@@ -106,6 +109,18 @@ public class StdS3lConnection extends S3lConnection {
 	@Override
 	public void onBound() {
 		/* do nothing */
+	}
+
+
+	@Override
+	public void onRemotelyClosed() {
+		handler.onRemotelyClosed();
+	}
+
+
+	@Override
+	public void onFailed(Exception exception) {
+		handler.onFailed(exception);
 	}
 
 

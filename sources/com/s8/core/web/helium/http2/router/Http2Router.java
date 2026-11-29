@@ -313,6 +313,21 @@ public class Http2Router {
 			response.appendDataFragment(new LinkedBytes(bytes));
 			response.send();
 		}
+
+
+		@Override
+		public void onRemotelyClosed() {
+			// TODO Auto-generated method stub
+			
+		}
+
+
+
+		@Override
+		public void onFailed(Exception exception) {
+			// TODO Auto-generated method stub
+			
+		}
 	}
 
 
@@ -340,6 +355,18 @@ public class Http2Router {
 				System.out.println("[Http2Router] back connection closed (" + cause + "), closing front connection");
 			}
 			if(front.connection != null) { front.connection.close(); }
+		}
+
+		@Override
+		public void onRemotelyClosed() {
+			// TODO Auto-generated method stub
+			
+		}
+
+		@Override
+		public void onFailed(Exception exception) {
+			// TODO Auto-generated method stub
+			
 		}
 	}
 }

@@ -177,7 +177,7 @@ public class StdRxServer implements RxEndpoint {
 			}
 
 			// update observables
-			connections.traverse(connection -> connection.updateInterestOps());
+			connections.traverse(connection -> connection.update());
 
 			// select the right channels
 			selector.select();
@@ -204,7 +204,7 @@ public class StdRxServer implements RxEndpoint {
 					 *  (the connection has already been created)
 					 */
 					else { 
-						((StdRxConnection) key.attachment()).processReadyOps();
+						((StdRxConnection) key.attachment()).process();
 					}
 				}
 

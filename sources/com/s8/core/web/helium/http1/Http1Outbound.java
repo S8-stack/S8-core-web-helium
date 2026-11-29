@@ -1,6 +1,5 @@
 package com.s8.core.web.helium.http1;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -92,16 +91,7 @@ public class Http1Outbound implements HeOutboundHandler {
 	public void onSent(int nBytesWritten) {
 	}
 
-	@Override
-	public void onRemotelyClosed() {
-		connection.close();
-	}
-
-	@Override
-	public void onFailed(IOException exception) {
-		connection.close();
-	}
-
+	
 	public void send() {
 		rxOutbound.send();
 	}

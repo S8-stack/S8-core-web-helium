@@ -25,7 +25,7 @@ import com.s8.core.web.helium.utilities.HeUtilities;
  * @author pc
  *
  */
-public class StandardRxOutbound implements HeOutbound {
+class StandardRxOutbound implements HeOutbound {
 
 	final StdRxConnection connection;
 
@@ -137,10 +137,7 @@ public class StandardRxOutbound implements HeOutbound {
 				/* remote closing */
 				else if (nBytesWritten == -1) {
 
-					// reset flag
-					connection.addNeed(Need.SHUT_DOWN);
-
-					handler.onRemotelyClosed();
+					connection.onRxRemotelyClosed();
 				}
 			}
 		} catch (IOException exception) {
@@ -155,7 +152,7 @@ public class StandardRxOutbound implements HeOutbound {
 
 			// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);
 
-			handler.onFailed(exception);
+			connection.onRxFailed(exception);
 		}
 
 	}

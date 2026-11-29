@@ -161,7 +161,7 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
-			onReceptionFailed(exception);
+			s3lConnection.handler.onFailed(exception);
 		}
 	}
 
@@ -205,17 +205,6 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 	}
 	*/
 
-
-	@Override
-	public void onRemotelyClosed() throws IOException {
-		s3lConnection.close();
-	}
-
-	
-	@Override
-	public void onReceptionFailed(IOException exception) {
-		s3lConnection.close();
-	}
 
 	
 	/**

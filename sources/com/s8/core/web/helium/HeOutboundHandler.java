@@ -67,28 +67,6 @@ public interface HeOutboundHandler {
 	public abstract void onSent(int nBytesWritten);
 
 
-	/**
-	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * Callback when has been remotely closed
-	 * 
-	 * @return
-	 */
-	public abstract void onRemotelyClosed();
-
-
-	/**
-	 * 
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * Callback when failed
-	 * @param exception
-	 * @throws IOException 
-	 */
-	public abstract void onFailed(IOException exception);
-
-
 
 	
 

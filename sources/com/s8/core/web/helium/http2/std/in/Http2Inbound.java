@@ -5,7 +5,6 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.STOP;
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.HeInbound;
@@ -193,17 +192,7 @@ public class Http2Inbound implements HeInboundHandler {
 	}
 
 
-	@Override
-	public void onRemotelyClosed() throws IOException {
-		connection.close();
-	}
-
-
-	@Override
-	public void onReceptionFailed(IOException exception) throws IOException {
-		connection.close();
-	}
-
+	
 
 	
 

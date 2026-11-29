@@ -1,10 +1,6 @@
 package com.s8.core.web.helium.ssl.in;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.util.LinkedList;
-import java.util.Queue;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
@@ -35,10 +31,10 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	// private RxInbound base;
 
 	final StdSslConnection sslConnection;
-	
+
 
 	final HeInbound rxInbound; 
-	
+
 	/**
 	 * Local copy of the engine. Allocation managed ONLY by the connection (at SSL
 	 * level)
@@ -56,11 +52,6 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 
 	private HeInboundHandler handler;
 
-	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
-
-	private final Object queueLock = new Object();
-
-	private final Queue<Step> steps = new LinkedList<Step>();
 
 	/** lock I/O operations on the application buffer */
 	private final Object bufferLock = new Object();
@@ -73,6 +64,8 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	 * Preferred default initial size for the application buffer
 	 */
 	public int applicationBufferSize;
+	
+	private final Unwrapper unwrapper = new Unwrapper(this);
 
 	/**
 	 * 
@@ -84,12 +77,12 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	 */
 	public StdSslInbound(StdSslConnection connection, HeInbound rxInbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super();
-		
+
 		this.sslConnection = connection;
 		this.engine = connection.engine;
 
 		this.rxInbound = rxInbound;
-		
+
 		this.networkBufferSize = networkBufferSize;
 		this.applicationBufferSize = applicationBufferSize;
 		this.isVerbose = isVerbose;
@@ -99,18 +92,18 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 		this.handler = handler;
 		//handler.inbound = this;
 	}
-	
+
 
 	@Override
 	public int getRequiredInitialBufferCapacity() {
 		return networkBufferSize;
 	}
-	
-	
+
+
 	public void initialize() {
-		
+
 		//controller.initialize();
-		
+
 
 		/* <buffers> */
 		/*
@@ -133,28 +126,10 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 
 	@Override
 	public void onReceived(ByteBuffer buffer)  {
-		ssl_launchUnwrap();
+		launchUnwrap();
 	}
 
-	@Override
-	public void onRemotelyClosed() throws IOException {
-		
-		/* transmit to higher layer */
-		handler.onRemotelyClosed();
-		
-		sslConnection.isClosed = true;
-		steps.add(new Close(this));
-	}
 
-	@Override
-	public void onReceptionFailed(IOException exception) throws IOException {
-		
-		/* transmit to higher layer */
-		handler.onReceptionFailed(exception);
-		
-		sslConnection.isClosed = true;
-		steps.add(new Close(this));
-	}
 
 	/*
 	 * public void unwrap() { new Process(new Unwrapping()).launch(); }
@@ -179,29 +154,15 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 		// applicationBuffer.clear();
 	}
 
-	/**
-	 * 
-	 */
-	public void ssl_launchUnwrap() {
 
-		thenUnwrap();
 
-		if (isLoopRunning.compareAndSet(false, true)) {
-			while (isLoopRunning.get()) {
-
-				Step step = steps.poll();
-
-				step.take();
-
-				synchronized (queueLock) { isLoopRunning.set(!steps.isEmpty()); }
-			}
+	public void launchUnwrap() {
+		if(!sslConnection.isClosed) {
+			unwrapper.launch();
 		}
-
-		if (isVerbose) {
-			System.out.println("[SSL_Inbound] " + getName() + " Exiting run...");
-		}
-
 	}
+
+	
 
 	public byte[] readApplicationBuffer() {
 		synchronized (bufferLock) {
@@ -215,9 +176,9 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	/* <main> */
 
 	SSLEngineResult unwrap() throws SSLException {
-		
+
 		SSLEngineResult result = null;
-		
+
 		/* switch application buffer into write mode */
 		synchronized (bufferLock) {
 
@@ -254,37 +215,31 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 		return result;
 	}
 
+	
+
+	/**
+	 * An SSL close_notify message has been caught
+	 */
+	void onSslClosedNotified() {
+		sslConnection.onSslClosedNotified();
+	}
+
+	void onSslFailed(Exception e) {
+		sslConnection.onSslFailed(e);
+	}
+
+
+
 	/* </main> */
+
 
 	/* <handles> */
 
-	void thenWrap() {
-		synchronized (queueLock) {
-			steps.add(new Wrap(this));
-		}
-	}
 
-	void thenUnwrap() {
-		synchronized (queueLock) {
-			steps.add(new Unwrap(this));
-		}
-	}
-
-	void thenReceive() {
-		synchronized (queueLock) {
-			steps.add(new Receive(this));
-		}
-	}
-
-	void thenRunDelegated() {
-		synchronized (queueLock) {
-			steps.add(new RunDelegated(this));
-		}
-	}
-
-	void thenClose() {
-		synchronized (queueLock) {
-			steps.add(new Close(this));
+	void runDelegated() {
+		Runnable runnable;
+		while ((runnable = engine.getDelegatedTask()) != null) {
+			runnable.run();
 		}
 	}
 
@@ -385,6 +340,8 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 		}
 	}
 
+
+
 	/* </handles> */
 
 	/* <utilities> */
@@ -420,8 +377,9 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 		}
 	}
 
+	@Override
 	public void receive() {
-		steps.add(new Receive(this));
+		rxInbound.receive();
 	}
 
 
@@ -443,7 +401,7 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	@Override
 	public void increaseBufferCapacity(int nc) {
 		// TODO Auto-generated method stub
-		
+
 	}
 
 	@Override
@@ -456,7 +414,7 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	@Override
 	public void onReinitializing() {
 		// TODO Auto-generated method stub
-		
+
 	}
 
 	@Override

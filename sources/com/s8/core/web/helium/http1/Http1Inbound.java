@@ -1,6 +1,5 @@
 package com.s8.core.web.helium.http1;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.HeInbound;
@@ -73,17 +72,7 @@ public class Http1Inbound implements HeInboundHandler {
 	}
 
 	
-	@Override
-	public void onRemotelyClosed() {
-		connection.close();
-	}
-
-
-	@Override
-	public void onReceptionFailed(IOException exception) {
-		connection.close();
-	}
-
+	
 
 	public void receive() {
 		rxInbound.receive();

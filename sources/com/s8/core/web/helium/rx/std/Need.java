@@ -12,6 +12,5 @@ public class Need {
 	
 	public final static int SEND = 0x02;
 	
-	public final static int SHUT_DOWN = 0x04;
 
 }

@@ -25,4 +25,7 @@ public abstract class StdHttp2ConnectionController {
 	public abstract void onMessageReceived(Http2Request request);
 	
 	
+	public abstract void onRemotelyClosed();
+
+	public abstract void onFailed(Exception exception);
 }

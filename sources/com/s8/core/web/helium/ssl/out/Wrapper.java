@@ -1,16 +1,66 @@
 package com.s8.core.web.helium.ssl.out;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import javax.net.ssl.SSLEngineResult;
 import javax.net.ssl.SSLException;
 
-public class Wrap extends Step {
+class Wrapper  {
+	
+	public final StdSslOutbound out;
+	
 
-	public Wrap(StdSslOutbound outbound) {
-		super(outbound);
+	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
+
+	private final Object runLock = new Object();
+
+	private boolean isAnotherRunRequired = false;
+	
+	
+	
+	
+	public Wrapper(StdSslOutbound outbound) {
+		super();
+		this.out = outbound;
+	}
+	
+	
+	
+	/**
+	 * 
+	 */
+	void launch() {
+
+		synchronized (runLock) {
+			isAnotherRunRequired = true;
+		}
+
+		if(isLoopRunning.compareAndSet(false, true)) {
+
+			/* we passed successfully, so we remove our request for another run, to prevent spurious ones */
+			synchronized (runLock) {
+				isAnotherRunRequired = false;
+			}
+			
+			while (isLoopRunning.get()) {
+
+				boolean hasAnotherStep = run();
+
+				synchronized (runLock) { 
+					isLoopRunning.set(hasAnotherStep || isAnotherRunRequired);
+					isAnotherRunRequired = false;
+				}
+			}
+		}
+
+		if (out.isVerbose) {
+			System.out.println("[SSL_Inbound] " + out.getName() + " Exiting run...");
+		}	
+
 	}
 
-	@Override
-	public void take() {
+
+	private boolean run() {
 		/* <retrieve> */
 
 		/*
@@ -48,33 +98,27 @@ public class Wrap extends Step {
 			case NEED_WRAP:
 				switch (result.getStatus()) {
 
-				case OK:
-					out.thenWrap();
-					break; /* continue */
+				case OK: return true; /* continue */
 
 				case BUFFER_UNDERFLOW:
 					out.handleApplicationBufferUnderflow();
-					out.thenWrap();
-					break; /* continue */
+					return true; /* continue */
 
 				case BUFFER_OVERFLOW:
 					boolean isSendingRequired = out.handleNetworkBufferOverflow(); // will trigger send if
 																						// necessary
 					if (isSendingRequired) {
-						out.thenSend();
+						out.send();
+						return false; /* stop (asynchronous reboot) */
 					} else {
-						out.thenWrap();
+						return true; /* continue */
 					}
-					break; /* continue */
 
 				case CLOSED:
-					out.thenClose();
-					break;
+					out.onSslClosedNotified(); return false; /* stop */
 
-				default:
-					throw new SSLException("Unsupported result status : " + result.getStatus());
+				default: throw new SSLException("Unsupported result status : " + result.getStatus());
 				}
-				break;
 
 			case NEED_UNWRAP:
 			case NEED_UNWRAP_AGAIN:
@@ -88,11 +132,9 @@ public class Wrap extends Step {
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
-					if (networkBufferPosition > 0) {
-						out.thenSend();
-					}
-					out.thenUnwrap(); /* in any case, stop here */
-					break;
+					if (networkBufferPosition > 0) { out.send(); }
+					out.sslInbound.launchUnwrap();
+					return false; /* in any case, stop here */
 
 				case BUFFER_UNDERFLOW:
 					out.handleApplicationBufferUnderflow();
@@ -101,11 +143,9 @@ public class Wrap extends Step {
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
-					if (networkBufferPosition > 0) {
-						out.thenSend();
-					}
-					out.thenUnwrap(); /* in any case, stop here */
-					break;
+					if (networkBufferPosition > 0) { out.send(); }
+					out.sslInbound.launchUnwrap();
+					return false; /* in any case, stop here */
 
 				case BUFFER_OVERFLOW:
 					boolean isSendingRequired = out.handleNetworkBufferOverflow();
@@ -115,21 +155,18 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (isSendingRequired || networkBufferPosition > 0) {
-						out.thenSend();
+						out.send();
 					}
-					out.thenUnwrap(); /* in any case, stop here */
-					break;
-				/* in any case, stop here */
+					out.sslInbound.launchUnwrap();
+					return false; /* in any case, stop here */
 
 				case CLOSED:
-					out.thenUnwrap();
-					out.thenClose();
-					break; /* stop */
+					out.sslInbound.launchUnwrap();
+					out.onSslClosedNotified();
+					return false; /* stop */
 
-				default:
-					throw new SSLException("Unsupported result status : " + result.getStatus());
+				default: throw new SSLException("Unsupported result status : " + result.getStatus());
 				}
-				break;
 
 				/*
 				 * (From java doc): The SSLEngine needs the results of one (or more) delegated
@@ -140,55 +177,48 @@ public class Wrap extends Step {
 				switch (result.getStatus()) {
 
 				case OK:
-					out.thenRunDelegated();
+					out.runDelegated();
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						out.thenSend();
-					} else {
-						out.thenWrap();
-						/* continue */ }
-					break;
+						out.send();
+					}
+					return true; /* continue wrapping */ 
 
 				case BUFFER_UNDERFLOW:
-					out.thenRunDelegated();
+					out.runDelegated();
 					out.handleApplicationBufferUnderflow();
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						out.thenSend();
-					} else {
-						out.thenWrap();
-						/* continue */ }
-					break;
+						out.send();
+					}
+					return true; /* continue wrapping */ 
 
 				case BUFFER_OVERFLOW:
-					out.thenRunDelegated();
+					out.runDelegated();
 					boolean isSendingRequired = out.handleNetworkBufferOverflow();
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0 || isSendingRequired) {
-						out.thenSend();
-					} else {
-						out.thenWrap();
-						/* continue */ }
-					break;
+						out.send();
+					}
+					return true; /* continue wrapping */ 
 
 				case CLOSED:
-					out.thenRunDelegated();
-					out.thenClose();
-					break; /* stop */
+					out.runDelegated();
+					out.onSslClosedNotified();
+					return false; /* stop */
 
-				default:
-					throw new SSLException("Unsupported result status : " + result.getStatus());
+				default: throw new SSLException("Unsupported result status : " + result.getStatus());
+				
 				}
-				break;
 
 				/*
 				 * From java doc: The SSLEngine has just finished handshaking.
@@ -199,64 +229,74 @@ public class Wrap extends Step {
 
 				case OK:
 
+					/* in any case wake-up inbound side to notify FINISHED */
+					out.sslInbound.launchUnwrap();
+					
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						out.thenSend();
+						out.send();
+						return false; /* stop here */
 					}
 
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						out.thenWrap();
+						return true; /* continue */
 					}
-
-					/* in any case wake-up inbound side to notify FINISHED */
-					out.thenUnwrap();
-					break;
+					else {
+						return false;
+					}
 
 				case BUFFER_UNDERFLOW:
 					out.handleApplicationBufferUnderflow();
+					
+					/* in any case wake-up inbound side to notify FINISHED */
+					out.sslInbound.launchUnwrap();
+					
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						out.thenSend();
+						out.send();
 					}
 					if (applicationBufferPosition > 0) {
-						out.thenWrap();
+						return true;
 					}
-					/* in any case wake-up inbound side to notify FINISHED */
-					out.thenUnwrap();
-					break;
+					else {
+						return false;
+					}
+					
 
 				case BUFFER_OVERFLOW:
 					boolean isSendingRequired = out.handleNetworkBufferOverflow();
+					
+					/* in any case wake-up inbound side to notify FINISHED */
+					out.sslInbound.launchUnwrap();
+					
 					/*
 					 * for any other task than WRAP (accumulating bytes to be sent) send immediately
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0 | isSendingRequired) {
-						out.thenSend();
+						out.send();
 					}
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					if (applicationBufferPosition > 0) {
-						out.thenWrap();
+						return true;
 					}
-					/* in any case wake-up inbound side to notify FINISHED */
-					out.thenUnwrap();
-					break;
+					else {
+						return false;
+					}
 
 				case CLOSED:
-					out.thenClose();
-					break;
+					out.onSslClosedNotified();
+					return false;
 
-				default:
-					throw new SSLException("Unsupported result status : " + result.getStatus());
+				default: throw new SSLException("Unsupported result status : " + result.getStatus());
 				}
-				break;
 
 			case NOT_HANDSHAKING:
 				switch (result.getStatus()) {
@@ -267,20 +307,21 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						out.thenSend(); /* STOP_AND_SEND */
+						out.send(); /* STOP_AND_SEND */
+						return false;
 					}
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						out.thenWrap();
+						return true;
 					}
 					/*
 					 * everything has been consumed (APP) and transmitted (NET), so try to relaunch
 					 * receive
 					 */
 					else {
-						out.thenReceive();
+						out.sslInbound.receive();
+						return false;
 					}
-					break;
 
 				case BUFFER_UNDERFLOW:
 					out.handleApplicationBufferUnderflow();
@@ -289,20 +330,21 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (networkBufferPosition > 0) {
-						out.thenSend(); /* STOP_AND_SEND */
+						out.send(); /* STOP_AND_SEND */
+						return false;
 					} /* STOP_AND_SEND */
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						out.thenWrap();
-					} /* STOP_AND_SEND */
+						return true;
+					}
 					/*
 					 * everything has been consumed (APP) and transmitted (NET), so try to relaunch
 					 * receive
 					 */
 					else {
-						out.thenReceive();
+						out.sslInbound.receive();
+						return false;
 					}
-					break;
 
 				case BUFFER_OVERFLOW:
 					boolean isSendingRequired = out.handleNetworkBufferOverflow();
@@ -311,41 +353,50 @@ public class Wrap extends Step {
 					 * what's possible
 					 */
 					if (isSendingRequired || networkBufferPosition > 0) {
-						out.thenSend(); /* STOP_AND_SEND */
+						out.send(); /* STOP_AND_SEND */
+						return false;
 					} /* STOP_AND_SEND */
 					/* there are actually APP bytes to wrap and send (and networkBuffer is empty) */
 					else if (applicationBufferPosition > 0) {
-						out.thenWrap();
+						return true; /* continue wrapping */
 					} /* STOP_AND_SEND */
 					/*
 					 * everything has been consumed (APP) and transmitted (NET), so try to relaunch
 					 * receive
 					 */
 					else {
-						out.thenReceive();
+						out.sslInbound.receive();
 					}
-					break;
 
 				case CLOSED:
-					out.thenClose();
-					break;
-
-				default:
-					throw new SSLException("Unsupported result status : " + result.getStatus());
+					out.onSslClosedNotified();
+					return false;
+					
+				default: throw new SSLException("Unsupported result status : " + result.getStatus());
 				}
-				break;
 
 			default:
 				throw new SSLException("Unsupported case : " + result.getHandshakeStatus());
 			}
 
-		} catch (SSLException exception) {
+		} 
+		catch (SSLException exception) {
 			if (out.isVerbose) {
 				System.out.println("[Wrapping]: SSL_Exception causes endpoint to close.");
 				exception.printStackTrace();
 			}
 			// Everything went wrong, so try launching the closing procedure
-			out.thenClose();
+			out.onSslFailed(exception);
+			return false;
+		}
+		catch (RuntimeException exception) {
+			if (out.isVerbose) {
+				System.out.println("[Wrapping]: SSL_Exception causes endpoint to close.");
+				exception.printStackTrace();
+			}
+			// Everything went wrong, so try launching the closing procedure
+			out.onSslFailed(exception);
+			return false;
 		}
 	}
 

@@ -331,14 +331,14 @@ public class StdRxClient implements HeClient, RxEndpoint {
 			}
 
 			for(StdRxConnection connection : pool) {
-				if(connection.state == StdRxConnection.State.CLOSING || !connection.getSocketChannel().isOpen()) {
+				if(connection.state == State.CLOSING || !connection.getSocketChannel().isOpen()) {
 					finalize(connection);
 				}
 				else if(!connection.isRegistered()) {
 					register(connection);
 				}
 				else {
-					connection.updateInterestOps();
+					connection.update();
 				}
 			}
 
@@ -350,7 +350,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 				SelectionKey key = iterator.next();
 				iterator.remove();
 				if(key.isValid()) {
-					((StdRxConnection) key.attachment()).processReadyOps();
+					((StdRxConnection) key.attachment()).process();
 				}
 			}
 		}
@@ -379,12 +379,12 @@ public class StdRxClient implements HeClient, RxEndpoint {
 			selectionKey.attach(connection);
 			connection.setSelectionKey(selectionKey);
 
-			if(connection.state == StdRxConnection.State.NOT_INITIATED) {
+			if(connection.state == State.NOT_INITIATED) {
 				if(socketChannel.isConnectionPending()) {
 					connection.connect();
 				}
 				else if(socketChannel.isConnected()) {
-					connection.state = StdRxConnection.State.CONNECTED;
+					connection.state = State.CONNECTED;
 				}
 			}
 		}
@@ -407,7 +407,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 		SelectionKey key = socketChannel.keyFor(selector);
 		if(key != null) { key.cancel(); }
 		try { socketChannel.close(); } catch (IOException e) { e.printStackTrace(); }
-		connection.state = StdRxConnection.State.CLOSED;
+		connection.state = State.CLOSED;
 		pool.remove(connection);
 		if(connection == primaryConnection) { primaryConnection = null; }
 	}

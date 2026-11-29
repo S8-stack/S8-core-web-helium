@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.rx.std;
 
 import java.io.IOException;
+import java.nio.channels.CancelledKeyException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 
@@ -19,10 +20,6 @@ import com.s8.core.web.helium.rx.RxSocketConfiguration;
  */
 public class StdRxConnection implements HeConnection {
 
-
-	public enum State {
-		NOT_INITIATED, WAITING_FOR_CONNECTION_COMPLETION, CONNECTED, CLOSING, CLOSED;
-	}
 
 
 	public final RxEndpoint endpoint;
@@ -80,7 +77,10 @@ public class StdRxConnection implements HeConnection {
 	final StandardRxOutbound outbound;
 
 
-	private HeConnectionHandler controller;
+	/**
+	 * Handler for this connection
+	 */
+	HeConnectionHandler handler;
 	
 
 	/**
@@ -127,17 +127,17 @@ public class StdRxConnection implements HeConnection {
 	}
 
 
-	public void bind(HeConnectionHandler controller) {
-		inbound.bind(controller.getInboundHandler());
-		outbound.bind(controller.getOutboundHandler());
-		this.controller = controller;
+	public void bind(HeConnectionHandler handler) {
+		inbound.bind(handler.getInboundHandler());
+		outbound.bind(handler.getOutboundHandler());
+		this.handler = handler;
 	}
 
 
 	public void initialize() throws IOException {
 
 		/** Initialize controller first to allow settings override */
-		controller.initialize();
+		handler.initialize();
 
 
 		rxInitialize();
@@ -274,6 +274,13 @@ public class StdRxConnection implements HeConnection {
 	/* <connection-processing> */
 
 	/**
+	 * 
+	 * Update:
+	 * <ul>
+	 * <li>Operations of interest for this connection, from a selector point of view</li>
+	 * <li>State</li>
+	 * </ul>
+	 * 
 	 * /!\ ENDPOINT OPERATED, for thread safety reasons
 	 * 
 	 * MUST only be called by the endpoint
@@ -281,57 +288,48 @@ public class StdRxConnection implements HeConnection {
 	 * 
 	 * @return true if the connection has to be deleted, false otherwise
 	 */
-	boolean updateInterestOps() {
+	boolean update() {
 
-		
-		boolean isRemoved = false;
 		if(isRegistered()) {
 			if(socketChannel.isOpen()) {
 
 				int ops = 0;
-				switch(state) {
-
-				case WAITING_FOR_CONNECTION_COMPLETION:
+				if(state == State.WAITING_FOR_CONNECTION_COMPLETION) {
 
 					/* <update-observed> */
 					ops |= SelectionKey.OP_CONNECT;
 					/* isRemoved = false; (already set as false) */
-					break;
-
-				case CONNECTED :
+				}
+				else if(state == State.CONNECTED) {
+					
 
 					if(hasNeed(Need.RECEIVE)) { ops |= SelectionKey.OP_READ; }
 
 					if(hasNeed(Need.SEND)) { ops |= SelectionKey.OP_WRITE; }
 
 					/* isRemoved = false; (already set as false) */
-					break;
-
-				case NOT_INITIATED:
-					/* isRemoved = false; (already set as false) */
-					break;
-					
-				case CLOSING :
-					handleClosing();
-					isRemoved = true;
-					break;
-					
-					
-				case CLOSED : 
-					// no interest ops
-					/* security, but should not have any effect */
-					isRemoved = true;
-					break;
+				}
+				else if(state == State.CLOSING){
+					rxClose();
+					return true; /* remove this connection from the pool */
+				}
+				else if(state == State.CLOSED ){
+					return true; /* remove this connection from the pool */
+				}
+				/*  NOT_INITIATED */
+				else {
+					/* isRemoved = false; (already set as false) */	
 				}
 
 				// if filter has been updated
-				if (ops != observerFilter) {
+				if (selectionKey.isValid() && ops != observerFilter) {
 
 					// update cache
 					observerFilter = ops;
 
 					// update key
 					selectionKey.interestOps(observerFilter);
+					
 				}
 				/* </update-observed> */
 
@@ -341,30 +339,34 @@ public class StdRxConnection implements HeConnection {
 				/*
 				 * No reason to observe anything else now
 				 */
-				selectionKey.interestOps(0);
-
+				if (selectionKey.isValid()) {
+					selectionKey.interestOps(0);
+				}
+				
 				/*
 				 * Initiate closing sequence
 				 */
-				state = State.CLOSING;
+				rxClose();
+				return true;
 			}
 		}
 		
-		return isRemoved;
+		/* keep this connection in the pool */
+		return false;
 	}
 
 
 	/**
-	 * exploit ready set
+	 * connection process the I/O
 	 */
-	void processReadyOps() {
+	void process() {
 		
 		if(isRegistered()) {
 
 			try {
 				// Duplicate security line
 				if(selectionKey.isValid()) {
-
+					
 					switch(state) {
 
 					case NOT_INITIATED : // idle, do nothing
@@ -394,7 +396,7 @@ public class StdRxConnection implements HeConnection {
 
 						break;
 
-					case CLOSING: handleClosing();
+					case CLOSING: rxClose();
 					break;
 
 					case CLOSED:
@@ -413,26 +415,36 @@ public class StdRxConnection implements HeConnection {
 				}
 
 				// close connection
-				close();
+				onRxFailed(exception);
 			}
 
-
-			/**
-			 * If a shut down has been initiated, then close
-			 */
-			if(hasNeed(Need.SHUT_DOWN)) { close(); }
 		}
 	}
 
-	// public abstract void RX_onClosed();
 
+	
+	/**
+	 * To be called exclusively from within inbound.read, outbound.write (for thread safety reason)
+	 */
+	void onRxRemotelyClosed() {
+		rxClose();
+		handler.onRemotelyClosed();
+	}
+
+
+	void onRxFailed(IOException exception) {
+		rxClose();
+		handler.onFailed(exception);
+	}
+	
+	
 	/**
 	 * Close the socket, cancel the key (if registered), mark {@code CLOSED} and
 	 * drop the connection from the pool. <b>LOOP ONLY</b>.
 	 *
 	 * @param connection the connection to finalize
 	 */
-	private void handleClosing() {
+	private void rxClose() {
 		// close underlying channel
 		try {
 			socketChannel.close();	
@@ -442,15 +454,21 @@ public class StdRxConnection implements HeConnection {
 		}
 
 		// Requests that the registration of this key's channel with its selector be cancelled.
-		selectionKey.cancel();
-
+		try {
+			selectionKey.cancel();
+		}
+		catch (CancelledKeyException exception) {
+			exception.printStackTrace();
+		}
 		state = State.CLOSED;
 	}
-
-
+	
+	
+	
 	@Override
 	public void close() {
 		state = State.CLOSING;
+		endpoint.keySelectorWakeup();
 	}
 	
 
@@ -465,6 +483,7 @@ public class StdRxConnection implements HeConnection {
 	public HeOutbound getOutbound() {
 		return outbound;
 	}
+
 
 
 	/* </connection-processing> */

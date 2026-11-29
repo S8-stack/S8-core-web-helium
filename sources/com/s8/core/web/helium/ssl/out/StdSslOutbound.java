@@ -1,10 +1,6 @@
 package com.s8.core.web.helium.ssl.out;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.util.LinkedList;
-import java.util.Queue;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLEngineResult;
@@ -69,11 +65,6 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 
 	private HeOutboundHandler handler;
 
-	private final AtomicBoolean isLoopRunning = new AtomicBoolean(false);
-
-	private final Object queueLock = new Object();
-
-	private final Queue<Step> steps = new LinkedList<Step>();
 
 	/**
 	 * Preferred default initial size for the network buffer
@@ -84,6 +75,10 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 	 * Preferred default initial size for the application buffer
 	 */
 	public int applicationBufferSize;
+	
+	
+	
+	private final Wrapper wrapper = new Wrapper(this);
 
 	/**
 	 * 
@@ -134,37 +129,15 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 
 	@Override
 	public void onSending(ByteBuffer buffer) {
-		ssl_launchWrap();
+		launchWrap();
 	}
 
 	@Override
 	public void onSent(int nBytesWritten) {
-		ssl_launchWrap();
+		launchWrap();
 	}
 
-	@Override
-	public void onRemotelyClosed() {
-		
-		/* transmit to higher layer */
-		handler.onRemotelyClosed();
-		
-		sslConnection.isClosed = true;
-		steps.add(new Close(this));
-	}
-
-	@Override
-	public void onFailed(IOException exception) {
-		
-
-		/* transmit to higher layer */
-		handler.onFailed(exception);
-		
-		if (isVerbose) {
-			exception.printStackTrace();
-		}
-		sslConnection.isClosed = true;
-		steps.add(new Close(this));
-	}
+	
 	
 
 	@Override
@@ -180,33 +153,8 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 	/**
 	 * Key entry point
 	 */
-	public void ssl_launchWrap() {
-
-		thenWrap();
-
-		/* Cannot enter the loop while it is running */
-		if (isLoopRunning.compareAndSet(false, true)) {
-
-			Step step = null;
-
-			while (isLoopRunning.get()) {
-
-				step = steps.poll();
-
-				/* perform operation */
-				step.take();
-
-				/** Cannot exit the loop as long as tasks have not been exhausted */
-				synchronized (queueLock) {
-					isLoopRunning.set(!steps.isEmpty());
-				}
-				/* |<-- THREAD 2 */
-			}
-
-			if (isVerbose) {
-				System.out.println("[SSL_Outbound] " + getName() + " Exiting run...");
-			}
-		}
+	public void launchWrap() {
+		wrapper.launch();
 	}
 
 	/* commands */
@@ -273,46 +221,34 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 			return applicationBuffer.position();
 		}
 	}
+	
 
+	/**
+	 * An SSL close_notify message has been caught
+	 */
+	void onSslClosedNotified() {
+		sslConnection.onSslClosedNotified();
+	}
+
+
+
+	public void onSslFailed(Exception exception) {
+		sslConnection.onSslFailed(exception);
+	}
+	
+	
 	/* </main> */
 
 	/* <handles> */
 
-	void thenWrap() {
-		synchronized (queueLock) {
-			steps.add(new Wrap(this));
+	void runDelegated() {
+		Runnable runnable;
+		while ((runnable = engine.getDelegatedTask()) != null) {
+			runnable.run();
 		}
 	}
-
-	void thenUnwrap() {
-		synchronized (queueLock) {
-			steps.add(new Unwrap(this));
-		}
-	}
-
-	void thenSend() {
-		synchronized (queueLock) {
-			steps.add(new Send(this));
-		}
-	}
-
-	void thenReceive() {
-		synchronized (queueLock) {
-			steps.add(new Receive(this));
-		}
-	}
-
-	void thenRunDelegated() {
-		synchronized (queueLock) {
-			steps.add(new RunDelegated(this));
-		}
-	}
-
-	void thenClose() {
-		synchronized (queueLock) {
-			steps.add(new Close(this));
-		}
-	}
+	
+	
 
 	/**
 	 * Synchronous to make code easier (stability > performance)
@@ -483,6 +419,8 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 		// TODO Auto-generated method stub
 		
 	}
+
+
 
 
 

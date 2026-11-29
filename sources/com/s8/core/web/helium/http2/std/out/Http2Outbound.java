@@ -7,7 +7,6 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_AND_GET_MORE
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_ON_FLOW_CONTROL;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -226,17 +225,5 @@ public class Http2Outbound implements HeOutboundHandler {
 	}
 
 
-	@Override
-	public void onRemotelyClosed() {
-		connection.close();
-	}
-
-
-	@Override
-	public void onFailed(IOException exception) {
-		connection.close();
-	}
-
-
-
+	
 }

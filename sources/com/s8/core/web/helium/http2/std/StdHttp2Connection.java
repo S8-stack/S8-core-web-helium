@@ -226,7 +226,18 @@ public class StdHttp2Connection implements HeConnectionHandler {
 		return isServerSide;
 	}
 
-	
+	@Override
+	public void onRemotelyClosed() {
+		
+		/* upward notification, no need to resend it backward onto the SSL layer and so on */
+		controller.onRemotelyClosed();
+	}
 
+	@Override
+	public void onFailed(Exception exception) {
+
+		/* upward notification, no need to resend it backward onto the SSL layer and so on */
+		controller.onFailed(exception);
+	}
 	
 }

@@ -177,7 +177,7 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
-			onFailed(exception);
+			s3lConnection.onFailed(exception);
 		}
 	}
 
@@ -233,22 +233,6 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 	void setKey(long index) {
 
 	}
-
-
-
-
-	@Override
-	public void onFailed(IOException exception) {
-		s3lConnection.close();
-	}
-
-
-	@Override
-	public void onRemotelyClosed() {
-		s3lConnection.close();
-	}
-
-
 
 
 

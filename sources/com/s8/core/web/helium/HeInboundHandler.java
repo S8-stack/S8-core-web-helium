@@ -43,23 +43,8 @@ public interface HeInboundHandler {
 	 */
 	public abstract void onReceived(ByteBuffer buffer);
 
+	
 
-
-	/**
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * @throws IOException
-	 */
-	public abstract void onRemotelyClosed() throws IOException;
-
-
-	/**
-	 * /!\ ENDPOINT OPERATED, for thread safety reasons
-	 * 
-	 * @param exception
-	 * @throws IOException
-	 */
-	public abstract void onReceptionFailed(IOException exception) throws IOException;
 
 
 

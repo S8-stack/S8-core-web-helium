@@ -10,6 +10,8 @@ import com.s8.core.web.helium.HeException;
  * 
  * This class is NOT thread safe and only intended to be used inside the server main loop.
  * 
+ * There is not intent to keep the pool bounded, quite the opposite. The application layer msut ensure that the 
+ * number of elements remains bounded.
  * 
  * 
  * 
@@ -78,7 +80,8 @@ class Pool<E> {
 
 
 	/**
-	 * 
+	 * Note: Pool.add() never reuses nulled slots. This is by design. 
+	 * We can trigger resizing as soon as a single element is requested for removal.
 	 * @param element
 	 * @throws HeException when attempting to insert a null element
 	 */

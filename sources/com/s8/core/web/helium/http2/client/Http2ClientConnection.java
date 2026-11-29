@@ -1,6 +1,5 @@
 package com.s8.core.web.helium.http2.client;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -273,17 +272,7 @@ public class Http2ClientConnection extends StdHttp2Connection {
 		@Override
 		public void onReceived(ByteBuffer buffer) { inbound.onReceived(buffer); }
 
-		@Override
-		public void onRemotelyClosed() throws IOException {
-			inbound.onRemotelyClosed();
-			terminate("remotely closed");
-		}
-
-		@Override
-		public void onReceptionFailed(IOException exception) throws IOException {
-			inbound.onReceptionFailed(exception);
-			terminate("reception failed: " + exception.getMessage());
-		}
+		
 	}
 
 
@@ -302,16 +291,18 @@ public class Http2ClientConnection extends StdHttp2Connection {
 		@Override
 		public void onSent(int nBytesWritten) { outbound.onSent(nBytesWritten); }
 
-		@Override
-		public void onRemotelyClosed() {
-			outbound.onRemotelyClosed();
-			terminate("remotely closed");
-		}
+		
+	}
+	
+	@Override
+	public void onRemotelyClosed() {
+		//inbound.onRemotelyClosed();
+		terminate("remotely closed");
+	}
 
-		@Override
-		public void onFailed(IOException exception) {
-			outbound.onFailed(exception);
-			terminate("sending failed: " + exception.getMessage());
-		}
+	@Override
+	public void onFailed(Exception exception) {
+		//inbound.onReceptionFailed(exception);
+		terminate("reception failed: " + exception.getMessage());
 	}
 }
