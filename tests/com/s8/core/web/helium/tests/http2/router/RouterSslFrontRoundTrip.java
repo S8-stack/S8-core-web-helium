@@ -81,6 +81,24 @@ public class RouterSslFrontRoundTrip {
 		isOk &= router.getRelayedResponseCount() == expectedRequests;
 		isOk &= router.getGatewayErrorCount() == 0;
 
+		/*
+		 * closing phase: closing every source connection must interrupt every
+		 * front connection, which closes its mirroring back connection, which the
+		 * target sees as an interruption
+		 */
+		driver.closeAll();
+		long deadline = System.currentTimeMillis() + 5000;
+		while(System.currentTimeMillis() < deadline && (router.getFrontInterruptedCount() < nConnections
+				|| router.getBackClosedCount() < nConnections || target.interruptedCount.get() < nConnections)) {
+			Thread.sleep(50);
+		}
+		System.out.println("[RouterSslFrontRoundTrip] after closing sources: front interrupted = " + router.getFrontInterruptedCount()
+		+ ", back closed = " + router.getBackClosedCount()
+		+ ", target interrupted = " + target.interruptedCount.get() + " (expected " + nConnections + ")");
+		isOk &= router.getFrontInterruptedCount() == nConnections;
+		isOk &= router.getBackClosedCount() == nConnections;
+		isOk &= target.interruptedCount.get() == nConnections;
+
 		System.out.println(isOk ? "[RouterSslFrontRoundTrip] PASS" : "[RouterSslFrontRoundTrip] FAIL " + driver.getErrors());
 		System.exit(isOk ? 0 : 1);
 	}

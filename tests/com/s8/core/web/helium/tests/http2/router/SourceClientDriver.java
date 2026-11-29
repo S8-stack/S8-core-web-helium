@@ -46,6 +46,9 @@ public class SourceClientDriver {
 
 	public final List<String> errors = new CopyOnWriteArrayList<>();
 
+	/** connections opened by {@link #run}, for {@link #closeAll()} */
+	private final List<Http2ClientConnection> connections = new CopyOnWriteArrayList<>();
+
 
 	/**
 	 * @param client the HTTP/2 client (already started)
@@ -56,6 +59,18 @@ public class SourceClientDriver {
 		this.client = client;
 		this.host = host;
 		this.port = port;
+	}
+
+
+	/**
+	 * <p>
+	 * Close every connection opened by {@link #run}: the peer (router or server)
+	 * sees a remote closure on each of them. Used to verify closure propagation
+	 * (router: front interruption closes the mirroring back connection).
+	 * </p>
+	 */
+	public void closeAll() {
+		for(Http2ClientConnection connection : connections) { connection.close(); }
 	}
 
 
@@ -80,6 +95,7 @@ public class SourceClientDriver {
 					closedConnections.incrementAndGet();
 				}
 			});
+			this.connections.add(connections[c]);
 		}
 
 		for(int c = 0; c < nConnections; c++) {
