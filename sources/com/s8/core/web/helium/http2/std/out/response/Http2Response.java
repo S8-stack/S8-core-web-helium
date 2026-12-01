@@ -8,6 +8,7 @@ import java.util.function.Consumer;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.base.io.files.mime.MimeType;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http.HTTP_Status;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
@@ -117,7 +118,7 @@ public class Http2Response {
 		} 
 		catch (IOException e) {
 			e.printStackTrace();
-			stream.connection.close();
+			stream.connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
 		}
 	}
 

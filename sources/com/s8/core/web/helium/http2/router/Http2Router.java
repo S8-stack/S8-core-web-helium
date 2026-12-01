@@ -331,13 +331,13 @@ public class Http2Router {
 		 * response on the gone front connection, which the transport drops.
 		 */
 		@Override
-		public void onInterrupted(HeEvent event) {
+		public void onClosed(HeEvent event) {
 			frontInterruptedCount.incrementAndGet();
 			if(isVerbose) {
 				System.out.println("[Http2Router] front connection interrupted (" + event + "), closing back connection");
 			}
 			Http2ClientConnection backConnection = back;
-			if(backConnection != null && !backConnection.isClosed()) { backConnection.close(); }
+			if(backConnection != null && !backConnection.isClosed()) { backConnection.onHttp2InitiatedClosure(event); }
 		}
 	}
 
@@ -360,23 +360,14 @@ public class Http2Router {
 		}
 
 		@Override
-		public void onClosed(String cause) {
+		public void onClosed(HeEvent event) {
 			backClosedCount.incrementAndGet();
 			if(isVerbose) {
-				System.out.println("[Http2Router] back connection closed (" + cause + "), closing front connection");
+				System.out.println("[Http2Router] back connection closed (" + event + "), closing front connection");
 			}
-			if(front.connection != null) { front.connection.close(); }
+			if(front.connection != null) { front.connection.onHttp2InitiatedClosure(event); }
 		}
 
 
-
-		/**
-		 * ENDPOINT OPERATED (back loop). Raw interruption of the back transport;
-		 * nothing to do here, {@link #onClosed(String)} follows at once.
-		 */
-		@Override
-		public void onInterrupted(HeEvent event) {
-			/* nothing: onClosed follows */
-		}
 	}
 }

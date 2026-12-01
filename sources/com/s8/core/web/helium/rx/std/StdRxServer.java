@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.s8.core.arch.silicon.Event;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeEndpointHandler;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
@@ -303,7 +304,7 @@ public class StdRxServer implements RxEndpoint {
 		
 
 		connections.traverse(connection -> {
-			connection.rxClose();
+			connection.onRxInitiatedClosure(HeEvent.RX_ENDPOINT_SHUT_DOWN);
 			return false;
 		});
 		

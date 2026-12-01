@@ -11,6 +11,7 @@ import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -165,7 +166,7 @@ public class Http2Outbound implements HeOutboundHandler {
 						System.out.println("[HTTP2_Outbound] failed on HTTP2 error: " + message);
 					}
 					isRunning = false;
-					connection.close();
+					connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
 				} break;
 
 				}
@@ -181,7 +182,7 @@ public class Http2Outbound implements HeOutboundHandler {
 			if (isVerbose) {
 				throwable.printStackTrace();
 			}
-			connection.close();
+			connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
 		}
 	}
 

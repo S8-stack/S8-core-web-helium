@@ -71,7 +71,7 @@ public class TargetEchoServer {
 					 * transport: nothing to release on this side, count it.
 					 */
 					@Override
-					public void onInterrupted(HeEvent event) {
+					public void onClosed(HeEvent event) {
 						interruptedCount.incrementAndGet();
 						if(isVerbose) {
 							System.out.println("[TargetEchoServer] connection interrupted: " + event);

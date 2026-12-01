@@ -15,8 +15,6 @@ import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.ssl.SslConnection;
 import com.s8.core.web.helium.ssl.SslPhase;
-import com.s8.core.web.helium.ssl.in.StdSslInbound;
-import com.s8.core.web.helium.ssl.out.StdSslOutbound;
 
 
 /**
@@ -173,45 +171,6 @@ public class StdSslConnection extends SslConnection {
 	}
 	
 	
-	
-	/**
-	 * An SSL close_notify message has been caught. This propagates both ways:
-	 * <ul>
-	 * <li>DOWNWARDS : to the rx layer (we need to close the connection)</li>
-	 * <li>UPWARDS : to the handler so it is notified of this closure</li>
-	 * </ul> 
-	 */
-	public void onSslInterrupted(HeEvent event) {
-		
-		/* downward order */
-		rxConnection.close();
-		
-		/* SSL level handling */
-		sslClose();
-		
-		/* upward notification */
-		handler.onInterrupted(event);
-
-		isClosed = true;
-	}
-	
-	
-	
-
-	@Override
-	public void close() {
-		
-		/* close this level */
-		sslClose();
-		
-		/* then propagate downwards */
-		rxConnection.close();
-	}
-
-
-	public boolean isClosed() {
-		return isClosed;
-	}
 
 
 	@Override
@@ -243,23 +202,64 @@ public class StdSslConnection extends SslConnection {
 		/* nothing to do */
 	}
 
+	
+
+	
+	/**
+	 * An SSL close_notify message has been caught.
+	 * This method is used by inbound/outbound to trigger a close.
+	 * 
+	 * This propagates both ways:
+	 * <ul>
+	 * <li>DOWNWARDS : to the rx layer (we need to close the connection)</li>
+	 * <li>UPWARDS : to the handler so it is notified of this closure</li>
+	 * </ul> 
+	 */
+	void onSslInitiatedClosure(HeEvent event) {
+		
+		/* downward order */
+		rxConnection.close();
+		
+		/* SSL level handling */
+		sslDispose();
+
+		isClosed = true;
+				
+		/* upward notification */
+		handler.onClosed(event);
+	}
+	
 
 	@Override
-	public void onInterrupted(HeEvent event) {
+	public void onClosed(HeEvent event) {
 
-		sslClose();
+		sslDispose();
 		
 		/* transmit to higher layer */
-		handler.onInterrupted(event);
-
+		handler.onClosed(event);
 		
-
 		/* no further actions since upward moving */
 		//steps.add(new Close(this));
 	}
 
 
-	private void sslClose() {
+	@Override
+	public void close() {
+		
+		/* close this level */
+		sslDispose();
+		
+		/* then propagate downwards */
+		rxConnection.close();
+	}
+
+
+	public boolean isClosed() {
+		return isClosed;
+	}
+
+
+	private void sslDispose() {
 
 		try {
 			engine.closeInbound();

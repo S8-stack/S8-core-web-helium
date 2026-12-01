@@ -178,7 +178,7 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
-			s3lConnection.onInterrupted(HeEvent.S3D_IO_FAILED);
+			s3lConnection.onClosed(HeEvent.S3D_IO_FAILED);
 		}
 	}
 

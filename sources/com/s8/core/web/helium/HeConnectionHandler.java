@@ -28,7 +28,7 @@ public interface HeConnectionHandler {
 	 * @param exception
 	 * @throws IOException
 	 */
-	public abstract void onInterrupted(HeEvent event);
+	public abstract void onClosed(HeEvent event);
 
 	
 }

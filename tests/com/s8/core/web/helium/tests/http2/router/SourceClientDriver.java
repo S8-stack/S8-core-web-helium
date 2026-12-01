@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http2.HTTP2_Client;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.client.Http2ClientConnection;
@@ -70,7 +71,7 @@ public class SourceClientDriver {
 	 * </p>
 	 */
 	public void closeAll() {
-		for(Http2ClientConnection connection : connections) { connection.close(); }
+		for(Http2ClientConnection connection : connections) { connection.onHttp2InitiatedClosure(HeEvent.RX_ENDPOINT_SHUT_DOWN); }
 	}
 
 
@@ -91,7 +92,7 @@ public class SourceClientDriver {
 		for(int c = 0; c < nConnections; c++) {
 			connections[c] = client.connect(host, port, new Http2ClientController() {
 				@Override
-				public void onClosed(String cause) {
+				public void onClosed(HeEvent event) {
 					closedConnections.incrementAndGet();
 				}
 			});

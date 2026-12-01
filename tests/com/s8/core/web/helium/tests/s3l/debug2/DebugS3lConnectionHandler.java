@@ -15,7 +15,7 @@ import com.s8.core.web.helium.HeOutboundHandler;
  * {@link DebugS3lOutboundHandler}). Mirrors the SSL test helper
  * {@code DebugSslConnectionController}: the S3L connection is a plain
  * {@link HeConnection} for the layer above. Lifecycle callbacks are no-ops
- * except {@link #onInterrupted(HeEvent)}, which logs the event: the S3L
+ * except {@link #onClosed(HeEvent)}, which logs the event: the S3L
  * connection has already closed itself when it is reported.
  * </p>
  */
@@ -64,7 +64,7 @@ public class DebugS3lConnectionHandler implements HeConnectionHandler {
 	 * The connection was interrupted and closed at S3L/Rx level: just log it.
 	 */
 	@Override
-	public void onInterrupted(HeEvent event) {
+	public void onClosed(HeEvent event) {
 		System.out.println("[DebugS3lConnectionHandler] interrupted: " + event);
 	}
 }

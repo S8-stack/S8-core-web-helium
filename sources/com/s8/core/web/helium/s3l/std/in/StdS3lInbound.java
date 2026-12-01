@@ -162,7 +162,7 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
-			s3lConnection.handler.onInterrupted(HeEvent.S3D_IO_FAILED);
+			s3lConnection.handler.onClosed(HeEvent.S3D_IO_FAILED);
 		}
 	}
 

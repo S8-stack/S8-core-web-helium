@@ -39,7 +39,7 @@ public class Http2DemoServer {
 					 * transport: nothing to release on this side, just log it.
 					 */
 					@Override
-					public void onInterrupted(HeEvent event) {
+					public void onClosed(HeEvent event) {
 						System.out.println("[Http2DemoServer] connection interrupted: " + event);
 					}
 

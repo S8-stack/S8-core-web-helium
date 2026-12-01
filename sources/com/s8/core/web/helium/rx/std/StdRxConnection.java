@@ -340,7 +340,7 @@ public class StdRxConnection implements HeConnection {
 					/* isRemoved = false; (already set as false) */
 				}
 				else if(state == State.CLOSING){
-					rxClose();
+					rxDispose();
 					return true; /* remove this connection from the pool */
 				}
 				else if(state == State.CLOSED ){
@@ -376,7 +376,7 @@ public class StdRxConnection implements HeConnection {
 				/*
 				 * Initiate closing sequence
 				 */
-				rxClose();
+				rxDispose();
 				return true;
 			}
 		}
@@ -395,7 +395,7 @@ public class StdRxConnection implements HeConnection {
 
 			HeEvent event = runOperations();
 			if(event != HeEvent.NONE) {
-				onRxInterrupted(event);
+				onRxInitiatedClosure(event);
 			}
 		}
 	}
@@ -455,7 +455,7 @@ public class StdRxConnection implements HeConnection {
 
 				break;
 
-			case CLOSING: rxClose();
+			case CLOSING: rxDispose();
 			break;
 
 			case CLOSED:
@@ -467,22 +467,25 @@ public class StdRxConnection implements HeConnection {
 	}
 
 	
+	
+	
 	/**
 	 * To be called exclusively from within inbound.read, outbound.write (for thread safety reason)
 	 */
-	void onRxInterrupted(HeEvent event) {
-		rxClose();
-		handler.onInterrupted(event);
+	void onRxInitiatedClosure(HeEvent event) {
+		rxDispose();
+		handler.onClosed(event);
 	}
 	
 	
 	/**
+	 * 
 	 * Close the socket, cancel the key (if registered), mark {@code CLOSED} and
 	 * drop the connection from the pool. <b>LOOP ONLY</b>.
 	 *
 	 * @param connection the connection to finalize
 	 */
-	void rxClose() {
+	private void rxDispose() {
 		// close underlying channel
 		try {
 			socketChannel.close();	

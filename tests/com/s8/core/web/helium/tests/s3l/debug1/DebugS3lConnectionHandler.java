@@ -155,7 +155,7 @@ public abstract class DebugS3lConnectionHandler implements HeConnectionHandler {
 	 * The connection was interrupted and closed at S3L/Rx level: just log it.
 	 */
 	@Override
-	public void onInterrupted(HeEvent event) {
+	public void onClosed(HeEvent event) {
 		System.out.println("[DebugS3lConnectionHandler] interrupted: " + event);
 	}
 }

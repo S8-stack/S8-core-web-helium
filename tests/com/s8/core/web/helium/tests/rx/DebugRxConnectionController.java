@@ -13,7 +13,7 @@ import com.s8.core.web.helium.HeOutboundHandler;
  * Test-side handler of a raw Rx connection, assembled from an inbound handler
  * and an outbound handler (see {@link DebugRxInboundController} and
  * {@link DebugRxOutboundController}). Lifecycle callbacks are no-ops except
- * {@link #onInterrupted(HeEvent)}, which logs the event: the Rx connection has
+ * {@link #onClosed(HeEvent)}, which logs the event: the Rx connection has
  * already closed itself when it is reported.
  * </p>
  */
@@ -70,7 +70,7 @@ public class DebugRxConnectionController implements HeConnectionHandler {
 	 * The connection was interrupted and closed at Rx level: just log it.
 	 */
 	@Override
-	public void onInterrupted(HeEvent event) {
+	public void onClosed(HeEvent event) {
 		System.out.println("[DebugRxConnectionController] interrupted: " + event);
 	}
 

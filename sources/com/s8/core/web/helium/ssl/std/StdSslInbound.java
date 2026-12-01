@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.ssl.in;
+package com.s8.core.web.helium.ssl.std;
 
 import java.nio.ByteBuffer;
 
@@ -11,8 +11,6 @@ import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.HeEvent;
-import com.s8.core.web.helium.ssl.out.StdSslOutbound;
-import com.s8.core.web.helium.ssl.std.StdSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -218,7 +216,7 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 
 	
 	void onSslClosedNotified() {
-		sslConnection.onSslInterrupted(HeEvent.SSL_CLOSE_NOTIFIED);		
+		sslConnection.onSslInitiatedClosure(HeEvent.SSL_CLOSE_NOTIFIED);		
 	}
 
 	
@@ -226,7 +224,7 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 	 * An SSL close_notify message has been caught
 	 */
 	void onSslInterrupted(HeEvent e) {
-		sslConnection.onSslInterrupted(e);
+		sslConnection.onSslInitiatedClosure(e);
 	}
 
 

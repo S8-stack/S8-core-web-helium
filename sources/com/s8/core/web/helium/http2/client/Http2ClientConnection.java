@@ -32,17 +32,17 @@ import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
  * increasing order (RFC 7540 §5.1.1).</li>
  * <li><b>Termination</b>: a transport-level interruption (remote closure, I/O
  * failure, SSL close_notify...) reaches the connection through the
- * {@code HeConnectionHandler} contract, {@link #onInterrupted(HeEvent)}. It is
+ * {@code HeConnectionHandler} contract, {@link #onClosed(HeEvent)}. It is
  * overridden to terminate the connection: pending streams are aborted and the
  * {@link Http2ClientController#onClosed(String)} callback fires exactly once.
- * {@link #close()} (local closing, GOAWAY, protocol error) goes through the
+ * {@link #onHttp2InitiatedClosure()} (local closing, GOAWAY, protocol error) goes through the
  * same path.</li>
  * </ul>
  *
  * <h2>Threading</h2>
  * <p>
- * {@link #openStream()}, {@link #send}, {@link #close()} and the accessors are
- * thread-safe. Frame processing and {@link #onInterrupted(HeEvent)} are
+ * {@link #openStream()}, {@link #send}, {@link #onHttp2InitiatedClosure()} and the accessors are
+ * thread-safe. Frame processing and {@link #onClosed(HeEvent)} are
  * ENDPOINT OPERATED by the transport selector loop.
  * </p>
  *
@@ -194,9 +194,9 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	 * @param event the interruption event reported by the transport
 	 */
 	@Override
-	public void onInterrupted(HeEvent event) {
-		super.onInterrupted(event);
-		terminate("interrupted: " + event, false);
+	public void onClosed(HeEvent event) {
+		super.onClosed(event);
+		terminate(event, false);
 	}
 
 
@@ -208,8 +208,8 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	 * </p>
 	 */
 	@Override
-	public void close() {
-		terminate("closed", true);
+	public void onHttp2InitiatedClosure(HeEvent event) {
+		terminate(event, true);
 	}
 
 
@@ -229,22 +229,22 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	 * @param isClosingTransport false when the transport already closed itself
 	 *                         (interruption), true for a local closing
 	 */
-	private void terminate(String cause, boolean isClosingTransport) {
+	private void terminate(HeEvent event, boolean isClosingTransport) {
 		if(isClosed.compareAndSet(false, true)) {
 			if(HTTP2_isVerbose()) {
-				System.out.println("[Http2ClientConnection] terminated: " + cause);
+				System.out.println("[Http2ClientConnection] terminated: " + event);
 			}
 			if(isClosingTransport) {
-				try { super.close(); } catch (Throwable t) { t.printStackTrace(); }
+				try { super.onHttp2InitiatedClosure(event); } catch (Throwable t) { t.printStackTrace(); }
 			}
 
 			List<Http2ClientStream> pending = new ArrayList<>(streams.values());
 			streams.clear();
-			for(Http2ClientStream stream : pending) { stream.abort(cause); }
+			for(Http2ClientStream stream : pending) { stream.abort(event.name()); }
 
 			Http2ClientController controller = clientController;
 			if(controller != null) {
-				try { controller.onClosed(cause); } catch (Throwable t) { t.printStackTrace(); }
+				try { controller.onClosed(event); } catch (Throwable t) { t.printStackTrace(); }
 			}
 		}
 	}

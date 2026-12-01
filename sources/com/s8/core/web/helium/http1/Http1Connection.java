@@ -89,7 +89,7 @@ public class Http1Connection implements HeConnectionHandler {
 
 
 	@Override
-	public void onInterrupted(HeEvent event) {
+	public void onClosed(HeEvent event) {
 		// TODO Auto-generated method stub
 		
 	}

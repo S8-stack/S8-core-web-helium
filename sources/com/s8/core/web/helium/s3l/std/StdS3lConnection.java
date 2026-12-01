@@ -114,8 +114,8 @@ public class StdS3lConnection extends S3lConnection {
 
 
 	@Override
-	public void onInterrupted(HeEvent event) {
-		handler.onInterrupted(event);
+	public void onClosed(HeEvent event) {
+		handler.onClosed(event);
 	}
 
 

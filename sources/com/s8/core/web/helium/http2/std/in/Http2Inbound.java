@@ -7,6 +7,7 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
 import java.nio.ByteBuffer;
 
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeInbound;
 import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.http2.Http2Configuration;
@@ -146,7 +147,7 @@ public class Http2Inbound implements HeInboundHandler {
 					}
 					isRunning = false;
 					isAlive = false;
-					connection.close();
+					connection.onHttp2InitiatedClosure(HeEvent.HTTP2_INBOUND_IO_FAILED);
 				} break;
 
 				}
@@ -166,7 +167,7 @@ public class Http2Inbound implements HeInboundHandler {
 			if(isVerbose) {
 				throwable.printStackTrace();
 			}
-			connection.close();
+			connection.onHttp2InitiatedClosure(HeEvent.HTTP2_INBOUND_IO_FAILED);
 		}
 	}
 
@@ -181,8 +182,8 @@ public class Http2Inbound implements HeInboundHandler {
 		return connection;
 	}
 
-	public void close() {
-		connection.close();
+	public void close(HeEvent event) {
+		connection.onHttp2InitiatedClosure(event);
 	}
 
 

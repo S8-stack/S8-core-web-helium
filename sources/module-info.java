@@ -18,8 +18,6 @@ module com.s8.core.web.helium {
 	exports com.s8.core.web.helium.rx.std;
 	
 	exports com.s8.core.web.helium.ssl;
-	exports com.s8.core.web.helium.ssl.in;
-	exports com.s8.core.web.helium.ssl.out;
 	exports com.s8.core.web.helium.ssl.std;
 	
 

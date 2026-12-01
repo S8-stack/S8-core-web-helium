@@ -182,9 +182,12 @@ public class StdHttp2Connection implements HeConnectionHandler {
 	}
 
 
-
-	
+	/**
+	 * Closure has been initiated by the http2 layer
+	 */
 	public void close() {
+		
+		http2Dispose();
 
 		// close SSL
 		handledConnection.close();
@@ -193,7 +196,31 @@ public class StdHttp2Connection implements HeConnectionHandler {
 			System.out.println("[HTTP2_Connection] A close has been notified");
 		}
 	}
+	
 
+	/**
+	 * Closure has been initiated by the http2 layer
+	 */
+	public void onHttp2InitiatedClosure(HeEvent event) {
+
+		http2Dispose();
+		
+		/* propagate downwards to lower layers */
+		handledConnection.close();
+
+		/* propagate upwards to controller */
+		controller.onClosed(event);
+
+		
+		if(HTTP2_isVerbose()) {
+			System.out.println("[HTTP2_Connection] A close has been notified");
+		}
+	}
+
+	
+	private void http2Dispose() {
+		/* nothing to dispose */
+	}
 
 	
 	public boolean HTTP2_isVerbose() {
@@ -228,8 +255,8 @@ public class StdHttp2Connection implements HeConnectionHandler {
 	}
 
 	@Override
-	public void onInterrupted(HeEvent event) {
-		controller.onInterrupted(event);
+	public void onClosed(HeEvent event) {
+		controller.onClosed(event);
 	}
 
 	

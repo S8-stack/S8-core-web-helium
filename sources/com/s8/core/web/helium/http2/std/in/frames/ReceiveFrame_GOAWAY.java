@@ -6,6 +6,7 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.*;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 
+import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http2.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.std.H2ByteUtilities;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
@@ -237,7 +238,7 @@ public class ReceiveFrame_GOAWAY extends ReceiveFramePayload {
 			}
 			
 			/* close connection */
-			inbound.connection.close();
+			inbound.connection.onHttp2InitiatedClosure(HeEvent.HTTP2_PROTOCOL_GOAWAY);
 			
 			
 			isPayloadReceived = true;

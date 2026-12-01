@@ -1,4 +1,4 @@
-package com.s8.core.web.helium.ssl.out;
+package com.s8.core.web.helium.ssl.std;
 
 import java.nio.ByteBuffer;
 
@@ -11,8 +11,6 @@ import com.s8.core.web.helium.HeByteBufferInfo;
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
-import com.s8.core.web.helium.ssl.in.StdSslInbound;
-import com.s8.core.web.helium.ssl.std.StdSslConnection;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
 /**
@@ -236,7 +234,7 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 
 
 	public void onSslInterrupted(HeEvent event) {
-		sslConnection.onSslInterrupted(event);
+		sslConnection.onSslInitiatedClosure(event);
 	}
 	
 	

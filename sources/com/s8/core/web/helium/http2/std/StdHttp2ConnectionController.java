@@ -26,5 +26,5 @@ public abstract class StdHttp2ConnectionController {
 	public abstract void onMessageReceived(Http2Request request);
 	
 
-	public abstract void onInterrupted(HeEvent event);
+	public abstract void onClosed(HeEvent event);
 }
