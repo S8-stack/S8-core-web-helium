@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.http2.router;
 
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
@@ -199,6 +200,13 @@ public class Http2Router {
 
 		private Http2ClientConnection back;
 
+		/**
+		 * set on the first closure: the mirroring back controller closes this
+		 * front connection again when the back connection ends, which must not
+		 * count (nor close the back) twice
+		 */
+		private final AtomicBoolean isClosed = new AtomicBoolean(false);
+
 
 		/**
 		 * ENDPOINT OPERATED (front loop). Open the mirroring back connection.
@@ -332,6 +340,7 @@ public class Http2Router {
 		 */
 		@Override
 		public void onClosed(HeEvent event) {
+			if(!isClosed.compareAndSet(false, true)) { return; }
 			frontInterruptedCount.incrementAndGet();
 			if(isVerbose) {
 				System.out.println("[Http2Router] front connection interrupted (" + event + "), closing back connection");
@@ -365,7 +374,7 @@ public class Http2Router {
 			if(isVerbose) {
 				System.out.println("[Http2Router] back connection closed (" + event + "), closing front connection");
 			}
-			if(front.connection != null) { front.connection.onHttp2InitiatedClosure(event); }
+			if(front.connection != null && !front.isClosed.get()) { front.connection.onHttp2InitiatedClosure(event); }
 		}
 
 

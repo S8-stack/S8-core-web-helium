@@ -183,7 +183,8 @@ public class StdHttp2Connection implements HeConnectionHandler {
 
 
 	/**
-	 * Closure has been initiated by the http2 layer
+	 * the general usage of the is close() method is that it is called by controller or any other higher layres, 
+	 * so no need to notify it back to controller.
 	 */
 	public void close() {
 		

@@ -34,14 +34,14 @@ import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
  * failure, SSL close_notify...) reaches the connection through the
  * {@code HeConnectionHandler} contract, {@link #onClosed(HeEvent)}. It is
  * overridden to terminate the connection: pending streams are aborted and the
- * {@link Http2ClientController#onClosed(String)} callback fires exactly once.
- * {@link #onHttp2InitiatedClosure()} (local closing, GOAWAY, protocol error) goes through the
+ * {@link Http2ClientController#onClosed(HeEvent)} callback fires exactly once.
+ * {@link #onHttp2InitiatedClosure(HeEvent)} (local closing, GOAWAY, protocol error) goes through the
  * same path.</li>
  * </ul>
  *
  * <h2>Threading</h2>
  * <p>
- * {@link #openStream()}, {@link #send}, {@link #onHttp2InitiatedClosure()} and the accessors are
+ * {@link #openStream()}, {@link #send}, {@link #onHttp2InitiatedClosure(HeEvent)} and the accessors are
  * thread-safe. Frame processing and {@link #onClosed(HeEvent)} are
  * ENDPOINT OPERATED by the transport selector loop.
  * </p>
@@ -184,18 +184,19 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	 * <p>
 	 * ENDPOINT OPERATED. The transport was interrupted (see {@link HeEvent}:
 	 * remote closure, read/write/connect failure, SSL close_notify or engine
-	 * failure) and <b>has already closed at its level</b>. The raw event is
-	 * forwarded to the controller (shared behaviour), then the connection is
+	 * failure) and <b>has already closed at its level</b>. The connection is
 	 * terminated without closing the transport again: pending streams are
-	 * aborted and {@link Http2ClientController#onClosed(String)} fires with the
-	 * event name as cause.
+	 * aborted and {@link Http2ClientController#onClosed(HeEvent)} fires once.
+	 * A controller that is not an {@link Http2ClientController} gets the shared
+	 * forwarding instead.
 	 * </p>
 	 *
 	 * @param event the interruption event reported by the transport
 	 */
 	@Override
 	public void onClosed(HeEvent event) {
-		super.onClosed(event);
+		/* shared forwarding only for a non-client controller: terminate() notifies a client controller */
+		if(clientController == null) { super.onClosed(event); }
 		terminate(event, false);
 	}
 
@@ -222,10 +223,10 @@ public class Http2ClientConnection extends StdHttp2Connection {
 
 
 	/**
-	 * Terminate once: optionally close the transport (shared behaviour), abort
-	 * every pending stream, notify the controller.
+	 * Terminate once: optionally close the transport, abort every pending
+	 * stream, notify the client controller (the only notification it gets).
 	 *
-	 * @param cause            human-readable cause
+	 * @param event            cause of the termination
 	 * @param isClosingTransport false when the transport already closed itself
 	 *                         (interruption), true for a local closing
 	 */
@@ -235,7 +236,8 @@ public class Http2ClientConnection extends StdHttp2Connection {
 				System.out.println("[Http2ClientConnection] terminated: " + event);
 			}
 			if(isClosingTransport) {
-				try { super.onHttp2InitiatedClosure(event); } catch (Throwable t) { t.printStackTrace(); }
+				/* close() closes the transport without notifying the controller: terminate() notifies it once, below */
+				try { super.close(); } catch (Throwable t) { t.printStackTrace(); }
 			}
 
 			List<Http2ClientStream> pending = new ArrayList<>(streams.values());
