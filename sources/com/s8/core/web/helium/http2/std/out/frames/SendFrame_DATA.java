@@ -161,14 +161,15 @@ public class SendFrame_DATA extends SendFrame {
 			
 			if(buffer.remaining() < payloadLength) { return STOP_AND_GET_MORE_BUFFER_SPACE; }
 			
-			/* update value */
+			/* <flow control> */
 			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID && !outbound.flowControl.isSendingAllowed(payloadLength)) { 
 					return STOP_ON_FLOW_CONTROL;
 			}
 			else if(streamIdentifier != Http2Stream.CONNECTION_LEVEL_ID){
 				Http2Stream stream = outbound.connection.getStream(streamIdentifier);
-				if(stream != null && !stream.flowControl.isSendingAllowed(payloadLength)) { return STOP_ON_FLOW_CONTROL; }
+				if(stream != null && !stream.outboundFlowControl.isSendingAllowed(payloadLength)) { return STOP_ON_FLOW_CONTROL; }
 			}
+			/* </flow control> */
 			
 			
 			
@@ -192,11 +193,11 @@ public class SendFrame_DATA extends SendFrame {
 			
 			/* update value */
 			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID) {
-				outbound.flowControl.reportSending(payloadLength);
+				outbound.flowControl.onSent(payloadLength);
 			}
 			else {
 				Http2Stream stream = outbound.connection.getStream(streamIdentifier);
-				if(stream != null) { stream.flowControl.reportSending(payloadLength); }
+				if(stream != null) { stream.outboundFlowControl.onSent(payloadLength); }
 			}
 		}
 		

@@ -135,7 +135,8 @@ public class ReceiveFrame_WINDOW_UPDATE extends ReceiveFramePayload {
 			
 			/* update value */
 			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID) {
-				inbound.getOutbound().flowControl.updateWindowSize(windowSizeIncrement);	
+				int tc = inbound.getOutbound().flowControl.updateWindowSize(windowSizeIncrement);
+				if(tc != OK) { return tc; } /* send termination code if error */
 			}
 			else {
 				Http2Stream stream = inbound.getEndpoint().getStream(streamIdentifier);

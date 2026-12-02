@@ -145,8 +145,7 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 			isHeaderConsumed = true;
 		}
 		
-		if(!isPayloadReceived) {
-			
+		if(!isPayloadReceived) {	
 			
 			/* receive */
 			if(payloadLength > buffer.remaining()) { return STOP_AND_GET_MORE_NETWORK_BYTES; }
@@ -192,6 +191,7 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 			}
 			
 			isPayloadReceived = true;
+			
 		}
 		
 		

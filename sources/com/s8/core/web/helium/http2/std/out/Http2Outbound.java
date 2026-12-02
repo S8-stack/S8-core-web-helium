@@ -47,14 +47,18 @@ public class Http2Outbound implements HeOutboundHandler {
 	public final HPACK_Encoder encoder;
 	
 
-	private boolean isVerbose;
 
 	private OutboundOperation reactFunc;
 
 	private final Queue<OutboundOperation> queue;
 
+	/**
+	 * Connection level flow control handler
+	 */
+	public final OutboundFlowControlHandler flowControl;
+	
 
-	public final OutboundFlowControl flowControl;
+	private boolean isVerbose;
 
 	public Http2Outbound(String name, StdHttp2Connection connection, HeOutbound outbound, Http2Configuration config) {
 		super();
@@ -62,7 +66,7 @@ public class Http2Outbound implements HeOutboundHandler {
 		this.rxOutbound = outbound;
 		
 		this.settings = new OutboundSettings(config.isHTTP2Verbose);
-		this.flowControl = new OutboundFlowControl(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);
+		this.flowControl = new OutboundFlowControlHandler(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);
 		this.encoder = new HPACK_Encoder(settings.getHeaderTableSize(), config.isHuffmanEncoding, config.isHPACKVerbose);
 		
 		this.isVerbose = config.isHTTP2Verbose;

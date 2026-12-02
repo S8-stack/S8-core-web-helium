@@ -33,7 +33,18 @@ public class InternalMessage {
 	public final static int STOP_AND_GET_MORE_BUFFER_SPACE = 0x12;
 	
 	/**
-	 * Flow control enters the game...
+	 * Flow control enters the game..
+	 * 
+	 * because there is nothing to do until the window grows. The Rx layer flushes
+	 * what is already in the buffer and goes quiet.
+	 * 
+	 * The wake-up comes from the inbound side. When the peer sends a WINDOW_UPDATE,
+	 * ReceiveFrame_WINDOW_UPDATE calls stream.updateWindowSize(increment), which
+	 * does flowControl.updateWindowSize(increment) and then
+	 * connection.resumeSending(). That re-arms the Rx write interest, onSending
+	 * runs again with the same reactFunc, the frame's header is already written
+	 * (isHeaderSent), sendPayload repeats the window test, and if it now passes the
+	 * payload goes out and the loop moves on.
 	 */
 	public final static int STOP_ON_FLOW_CONTROL = 0x16;
 	

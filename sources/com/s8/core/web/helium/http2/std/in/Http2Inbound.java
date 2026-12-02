@@ -16,6 +16,7 @@ import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
+import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
 public class Http2Inbound implements HeInboundHandler {
 	
@@ -44,12 +45,18 @@ public class Http2Inbound implements HeInboundHandler {
 	 * inbound settings represent the settings of the other endpoint
 	 */
 	public final InboundSettings settings;
+
+
+	/**
+	 * Connection level flow control handler
+	 */
+	public final InboundFlowControlHandler flowControl;
 	
 	public final HPACK_Decoder decoder;
 	
 	
 	private ReceiveFunction reactFunc;
-	
+
 	private boolean isVerbose;
 
 
@@ -60,6 +67,8 @@ public class Http2Inbound implements HeInboundHandler {
 		this.sslInbound = sslInbound;
 		
 		this.settings = new InboundSettings(config.isHTTP2Verbose);
+		this.flowControl = new InboundFlowControlHandler(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);
+		
 		this.decoder = new HPACK_Decoder(settings.getHeaderTableSize(), config.isHPACKVerbose);
 		this.isVerbose = config.isHTTP2Verbose;
 	}
@@ -67,6 +76,7 @@ public class Http2Inbound implements HeInboundHandler {
 	
 	public void bindOutbound(Http2Outbound outbound) {
 		this.outbound = outbound;
+		this.flowControl.bindOutbound(outbound);
 	}
 	
 	

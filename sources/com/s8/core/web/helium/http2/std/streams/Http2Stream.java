@@ -9,9 +9,10 @@ import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
+import com.s8.core.web.helium.http2.std.in.InboundFlowControlHandler;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
-import com.s8.core.web.helium.http2.std.out.OutboundFlowControl;
+import com.s8.core.web.helium.http2.std.out.OutboundFlowControlHandler;
 import com.s8.core.web.helium.http2.std.out.ProcessResponse;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
@@ -68,7 +69,9 @@ public class Http2Stream {
 
 	public final Http2Outbound outbound;
 	
-	public final OutboundFlowControl flowControl;
+	public final InboundFlowControlHandler inboundFlowControl;
+	
+	public final OutboundFlowControlHandler outboundFlowControl;
 	
 	public Http2Stream previous;
 
@@ -100,7 +103,9 @@ public class Http2Stream {
 		
 		this.outbound = connection.outbound;
 		
-		this.flowControl = new OutboundFlowControl(identifier, initialWindowSize, connection.HTTP2_isVerbose());
+		boolean isVerbose = connection.HTTP2_isVerbose();
+		this.inboundFlowControl = new InboundFlowControlHandler(identifier, initialWindowSize, isVerbose);
+		this.outboundFlowControl = new OutboundFlowControlHandler(identifier, initialWindowSize, isVerbose);
 		
 
 		/* 
@@ -221,7 +226,7 @@ public class Http2Stream {
 	public void updateWindowSize(int windowSizeIncrement) {
 		
 		/* notify flow control for this stream */
-		flowControl.updateWindowSize(windowSizeIncrement);
+		outboundFlowControl.updateWindowSize(windowSizeIncrement);
 		
 		/* try to resume sending */
 		connection.resumeSending();
