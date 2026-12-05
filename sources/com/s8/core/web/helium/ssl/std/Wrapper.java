@@ -7,6 +7,10 @@ import javax.net.ssl.SSLException;
 
 import com.s8.core.web.helium.HeEvent;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 class Wrapper  {
 	
 	public final StdSslOutbound out;
@@ -57,6 +61,7 @@ class Wrapper  {
 
 		if (out.isVerbose) {
 			System.out.println("[SSL_Inbound] " + out.getName() + " Exiting run...");
+			LOG.record(DEBUG, Wrapper.class, null, "SSL_Inbound", out.getName() + " Exiting run...");
 		}	
 
 	}
@@ -82,6 +87,7 @@ class Wrapper  {
 	
 			if (out.isVerbose && result.bytesConsumed() > 0) {
 				System.out.println("[SSL_Outbound] " + out.getName() + " : begin transfer");
+				LOG.record(DEBUG, Wrapper.class, null, "SSL_Outbound", out.getName() + " : begin transfer");
 			}
 
 			int networkBufferPosition = out.getBufferPosition();
@@ -387,6 +393,7 @@ class Wrapper  {
 			if (out.isVerbose) {
 				System.out.println("[Wrapping]: SSL_Exception causes endpoint to close.");
 				exception.printStackTrace();
+				LOG.record(EXCEPTION, Wrapper.class, null, "Wrapping", "SSL_Exception causes endpoint to close.", LOG.format(exception));
 			}
 			// Everything went wrong, so try launching the closing procedure
 			out.onSslInterrupted(HeEvent.SSL_ENGINE_EXCEPTION);
@@ -396,6 +403,7 @@ class Wrapper  {
 			if (out.isVerbose) {
 				System.out.println("[Wrapping]: SSL_Exception causes endpoint to close.");
 				exception.printStackTrace();
+				LOG.record(EXCEPTION, Wrapper.class, null, "Wrapping", "SSL_Exception causes endpoint to close.", LOG.format(exception));
 			}
 			// Everything went wrong, so try launching the closing procedure
 			out.onSslInterrupted(HeEvent.SSL_RUNTIME_EXCEPTION);

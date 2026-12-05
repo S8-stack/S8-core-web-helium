@@ -23,6 +23,12 @@ import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.TRACE;
+import static com.s8.api.log.S8LogEntryNature.INFO;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 
 /**
  * <h1>StdRxClient</h1>
@@ -277,6 +283,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 
 		if(isVerbose) {
 			System.out.println("[StdRxClient] connection initiated towards " + host + ":" + port);
+			LOG.record(INFO, StdRxClient.class, null, "StdRxClient", "connection initiated towards " + host + ":" + port);
 		}
 		return connection;
 	}
@@ -328,6 +335,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 		try {
 			if(isVerbose) {
 				System.out.println("\t->client loop++ (Selecting new keys)");
+				LOG.record(TRACE, StdRxClient.class, null, "StdRxClient", "client loop++ (Selecting new keys)");
 			}
 
 			for(StdRxConnection connection : pool) {
@@ -356,6 +364,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 		}
 		catch (Exception e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxClient.class, null, "StdRxClient", "Selection loop failure", LOG.format(e));
 		}
 	}
 
@@ -390,6 +399,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 		}
 		catch (IOException e) {
 			System.err.println("[StdRxClient] Failed to register connection: " + e.getMessage());
+			LOG.record(EXCEPTION, StdRxClient.class, null, "StdRxClient", "Failed to register connection: " + e.getMessage(), LOG.format(e));
 			connection.close();
 			finalize(connection);
 		}
@@ -406,7 +416,11 @@ public class StdRxClient implements HeClient, RxEndpoint {
 		SocketChannel socketChannel = connection.getSocketChannel();
 		SelectionKey key = socketChannel.keyFor(selector);
 		if(key != null) { key.cancel(); }
-		try { socketChannel.close(); } catch (IOException e) { e.printStackTrace(); }
+		try { socketChannel.close(); }
+		catch (IOException e) {
+			e.printStackTrace();
+			LOG.record(WARNING, StdRxClient.class, null, "StdRxClient", "Failed to close socket channel", LOG.format(e));
+		}
 		connection.state = State.CLOSED;
 		pool.remove(connection);
 		if(connection == primaryConnection) { primaryConnection = null; }
@@ -422,7 +436,11 @@ public class StdRxClient implements HeClient, RxEndpoint {
 			connection.close();
 			finalize(connection);
 		}
-		try { selector.close(); } catch (IOException e) { e.printStackTrace(); }
+		try { selector.close(); }
+		catch (IOException e) {
+			e.printStackTrace();
+			LOG.record(WARNING, StdRxClient.class, null, "StdRxClient", "Failed to close selector", LOG.format(e));
+		}
 		Event event = stopping;
 		if(event != null) { event.onHappen(); }
 	}

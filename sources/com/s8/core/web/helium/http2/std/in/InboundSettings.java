@@ -3,6 +3,9 @@ package com.s8.core.web.helium.http2.std.in;
 import com.s8.core.web.helium.http2.settings.Http2ArchSettings;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 /**
  * 
  * [RFC 7540 / 6.5.2. Defined SETTINGS Parameters]
@@ -30,6 +33,7 @@ public class InboundSettings extends Http2ArchSettings {
 		}
 		if (isVerbose) {
 			System.out.println("[HTTP2_Settings] HEADER_TABLE_SIZE is now set to " + value);
+			LOG.record(DEBUG, InboundSettings.class, null, "HTTP2_Settings", "HEADER_TABLE_SIZE is now set to " + value);
 		}
 		headerTableSize = value;
 		return HTTP2_Error.NO_ERROR;
@@ -43,6 +47,7 @@ public class InboundSettings extends Http2ArchSettings {
 		}
 		if (isVerbose) {
 			System.out.println("[HTTP2_Settings] ENABLE_PUSH is now set to " + value);
+			LOG.record(DEBUG, InboundSettings.class, null, "HTTP2_Settings", "ENABLE_PUSH is now set to " + value);
 		}
 		enablePush = value;
 		return HTTP2_Error.NO_ERROR;
@@ -56,6 +61,7 @@ public class InboundSettings extends Http2ArchSettings {
 		}
 		if (isVerbose) {
 			System.out.println("[HTTP2_Settings] MAX_CONCURRENT_STREAMS is now set to " + value);
+			LOG.record(DEBUG, InboundSettings.class, null, "HTTP2_Settings", "MAX_CONCURRENT_STREAMS is now set to " + value);
 		}
 		maxConcurrentStreams = value;
 		return HTTP2_Error.NO_ERROR;
@@ -74,6 +80,7 @@ public class InboundSettings extends Http2ArchSettings {
 		}
 		if (isVerbose) {
 			System.out.println("[HTTP2_Settings] INITIAL_WINDOW_SIZE is now set to " + value);
+			LOG.record(DEBUG, InboundSettings.class, null, "HTTP2_Settings", "INITIAL_WINDOW_SIZE is now set to " + value);
 		}
 		initialWindowSize = value;
 		
@@ -97,6 +104,7 @@ public class InboundSettings extends Http2ArchSettings {
 		}
 		if (isVerbose) {
 			System.out.println("[HTTP2_Settings] MAX_FRAME_SIZE is now set to " + value);
+			LOG.record(DEBUG, InboundSettings.class, null, "HTTP2_Settings", "MAX_FRAME_SIZE is now set to " + value);
 		}
 		maxFrameSize = value;
 		return HTTP2_Error.NO_ERROR;
@@ -107,6 +115,7 @@ public class InboundSettings extends Http2ArchSettings {
 	public int setMaxHeaderListSize(int value) {
 		if (isVerbose) {
 			System.out.println("[HTTP2_Settings] MAX_HEADER_LIST_SIZE is now set to " + value);
+			LOG.record(DEBUG, InboundSettings.class, null, "HTTP2_Settings", "MAX_HEADER_LIST_SIZE is now set to " + value);
 		}
 		maxHeaderListSize = value;
 		return HTTP2_Error.NO_ERROR;

@@ -19,6 +19,10 @@ import com.s8.core.web.helium.http2.std.out.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.std.out.response.Http2ResponseHeader;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 
 /**
  * <h1>SendRequestOperation</h1>
@@ -111,12 +115,14 @@ public class SendRequestOperation extends OutboundOperation {
 			if(header == null) { continue; }
 			if(isVerbose) {
 				System.out.println("[SendRequestOperation] stream-id=" + streamIdentifier + " > " + header);
+				LOG.record(DEBUG, SendRequestOperation.class, null, "SendRequestOperation", "stream-id=" + streamIdentifier + " > " + header);
 			}
 			try {
 				encoder.encode(block, header);
 			}
 			catch (IOException e) {
 				e.printStackTrace();
+				LOG.record(EXCEPTION, SendRequestOperation.class, null, "SendRequestOperation", "Failed to encode header", LOG.format(e));
 				return THROW_ERROR | (HTTP2_Error.COMPRESSION_ERROR << 8);
 			}
 			if(block.getIndex() >= HEADERS_BLOCK_CAPACITY / 2) {

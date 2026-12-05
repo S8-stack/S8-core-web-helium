@@ -6,6 +6,11 @@ import java.nio.charset.StandardCharsets;
 import com.s8.core.web.helium.http1.HTTP1_IOReactive;
 import com.s8.core.web.helium.http1.HTTP1_Protocol;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.TRACE;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 
 public class HTTP1_RequestLine {
 
@@ -69,6 +74,7 @@ public class HTTP1_RequestLine {
 						System.out.println("[HTTP_Request.FirstLine]: "
 								+ "Unexpected end of input stream, "
 								+ "request start is: "+builder.toString());
+						LOG.record(DEBUG, HTTP1_RequestLine.class, null, "HTTP_Request.FirstLine", "Unexpected end of input stream, request start is: "+builder.toString());
 					}
 					return Result.NEED_MORE_BYTES;
 				}
@@ -80,6 +86,7 @@ public class HTTP1_RequestLine {
 
 				if(isVerbose){
 					System.out.print(c);
+					LOG.record(TRACE, HTTP1_RequestLine.class, null, "HTTP_Request.FirstLine", String.valueOf(c));
 				}
 				switch(state){
 
@@ -131,6 +138,7 @@ public class HTTP1_RequestLine {
 					else{
 						if(isVerbose){
 							System.out.println("[HTTP_Request.FirstLine]: Ill formed request header");
+							LOG.record(WARNING, HTTP1_RequestLine.class, null, "HTTP_Request.FirstLine", "Ill formed request header");
 						}
 						return Result.ERROR;
 					}

@@ -7,6 +7,9 @@ import com.s8.core.web.helium.http2.std.out.response.Http2HeaderIndexing;
 import com.s8.core.web.helium.http2.std.out.response.Http2ResponseHeader;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 public class HPACK_Encoder {
 
 
@@ -45,6 +48,7 @@ public class HPACK_Encoder {
 
 		if(isVerbose) {
 			System.out.println("[HPACK] EncodingTable: start to encode "+header+" ...");
+			LOG.record(DEBUG, HPACK_Encoder.class, null, "HPACK", "EncodingTable: start to encode "+header+" ...");
 		}
 		
 

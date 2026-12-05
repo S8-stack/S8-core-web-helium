@@ -13,6 +13,9 @@ import com.s8.core.web.helium.http.HTTP_Status;
 import com.s8.core.web.helium.http2.HTTP2_Method;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
+
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
 /**
  * 
  * @author pc
@@ -118,6 +121,7 @@ public class Http2Response {
 		} 
 		catch (IOException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, Http2Response.class, null, "HTTP2_Response", "Failed to send response", LOG.format(e));
 			stream.connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
 		}
 	}

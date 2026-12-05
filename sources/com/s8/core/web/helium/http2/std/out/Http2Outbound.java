@@ -25,6 +25,10 @@ import com.s8.core.web.helium.http2.std.out.frames.SendFrame_SETTINGS;
 import com.s8.core.web.helium.http2.std.out.hpack.HPACK_Encoder;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+import static com.s8.api.log.S8LogEntryNature.ERROR;
+
 
 /**
  * 
@@ -168,6 +172,7 @@ public class Http2Outbound implements HeOutboundHandler {
 					if (isVerbose) {
 						String message = HTTP2_Error.read(result >> 8);
 						System.out.println("[HTTP2_Outbound] failed on HTTP2 error: " + message);
+						LOG.record(EXCEPTION, Http2Outbound.class, null, "HTTP2_Outbound", "failed on HTTP2 error: " + message);
 					}
 					isRunning = false;
 					connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
@@ -182,9 +187,17 @@ public class Http2Outbound implements HeOutboundHandler {
 				//System.out.println("[HTTP2_Outbound] flush......");
 			}
 
-		} catch (Throwable throwable) {
+		} catch (Exception exception) {
 			if (isVerbose) {
-				throwable.printStackTrace();
+				exception.printStackTrace();
+				LOG.record(EXCEPTION, Http2Outbound.class, null, "HTTP2_Outbound", LOG.format(exception));
+			}
+			connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
+		}
+		catch (Error error) {
+			if (isVerbose) {
+				error.printStackTrace();
+				LOG.record(ERROR, Http2Outbound.class, null, "HTTP2_Outbound", LOG.format(error));
 			}
 			connection.onHttp2InitiatedClosure(HeEvent.HTTP2_OutBOUND_IO_FAILED);
 		}

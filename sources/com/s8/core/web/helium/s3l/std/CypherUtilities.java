@@ -14,6 +14,9 @@ import javax.crypto.spec.SecretKeySpec;
 
 import com.s8.core.web.helium.s3l.S3lProtocol;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * 
  */
@@ -35,6 +38,7 @@ public class CypherUtilities {
 			rng.nextBytes(key256);                 
 		} catch (NoSuchAlgorithmException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, CypherUtilities.class, null, "Failed to get a strong SecureRandom instance", LOG.format(e));
 		}   
 
 

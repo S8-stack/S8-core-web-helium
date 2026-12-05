@@ -4,6 +4,9 @@ package com.s8.core.web.helium.http2.std.in;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.out.frames.SendFrame_WINDOW_UPDATE;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 /**
  *
  *
@@ -101,6 +104,7 @@ public class InboundFlowControlHandler {
 			
 			if(isVerbose){
 				System.out.println(MESSAGE_PREFIX + " issues a WINDOWS_SIZE increment of : " + increment);
+				LOG.record(DEBUG, InboundFlowControlHandler.class, null, "HTTP2 Inbound Flow Control", "issues a WINDOWS_SIZE increment of : " + increment);
 			}
 		}
 	}

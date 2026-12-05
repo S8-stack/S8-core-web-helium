@@ -9,6 +9,9 @@ import java.io.Writer;
 import com.s8.base.io.xml.codebase.XML_Codebase;
 import com.s8.core.web.helium.HeWebConfiguration;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.INFO;
+
 public class XSD_Generator {
 
 	public static void main(String[] args) throws Exception {
@@ -20,6 +23,7 @@ public class XSD_Generator {
 		writer.close();
 		
 		System.out.println("XSD schema generated");
+		LOG.record(INFO, XSD_Generator.class, null, "XSD_Generator", "XSD schema generated");
 	}
 	
 	

@@ -6,6 +6,10 @@ import java.nio.charset.StandardCharsets;
 import com.s8.core.web.helium.http1.HTTP1_IOReactive;
 import com.s8.core.web.helium.http1.HTTP1_Protocol;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 
 public class HTTP1_StatusLine {
 
@@ -81,6 +85,7 @@ public class HTTP1_StatusLine {
 				if (!readable.hasRemaining()) {
 					if (isVerbose) {
 						System.out.println("[HTTP_ResponseLine]: Unpexcted end of stream");
+						LOG.record(DEBUG, HTTP1_StatusLine.class, null, "HTTP_ResponseLine", "Unpexcted end of stream");
 					}
 					return Result.NEED_MORE_BYTES;
 				}
@@ -111,6 +116,7 @@ public class HTTP1_StatusLine {
 							statusCodeIntValue = Integer.valueOf(builder.toString());
 						} catch (NumberFormatException e) {
 							e.printStackTrace();
+							LOG.record(WARNING, HTTP1_StatusLine.class, null, "HTTP_ResponseLine", "Invalid status code", LOG.format(e));
 						}
 						statusCode = statusCodeIntValue;
 						builder = new StringBuilder();
@@ -135,6 +141,7 @@ public class HTTP1_StatusLine {
 					} else {
 						if (isVerbose) {
 							System.out.println("[HTTP_ResponseLine]: Ill formed HTTP response");
+							LOG.record(WARNING, HTTP1_StatusLine.class, null, "HTTP_ResponseLine", "Ill formed HTTP response");
 						}
 						return Result.ERROR;
 					}

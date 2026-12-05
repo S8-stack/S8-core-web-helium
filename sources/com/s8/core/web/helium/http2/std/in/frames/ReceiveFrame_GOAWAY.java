@@ -12,6 +12,9 @@ import com.s8.core.web.helium.http2.std.H2ByteUtilities;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * <h1>GOAWAY</h1>
@@ -235,6 +238,10 @@ public class ReceiveFrame_GOAWAY extends ReceiveFramePayload {
 						"last stream-id = "+lastStreamIdentifier+
 						", error = "+HTTP2_Error.read(errorCode)+
 						", debug-info = "+debugData);
+				LOG.record(DEBUG, ReceiveFrame_GOAWAY.class, null, "HTTP2_GOAWAY_Frame",
+						"last stream-id = "+lastStreamIdentifier,
+						"error = "+HTTP2_Error.read(errorCode),
+						"debug-info = "+debugData);
 			}
 			
 			/* close connection */

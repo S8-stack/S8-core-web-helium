@@ -21,6 +21,11 @@ import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.TRACE;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 
 /**
  * reactive web server 
@@ -175,6 +180,7 @@ public class StdRxServer implements RxEndpoint {
 
 			if(rxIsVerbose) {
 				System.out.println("\t->server loop++ (Selecting new keys)");	
+				LOG.record(TRACE, StdRxServer.class, null, "StdRxServer", "server loop++ (Selecting new keys)");
 			}
 
 			// update observables
@@ -237,6 +243,7 @@ public class StdRxServer implements RxEndpoint {
 		}
 		catch (IOException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Selection loop failure", LOG.format(e));
 		}	
 	}
 
@@ -272,9 +279,11 @@ public class StdRxServer implements RxEndpoint {
 		}
 		catch (ClosedChannelException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to accept connection", LOG.format(e));
 		}
 		catch (IOException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to accept connection", LOG.format(e));
 		}
 	}
 	
@@ -287,6 +296,7 @@ public class StdRxServer implements RxEndpoint {
 		} 
 		catch (HeException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to create connection", LOG.format(e));
 			throw new IOException("Failed to create connection: "+e.getMessage());
 		}
 		connection.initialize();
@@ -313,6 +323,7 @@ public class StdRxServer implements RxEndpoint {
 		} 
 		catch (IOException e) {
 			e.printStackTrace();
+			LOG.record(WARNING, StdRxServer.class, null, "StdRxServer", "Failed to close server socket channel", LOG.format(e));
 		}
 		synchronized (socketClosingEventLock) { 
 			if(socketClosing != null) { socketClosing.onHappen(); }

@@ -12,6 +12,9 @@ import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * <h1>IOReactive</h1>
  * <p>
@@ -129,6 +132,11 @@ class StandardRxOutbound implements HeOutbound {
 					System.out.println("\t" + exception.getMessage());
 					System.out.println("\t--> SHUT_DOWN required");
 					exception.printStackTrace();
+					LOG.record(EXCEPTION, StandardRxOutbound.class, null, "RxOutbound",
+						"write encounters an exception:",
+						exception.getMessage(),
+						"--> SHUT_DOWN required",
+						LOG.format(exception));
 				}
 
 				// reset flaggetConnection().addNeed(RxConnection.SHUT_DOWN);

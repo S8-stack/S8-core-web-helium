@@ -10,6 +10,9 @@ import com.s8.core.web.helium.http2.std.H2ByteUtilities;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * <h1>PUSH_PROMISE</h1>
@@ -148,6 +151,7 @@ public class ReceiveFrame_PUSH_PROMISE extends ReceiveFramePayload {
 				HPACK_Data data = new HPACK_Data(bytes, offset, fragmentLength);
 				if(inbound.isVerbose()) {
 					System.out.print("Has data: " + data);
+					LOG.record(DEBUG, ReceiveFrame_PUSH_PROMISE.class, null, "HTTP2_PUSH_PROMISE_Frame", "Has data: " + data);
 				}
 			}
 			

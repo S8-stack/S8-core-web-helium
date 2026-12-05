@@ -2,6 +2,9 @@ package com.s8.core.web.helium.http2.std.out.hpack;
 
 import com.s8.core.web.helium.http2.std.out.response.Http2ResponseHeader;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 /**
  * <p>
  * SETTINGS_HEADER_TABLE_SIZE (0x1): Allows the sender to inform the remote
@@ -256,12 +259,15 @@ public class HPACK_DynamicTable {
 	
 	public void DEBUG_print() {
 		System.out.println("<dynamic-table>");
+		LOG.record(DEBUG, HPACK_DynamicTable.class, null, "HPACK_DynamicTable", "<dynamic-table>");
 		int i = drop;
 		while(i <= insert) {
 			System.out.println("\t["+i+"] entry = "+entries[i].header);
+			LOG.record(DEBUG, HPACK_DynamicTable.class, null, "HPACK_DynamicTable", "["+i+"] entry = "+entries[i].header);
 			i = i+1;
 		}
 		System.out.println("</dynamic-table>");
+		LOG.record(DEBUG, HPACK_DynamicTable.class, null, "HPACK_DynamicTable", "</dynamic-table>");
 	}
 	
 

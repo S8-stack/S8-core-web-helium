@@ -10,6 +10,9 @@ import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * <h1>IOReactive</h1>
  * <p>
@@ -137,6 +140,7 @@ class StandardRxInbound implements HeInbound {
 				if (isVerbose) {
 					System.out.println("[RxInbound] read encounters an exception: " + exception.getMessage());
 					System.out.println("\t --> require SHUT_DOWN");
+					LOG.record(EXCEPTION, StandardRxInbound.class, null, "RxInbound", "read encounters an exception: " + exception.getMessage(), "--> require SHUT_DOWN");
 				}
 				return HeEvent.RX_READ_FAILED;
 			}

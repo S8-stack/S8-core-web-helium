@@ -19,6 +19,9 @@ import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.ssl.std.StdSslConnection;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 public class SslServer implements SslEndpoint {
 
 	private final HeEndpoint rxServer;
@@ -51,6 +54,7 @@ public class SslServer implements SslEndpoint {
 				| KeyStoreException 
 				| IOException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, SslServer.class, null, "SSL_Server", "Failed to initialize SSL context", LOG.format(e));
 			
 			throw new HeException(e);
 		}

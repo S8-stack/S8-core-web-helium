@@ -12,6 +12,9 @@ import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * 
@@ -131,6 +134,7 @@ public class ReceiveFrame_WINDOW_UPDATE extends ReceiveFramePayload {
 			
 			if(inbound.isVerbose()) {
 				System.out.println("[HTTP2_WINDOW_UPDATE_Frame] windowSizeIncrement: " + windowSizeIncrement + " for stream="+ streamIdentifier);
+				LOG.record(DEBUG, ReceiveFrame_WINDOW_UPDATE.class, null, "HTTP2_WINDOW_UPDATE_Frame", "windowSizeIncrement: " + windowSizeIncrement + " for stream="+ streamIdentifier);
 			}
 			
 			/* update value */

@@ -8,6 +8,11 @@ import com.s8.core.web.helium.http1.HTTP1_IOReactive;
 import com.s8.core.web.helium.http1.HTTP1_Protocol;
 import com.s8.core.web.helium.http1.messages.HTTP1_Request;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.TRACE;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 /**
  * 
  * @author pc
@@ -75,6 +80,7 @@ public class HTTP1_HeadersParsing implements HTTP1_IOReactive {
 			if(!readable.hasRemaining()){
 				if(isVerbose){
 					System.out.println("[HTTP_Headers]: Unexpected end of input stream");
+					LOG.record(DEBUG, HTTP1_HeadersParsing.class, null, "HTTP_Headers", "Unexpected end of input stream");
 				}
 				return Result.NEED_MORE_BYTES;
 			}
@@ -89,6 +95,7 @@ public class HTTP1_HeadersParsing implements HTTP1_IOReactive {
 
 			if(isVerbose){
 				System.out.print(c);	
+				LOG.record(TRACE, HTTP1_HeadersParsing.class, null, "HTTP_Headers", String.valueOf(c));
 			}
 			switch(state){
 
@@ -99,6 +106,7 @@ public class HTTP1_HeadersParsing implements HTTP1_IOReactive {
 				else{
 					if(isVerbose){
 						System.out.println("[HTTP_Headers]: Ill formed request header");
+						LOG.record(WARNING, HTTP1_HeadersParsing.class, null, "HTTP_Headers", "Ill formed request header");
 					}
 					return Result.ERROR;
 				}
@@ -125,6 +133,7 @@ public class HTTP1_HeadersParsing implements HTTP1_IOReactive {
 					if(headerPrototype==null){
 						if(isVerbose){
 							System.out.println("[HTTP_Headers]: Unknown header type: "+headerName+". Skipped.");	
+							LOG.record(WARNING, HTTP1_HeadersParsing.class, null, "HTTP_Headers", "Unknown header type: "+headerName+". Skipped.");
 						}
 					}
 					else{
@@ -147,6 +156,7 @@ public class HTTP1_HeadersParsing implements HTTP1_IOReactive {
 				else{
 					if(isVerbose){
 						System.out.println("[HTTP_Headers]: Ill formed HTTP request");
+						LOG.record(WARNING, HTTP1_HeadersParsing.class, null, "HTTP_Headers", "Ill formed HTTP request");
 					}
 					return Result.ERROR;
 				}

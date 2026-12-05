@@ -1,5 +1,8 @@
 package com.s8.core.web.helium.utilities;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.INFO;
+
 public class QxConsole {
 	
 	
@@ -19,6 +22,7 @@ public class QxConsole {
 	
 	public static void main(String[] args) {
 		System.out.println(ANSI_BLUE+" this text is blue "+ANSI_RESET);
+		LOG.record(INFO, QxConsole.class, null, "QxConsole", ANSI_BLUE+" this text is blue "+ANSI_RESET);
 		
 	}
 }

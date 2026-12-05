@@ -22,6 +22,10 @@ import javax.net.ssl.SSLSessionContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * Handle SSL stuff
  * 
@@ -70,6 +74,7 @@ public class SslModule {
 		} catch (IOException e) {
 			System.out.println("[SSL_Module] Failed to load: " + configuration.getKeystoreFile());
 			e.printStackTrace();
+			LOG.record(EXCEPTION, SslModule.class, null, "SSL_Module", "Failed to load: " + configuration.getKeystoreFile(), LOG.format(e));
 		}
 
 		// Create key managers
@@ -149,6 +154,7 @@ public class SslModule {
 			for (String p : parameters.getApplicationProtocols()) {
 				System.out.println("\t\t-> supported application protocol: " + p);
 			}
+			LOG.record(DEBUG, SslModule.class, null, "SSL_Connection", "ALPN: supported application protocols: " + String.join(", ", parameters.getApplicationProtocols()));
 		}
 
 		engine.setSSLParameters(parameters);

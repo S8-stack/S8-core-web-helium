@@ -12,6 +12,9 @@ import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * <h1>RST_STREAM</h1>
@@ -117,6 +120,9 @@ public class ReceiveFrame_RESET extends ReceiveFramePayload {
 			if(isVerbose) {
 				System.out.println("[HTTP2_RESET_Frame]: streamIdentifier: "+streamIdentifier);
 				System.out.println("[HTTP2_RESET_Frame]: error: "+HTTP2_Error.read(errorCode));
+				LOG.record(DEBUG, ReceiveFrame_RESET.class, null, "HTTP2_RESET_Frame",
+					"streamIdentifier: "+streamIdentifier,
+					"error: "+HTTP2_Error.read(errorCode));
 			}
 
 			Http2Stream stream = inbound.connection.getStream(streamIdentifier);

@@ -16,6 +16,9 @@ import javax.crypto.spec.GCMParameterSpec;
 import com.s8.core.web.helium.s3l.S3lProtocol;
 import com.s8.core.web.helium.s3l.S3lUtilities;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 
 
 /**
@@ -125,6 +128,7 @@ public class DataChunkFrameParsing implements Parsing {
 			}
 			catch (InvalidKeyException | InvalidAlgorithmParameterException e) {
 				e.printStackTrace();
+				LOG.record(EXCEPTION, DataChunkFrameParsing.class, null, "Failed to set initialization vector", LOG.format(e));
 				throw new IOException("Failed to set initialization vector, due to : "+e.getMessage());
 			}
 
@@ -175,6 +179,7 @@ public class DataChunkFrameParsing implements Parsing {
 
 				} catch (ShortBufferException | IllegalBlockSizeException | BadPaddingException e) {
 					e.printStackTrace();
+					LOG.record(EXCEPTION, DataChunkFrameParsing.class, null, "Failed to decipher", LOG.format(e));
 					throw new IOException("Failed to decipher, due to : "+e.getMessage());
 				}
 
@@ -207,6 +212,7 @@ public class DataChunkFrameParsing implements Parsing {
 
 				} catch (ShortBufferException e) {
 					e.printStackTrace();
+					LOG.record(EXCEPTION, DataChunkFrameParsing.class, null, "Failed to decipher", LOG.format(e));
 					throw new IOException("Failed to decipher, due to : "+e.getMessage());
 				}
 				payloadMode = PayloadState.IN_PROGRESS;

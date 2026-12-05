@@ -14,6 +14,9 @@ import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.s3l.S3lConfiguration;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 public class StdS3lServer implements HeEndpoint {
 
 	
@@ -44,6 +47,7 @@ public class StdS3lServer implements HeEndpoint {
 			initialSecretKey = CypherUtilities.fromKeyBytes(keyBytes);
 		} catch (InvalidKeyException | NoSuchAlgorithmException | NoSuchPaddingException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdS3lServer.class, null, "Failed to initialize Standard S3L Server", LOG.format(e));
 			throw new HeException("Failed to initialize Standard S3L Server due to: "+e.getMessage());
 		}
 		

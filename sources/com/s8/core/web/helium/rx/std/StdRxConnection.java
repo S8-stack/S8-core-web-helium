@@ -14,6 +14,11 @@ import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
 import com.s8.core.web.helium.rx.RxSocketConfiguration;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * 
  * Important notice
@@ -198,6 +203,7 @@ public class StdRxConnection implements HeConnection {
 		this.rxIsLayerVerbose = config.isVerbose;
 		if (rxIsLayerVerbose) {
 			System.out.println("[RxWebEnpoint] endpoint has just been created");
+			LOG.record(DEBUG, StdRxConnection.class, null, "RxWebEnpoint", "endpoint has just been created");
 		}
 
 		// configure socket
@@ -428,6 +434,7 @@ public class StdRxConnection implements HeConnection {
 						if(rxIsLayerVerbose) {
 							System.out.println("[RxConnection]: connection push has encountered an error: "+exception.getMessage());
 							System.out.println("[RxConnection]: SKIPPED and continued");	
+							LOG.record(EXCEPTION, StdRxConnection.class, null, "RxConnection", "connection push has encountered an error: "+exception.getMessage(), "SKIPPED and continued");
 						}
 
 						// close connection
@@ -492,6 +499,7 @@ public class StdRxConnection implements HeConnection {
 		}
 		catch (IOException exception) {
 			exception.printStackTrace();
+			LOG.record(WARNING, StdRxConnection.class, null, "RxConnection", "Failed to close socket channel", LOG.format(exception));
 		}
 
 		// Requests that the registration of this key's channel with its selector be cancelled.
@@ -501,6 +509,7 @@ public class StdRxConnection implements HeConnection {
 			}
 			catch (CancelledKeyException exception) {
 				exception.printStackTrace();
+				LOG.record(WARNING, StdRxConnection.class, null, "RxConnection", "Failed to cancel selection key", LOG.format(exception));
 			}	
 		}
 		state = State.CLOSED;

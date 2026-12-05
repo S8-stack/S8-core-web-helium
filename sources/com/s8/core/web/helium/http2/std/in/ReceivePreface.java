@@ -11,6 +11,9 @@ import com.s8.core.web.helium.http2.frames.HTTP2_SETTINGS_Frame;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * 
@@ -66,6 +69,7 @@ class ReceivePreface extends ReceiveFunction {
 				
 				if(inbound.isVerbose()) {
 					System.out.println("[HTTP2] Preface received!!");
+					LOG.record(DEBUG, ReceivePreface.class, null, "HTTP2", "Preface received!!");
 				}
 				
 				isReceived = true;

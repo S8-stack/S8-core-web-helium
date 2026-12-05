@@ -20,6 +20,9 @@ import com.s8.core.web.helium.s3l.std.CircularAutoMap;
 import com.s8.core.web.helium.s3l.std.CypherUtilities;
 import com.s8.core.web.helium.s3l.std.StdS3lConnection;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * 
  */
@@ -89,6 +92,7 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
 		} catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdS3lOutbound.class, null, "Failed to initialize S3L outbound", LOG.format(e));
 			throw new HeException("Failed to initialize S3L outbound due to: "+e.getMessage());
 		}
 
@@ -178,6 +182,7 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
+			LOG.record(EXCEPTION, StdS3lOutbound.class, null, "S3L outbound IO failure", LOG.format(exception));
 			s3lConnection.onClosed(HeEvent.S3D_IO_FAILED);
 		}
 	}
@@ -276,6 +281,7 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 			key = CypherUtilities.createNewKey();
 		} catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdS3lOutbound.class, null, "Failed to generate a new key", LOG.format(e));
 			throw new IOException("Failed to generate a new key, due to: "+e.getMessage());
 		}
 		long index = secretKeys.append(key);

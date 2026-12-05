@@ -16,6 +16,9 @@ import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * 
@@ -195,6 +198,7 @@ public class StdHttp2Connection implements HeConnectionHandler {
 
 		if(HTTP2_isVerbose()) {
 			System.out.println("[HTTP2_Connection] A close has been notified");
+			LOG.record(DEBUG, StdHttp2Connection.class, null, "HTTP2_Connection", "A close has been notified");
 		}
 	}
 	
@@ -215,6 +219,7 @@ public class StdHttp2Connection implements HeConnectionHandler {
 		
 		if(HTTP2_isVerbose()) {
 			System.out.println("[HTTP2_Connection] A close has been notified");
+			LOG.record(DEBUG, StdHttp2Connection.class, null, "HTTP2_Connection", "A close has been notified");
 		}
 	}
 

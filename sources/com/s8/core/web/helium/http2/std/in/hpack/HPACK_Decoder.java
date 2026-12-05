@@ -6,6 +6,9 @@ import java.nio.charset.StandardCharsets;
 import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 /**
  * 
  * 
@@ -338,6 +341,7 @@ public class HPACK_Decoder {
 		// TODO do sthg with size
 		if(isVerbose) {
 			System.out.println("[HPACK_Decoder]: table size update request to "+newSize+", performed");	
+			LOG.record(DEBUG, HPACK_Decoder.class, null, "HPACK_Decoder", "table size update request to "+newSize+", performed");
 		}
 		table.resize(newSize);
 	}

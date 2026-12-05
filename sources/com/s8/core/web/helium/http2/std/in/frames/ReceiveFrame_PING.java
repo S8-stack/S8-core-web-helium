@@ -11,6 +11,9 @@ import com.s8.core.web.helium.http2.frames.HTTP2_PING_Frame;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * <p>
@@ -108,9 +111,11 @@ public class ReceiveFrame_PING extends ReceiveFramePayload {
 			if(isVerbose) {
 				if(!isAcknoledging) {
 					System.out.println("[HTTP2_PING] payload: "+new String(data));
+					LOG.record(DEBUG, ReceiveFrame_PING.class, null, "HTTP2_PING", "payload: "+new String(data));
 				}
 				else {
 					System.out.println("[HTTP2_PING] payload: none (acknoledging)");
+					LOG.record(DEBUG, ReceiveFrame_PING.class, null, "HTTP2_PING", "payload: none (acknoledging)");
 				}	
 			}
 			
@@ -118,6 +123,7 @@ public class ReceiveFrame_PING extends ReceiveFramePayload {
 			
 			if(isVerbose) {
 				System.out.println("[HTTP2_PING_Frame] :"+new String(data));
+				LOG.record(DEBUG, ReceiveFrame_PING.class, null, "HTTP2_PING_Frame", new String(data));
 			}
 			/*
 			 * PONG 

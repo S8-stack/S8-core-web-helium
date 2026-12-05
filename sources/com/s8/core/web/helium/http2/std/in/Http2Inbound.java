@@ -18,6 +18,9 @@ import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 public class Http2Inbound implements HeInboundHandler {
 	
 
@@ -154,6 +157,7 @@ public class Http2Inbound implements HeInboundHandler {
 				case THROW_ERROR : {
 					if(isVerbose) {
 						System.out.println("[HTTP2 Inbound] Failed due to : "+HTTP2_Error.read(result >> 8));
+						LOG.record(EXCEPTION, Http2Inbound.class, null, "HTTP2 Inbound", "Failed due to : "+HTTP2_Error.read(result >> 8));
 					}
 					isRunning = false;
 					isAlive = false;
@@ -173,9 +177,17 @@ public class Http2Inbound implements HeInboundHandler {
 			 */
 			if(isAlive) { sslInbound.receive(); }
 		}
-		catch(Throwable throwable) {
+		catch(Exception exception) {
 			if(isVerbose) {
-				throwable.printStackTrace();
+				exception.printStackTrace();
+				LOG.record(EXCEPTION, Http2Inbound.class, null, "HTTP2 Inbound", LOG.format(exception));
+			}
+			connection.onHttp2InitiatedClosure(HeEvent.HTTP2_INBOUND_IO_FAILED);
+		}
+		catch(Error error) {
+			if(isVerbose) {
+				error.printStackTrace();
+				LOG.record(EXCEPTION, Http2Inbound.class, null, "HTTP2 Inbound", LOG.format(error));
 			}
 			connection.onHttp2InitiatedClosure(HeEvent.HTTP2_INBOUND_IO_FAILED);
 		}

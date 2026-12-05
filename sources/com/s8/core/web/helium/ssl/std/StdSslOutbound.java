@@ -13,6 +13,9 @@ import com.s8.core.web.helium.HeOutbound;
 import com.s8.core.web.helium.HeOutboundHandler;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 /**
  * <p>
  * SSL_Outbound
@@ -206,6 +209,11 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 			System.out.println("\tnetwork buffer: " + rxOutbound.composeBufferInfo());
 			System.out.println("\tapplication buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\n");
+			LOG.record(DEBUG, StdSslOutbound.class, null, "SSL_Outbound",
+				getName() + " :",
+				"unwrap result: " + result,
+				"network buffer: " + rxOutbound.composeBufferInfo(),
+				"application buffer: " + HeUtilities.printInfo(applicationBuffer));
 		}
 		return result;
 
@@ -343,6 +351,9 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 		if (isVerbose) {
 			System.out.println("\t\t * application buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\t\t * network buffer: " + rxOutbound.composeBufferInfo());
+			LOG.record(DEBUG, StdSslOutbound.class, null, "SSL_Outbound",
+				"application buffer: " + HeUtilities.printInfo(applicationBuffer),
+				"network buffer: " + rxOutbound.composeBufferInfo());
 		}
 	}
 

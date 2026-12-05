@@ -6,6 +6,10 @@ import java.net.SocketException;
 import com.s8.base.io.xml.annotations.XML_SetElement;
 import com.s8.base.io.xml.annotations.XML_Type;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 @XML_Type(name="RxSocketConfiguration", sub= {})
 public class RxSocketConfiguration {
 
@@ -89,6 +93,7 @@ public class RxSocketConfiguration {
 				if(isVerbose) {
 					System.out.println("\t ERROR while setting socket SO_RCVBUF option, discarded");
 					exception.printStackTrace();	
+					LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while setting socket SO_RCVBUF option, discarded", LOG.format(exception));
 				}
 			}
 		}
@@ -101,6 +106,7 @@ public class RxSocketConfiguration {
 				if(isVerbose) {
 					System.out.println("\t ERROR while setting socket SO_SNDBUF option, discarded");
 					exception.printStackTrace();
+					LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while setting socket SO_SNDBUF option, discarded", LOG.format(exception));
 				}
 			}
 		}
@@ -113,6 +119,7 @@ public class RxSocketConfiguration {
 				if(isVerbose) {
 					System.out.println("\t ERROR while setting socket KeepAlive option, discarded");
 					exception.printStackTrace();
+					LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while setting socket KeepAlive option, discarded", LOG.format(exception));
 				}
 			}
 		}
@@ -125,6 +132,7 @@ public class RxSocketConfiguration {
 				if(isVerbose) {
 					System.out.println("\t ERROR while setting socket traffic class option, discarded");
 					exception.printStackTrace();
+					LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while setting socket traffic class option, discarded", LOG.format(exception));
 				}
 			}
 		}
@@ -137,6 +145,7 @@ public class RxSocketConfiguration {
 				if(isVerbose) {
 					System.out.println("\t ERROR while setting socket OOBINLINE option, discarded");
 					exception.printStackTrace();
+					LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while setting socket OOBINLINE option, discarded", LOG.format(exception));
 				}
 			}
 		}
@@ -149,6 +158,7 @@ public class RxSocketConfiguration {
 				if(isVerbose) {
 					System.out.println("\t ERROR while setting socket TCP_NODELAY option, discarded");
 					exception.printStackTrace();
+					LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while setting socket TCP_NODELAY option, discarded", LOG.format(exception));
 				}
 			}
 		}
@@ -168,10 +178,21 @@ public class RxSocketConfiguration {
 			System.out.println("\t\t is OOBINLINE enabled?: "+socket.getOOBInline());
 			System.out.println("\t\t is TCP_NODELAY enabled?: "+socket.getTcpNoDelay());
 			System.out.println("\t </Socket-configuration>");
+			LOG.record(DEBUG, RxSocketConfiguration.class, null, "Socket-configuration",
+				"remote address: "+socket.getRemoteSocketAddress(),
+				"receive buffer size: "+socket.getReceiveBufferSize(),
+				"send buffer size: "+socket.getSendBufferSize(),
+				"keep alive: "+socket.getKeepAlive(),
+				"traffic class: "+socket.getTrafficClass(),
+				"is connected?: "+socket.isConnected(),
+				"is bound?: "+socket.isBound(),
+				"is OOBINLINE enabled?: "+socket.getOOBInline(),
+				"is TCP_NODELAY enabled?: "+socket.getTcpNoDelay());
 		} 
 		catch (SocketException exception) {
 			System.out.println("\t ERROR while reading socket configuration");
 			exception.printStackTrace();
+			LOG.record(WARNING, RxSocketConfiguration.class, null, "Socket-configuration", "ERROR while reading socket configuration", LOG.format(exception));
 		}
 	}
 	

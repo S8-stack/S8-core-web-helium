@@ -7,6 +7,10 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 import com.s8.core.web.helium.http2.HTTP2_Protocol;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 /**
  * What is counted against the flow-control window?
  * Yes / No,
@@ -56,6 +60,8 @@ public class OutboundFlowControlHandler {
 			if(isVerbose){
 				System.out.println(MESSAGE_PREFIX + " WINDOWS_SIZE increment = " + windowSize + 
 						" exceeds the MAX_WINDOW_SIZE_INCREMENT (2^31-1) limit.");
+				LOG.record(WARNING, OutboundFlowControlHandler.class, null, "HTTP2 Outbound Flow Control",
+						"WINDOWS_SIZE increment = " + windowSize + " exceeds the MAX_WINDOW_SIZE_INCREMENT (2^31-1) limit.");
 			}
 			return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8); 
 		}
@@ -63,6 +69,7 @@ public class OutboundFlowControlHandler {
 
 		if(isVerbose) {
 			System.out.println(MESSAGE_PREFIX + " Updated WINDOWS_SIZE : " + windowSize);
+			LOG.record(DEBUG, OutboundFlowControlHandler.class, null, "HTTP2 Outbound Flow Control", "Updated WINDOWS_SIZE : " + windowSize);
 		}
 		return OK;
 	}

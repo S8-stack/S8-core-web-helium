@@ -13,6 +13,10 @@ import com.s8.core.web.helium.HeInboundHandler;
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.utilities.HeUtilities;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 /**
  * Inbound part of the SSL_Endpoint
  * 
@@ -185,6 +189,7 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 				applicationBuffer.compact();
 			} catch (IllegalArgumentException e) {
 				e.printStackTrace();
+				LOG.record(WARNING, StdSslInbound.class, null, "SSL_Inbound", LOG.format(e));
 			}
 
 			//result = rxInbound.unwrap(engine, applicationBuffer);
@@ -203,6 +208,11 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 			System.out.println("\t" + name + " network buffer: " + rxInbound.composeBufferInfo());
 			System.out.println("\t" + name + " application buffer: " + HeUtilities.printInfo(applicationBuffer));
 			System.out.println("\n");
+			LOG.record(DEBUG, StdSslInbound.class, null, "SSL_Inbound",
+				name + " :",
+				"unwrap result: " + result,
+				name + " network buffer: " + rxInbound.composeBufferInfo(),
+				name + " application buffer: " + HeUtilities.printInfo(applicationBuffer));
 		}
 
 		// drain as soon as bytes available
@@ -280,6 +290,7 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 			else if (applicationBuffer.position() > applicationBuffer.capacity() / 2) {
 				if (isVerbose) {
 					System.out.print("[SSL_Inbound] skip application buffer capacity increase: too empty");
+					LOG.record(DEBUG, StdSslInbound.class, null, "SSL_Inbound", "skip application buffer capacity increase: too empty");
 				}
 				/* should be drained by next unwrap call */
 			}

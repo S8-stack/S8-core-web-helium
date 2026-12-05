@@ -7,6 +7,10 @@ import javax.net.ssl.SSLException;
 
 import com.s8.core.web.helium.HeEvent;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 class Unwrapper  {
 
 	public final StdSslInbound in;
@@ -54,6 +58,7 @@ class Unwrapper  {
 
 		if (in.isVerbose) {
 			System.out.println("[SSL_Inbound] " + in.getName() + " Exiting run...");
+			LOG.record(DEBUG, Unwrapper.class, null, "SSL_Inbound", in.getName() + " Exiting run...");
 		}	
 
 	}
@@ -257,6 +262,7 @@ class Unwrapper  {
 				byte[] bytes = in.rxInbound.purgeBytes();
 
 				System.out.println("Try casting to plain text: " + new String(bytes));
+				LOG.record(EXCEPTION, Unwrapper.class, null, "SSL_Inbound", LOG.format(exception), "Try casting to plain text: " + new String(bytes));
 			}
 
 			/* re-initialize engine */
@@ -286,6 +292,7 @@ class Unwrapper  {
 				byte[] bytes = in.rxInbound.purgeBytes();
 
 				System.out.println("Try casting to plain text: " + new String(bytes));
+				LOG.record(EXCEPTION, Unwrapper.class, null, "SSL_Inbound", LOG.format(exception), "Try casting to plain text: " + new String(bytes));
 			}
 
 			in.onSslInterrupted(HeEvent.SSL_RUNTIME_EXCEPTION);

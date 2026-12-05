@@ -14,6 +14,10 @@ import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 
 /**
  * <h1>Http2ClientConnection</h1>
@@ -234,10 +238,19 @@ public class Http2ClientConnection extends StdHttp2Connection {
 		if(isClosed.compareAndSet(false, true)) {
 			if(HTTP2_isVerbose()) {
 				System.out.println("[Http2ClientConnection] terminated: " + event);
+				LOG.record(DEBUG, Http2ClientConnection.class, null, "Http2ClientConnection", "terminated: " + event);
 			}
 			if(isClosingTransport) {
 				/* close() closes the transport without notifying the controller: terminate() notifies it once, below */
-				try { super.close(); } catch (Throwable t) { t.printStackTrace(); }
+				try { super.close(); }
+				catch (Exception exception) {
+					exception.printStackTrace();
+					LOG.record(WARNING, Http2ClientConnection.class, null, "Http2ClientConnection", "Failed to close transport", LOG.format(exception));
+				}
+				catch (Error error) {
+					error.printStackTrace();
+					LOG.record(WARNING, Http2ClientConnection.class, null, "Http2ClientConnection", "Failed to close transport", LOG.format(error));
+				}
 			}
 
 			List<Http2ClientStream> pending = new ArrayList<>(streams.values());
@@ -246,7 +259,15 @@ public class Http2ClientConnection extends StdHttp2Connection {
 
 			Http2ClientController controller = clientController;
 			if(controller != null) {
-				try { controller.onClosed(event); } catch (Throwable t) { t.printStackTrace(); }
+				try { controller.onClosed(event); }
+				catch (Exception exception) {
+					exception.printStackTrace();
+					LOG.record(WARNING, Http2ClientConnection.class, null, "Http2ClientConnection", "Controller onClosed failed", LOG.format(exception));
+				}
+				catch (Error error) {
+					error.printStackTrace();
+					LOG.record(WARNING, Http2ClientConnection.class, null, "Http2ClientConnection", "Controller onClosed failed", LOG.format(error));
+				}
 			}
 		}
 	}

@@ -17,6 +17,9 @@ import com.s8.core.web.helium.s3l.S3lProtocol;
 import com.s8.core.web.helium.s3l.std.CircularAutoMap;
 import com.s8.core.web.helium.s3l.std.StdS3lConnection;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 /**
  * 
  */
@@ -77,6 +80,7 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 			this.cipher = Cipher.getInstance(S3lProtocol.DATA_ENCRYPTION_ALGO);
 		} catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
 			e.printStackTrace();
+			LOG.record(EXCEPTION, StdS3lInbound.class, null, "Failed to initialize S3L inbound", LOG.format(e));
 			throw new HeException("Failed to initialize S3L inbound due to: "+e.getMessage());
 		}
 
@@ -162,6 +166,7 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 		}
 		catch(IOException exception) {
 			exception.printStackTrace();
+			LOG.record(EXCEPTION, StdS3lInbound.class, null, "S3L inbound IO failure", LOG.format(exception));
 			s3lConnection.handler.onClosed(HeEvent.S3D_IO_FAILED);
 		}
 	}

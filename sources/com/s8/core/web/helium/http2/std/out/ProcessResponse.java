@@ -16,6 +16,10 @@ import com.s8.core.web.helium.http2.std.out.response.Http2Response;
 import com.s8.core.web.helium.http2.std.out.response.Http2ResponseHeader;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 public class ProcessResponse extends OutboundOperation {
 	
 
@@ -59,12 +63,14 @@ public class ProcessResponse extends OutboundOperation {
 				if(header!=null) {
 					if(isVerbose) {
 						System.out.println("[HTTP2_Stream] pushing header to data: "+header);
+						LOG.record(DEBUG, ProcessResponse.class, null, "HTTP2_Stream", "pushing header to data: "+header);
 					}
 					
 					try {
 						encoder.encode(data, header);
 					} catch (IOException e) {
 						e.printStackTrace();
+						LOG.record(EXCEPTION, ProcessResponse.class, null, "HTTP2_Stream", "Failed to encode header", LOG.format(e));
 						return InternalMessage.THROW_ERROR & (HTTP2_Error.COMPRESSION_ERROR << 8);
 					}
 					isBundling = data.getIndex()<OUTFLOW_DATA_BUFFER_SIZE/2;	

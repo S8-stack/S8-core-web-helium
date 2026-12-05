@@ -24,6 +24,12 @@ import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.INFO;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 
 /**
  * <h1>Http2Router</h1>
@@ -220,17 +226,21 @@ public class Http2Router {
 				if(isVerbose) {
 					System.out.println("[Http2Router] front connection #" + frontConnectionCount.get()
 					+ " mirrored by back connection #" + backConnectionCount.get());
+					LOG.record(INFO, Http2Router.class, null, "Http2Router",
+					"front connection #" + frontConnectionCount.get() + " mirrored by back connection #" + backConnectionCount.get());
 				}
 			}
 			catch (IOException e) {
 				backConnectFailureCount.incrementAndGet();
 				back = null;
 				System.err.println("[Http2Router] Failed to open back connection: " + e.getMessage());
+				LOG.record(EXCEPTION, Http2Router.class, null, "Http2Router", "Failed to open back connection: " + e.getMessage(), LOG.format(e));
 			} 
 			catch (HeException e) {
 				backConnectFailureCount.incrementAndGet();
 				back = null;
 				System.err.println("[Http2Router] Failed to open back connection: " + e.getMessage());
+				LOG.record(EXCEPTION, Http2Router.class, null, "Http2Router", "Failed to open back connection: " + e.getMessage(), LOG.format(e));
 			}
 		}
 
@@ -266,6 +276,8 @@ public class Http2Router {
 			if(isVerbose) {
 				System.out.println("[Http2Router] forwarding front stream-id=" + request.stream.getIdentifier()
 				+ " " + request.getMethod() + " " + request.getPath());
+				LOG.record(DEBUG, Http2Router.class, null, "Http2Router",
+				"forwarding front stream-id=" + request.stream.getIdentifier() + " " + request.getMethod() + " " + request.getPath());
 			}
 
 			try {
@@ -306,6 +318,9 @@ public class Http2Router {
 			if(isVerbose) {
 				System.out.println("[Http2Router] relaying response status=" + backResponse.getStatus()
 				+ " (" + backResponse.getBodyLength() + " bytes) on front stream-id=" + request.stream.getIdentifier());
+				LOG.record(DEBUG, Http2Router.class, null, "Http2Router",
+				"relaying response status=" + backResponse.getStatus()
+				+ " (" + backResponse.getBodyLength() + " bytes) on front stream-id=" + request.stream.getIdentifier());
 			}
 			response.send();
 		}
@@ -318,6 +333,7 @@ public class Http2Router {
 			gatewayErrorCount.incrementAndGet();
 			if(isVerbose) {
 				System.out.println("[Http2Router] 502 on front stream-id=" + request.stream.getIdentifier() + ": " + cause);
+				LOG.record(WARNING, Http2Router.class, null, "Http2Router", "502 on front stream-id=" + request.stream.getIdentifier() + ": " + cause);
 			}
 			byte[] bytes = ("Bad Gateway: " + cause).getBytes();
 			Http2Response response = request.respond();
@@ -344,6 +360,7 @@ public class Http2Router {
 			frontInterruptedCount.incrementAndGet();
 			if(isVerbose) {
 				System.out.println("[Http2Router] front connection interrupted (" + event + "), closing back connection");
+				LOG.record(INFO, Http2Router.class, null, "Http2Router", "front connection interrupted (" + event + "), closing back connection");
 			}
 			Http2ClientConnection backConnection = back;
 			if(backConnection != null && !backConnection.isClosed()) { backConnection.onHttp2InitiatedClosure(event); }
@@ -373,6 +390,7 @@ public class Http2Router {
 			backClosedCount.incrementAndGet();
 			if(isVerbose) {
 				System.out.println("[Http2Router] back connection closed (" + event + "), closing front connection");
+				LOG.record(INFO, Http2Router.class, null, "Http2Router", "back connection closed (" + event + "), closing front connection");
 			}
 			if(front.connection != null && !front.isClosed.get()) { front.connection.onHttp2InitiatedClosure(event); }
 		}

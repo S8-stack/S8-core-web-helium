@@ -4,6 +4,9 @@ import java.io.IOException;
 
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+
 
 /**
  * 
@@ -30,6 +33,7 @@ public class Encodings {
 	public static void encodeIndexedHeader(HPACK_Data data, int index, boolean isVerbose) {
 		if(isVerbose) {
 			System.out.print("[HPACK_Encoding] ecode fully indexed header with index=" + index + "\n");
+			LOG.record(DEBUG, Encodings.class, null, "HPACK_Encoding", "ecode fully indexed header with index=" + index);
 		}
 		data.putInteger((byte) 0x80, 7, index);
 	}
@@ -62,6 +66,7 @@ public class Encodings {
 		
 		if(isVerbose) {
 			System.out.print("[HPACK_Encoding] Literal Header Field with Incremental Indexing (indexed name) \n");
+			LOG.record(DEBUG, Encodings.class, null, "HPACK_Encoding", "Literal Header Field with Incremental Indexing (indexed name)");
 		}
 		
 		data.putInteger((byte) 0x40, 6, nameIndex);
@@ -108,6 +113,7 @@ public class Encodings {
 		
 		if(isVerbose) {
 			System.out.print("[HPACK_Encoding] Literal Header Field with Incremental Indexing (literal name) \n");
+			LOG.record(DEBUG, Encodings.class, null, "HPACK_Encoding", "Literal Header Field with Incremental Indexing (literal name)");
 		}
 		
 		data.putByte((byte) 0x40);

@@ -13,6 +13,10 @@ import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 
 /**
  * <h1>Http2ClientStream</h1>
@@ -139,6 +143,7 @@ public class Http2ClientStream extends Http2Stream {
 		connection.inbound.decoder.decode(data, header -> {
 			if(connection.HTTP2_isVerbose()) {
 				System.out.println("[Http2ClientStream] stream-id=" + identifier + " < " + header);
+				LOG.record(DEBUG, Http2ClientStream.class, null, "Http2ClientStream", "stream-id=" + identifier + " < " + header);
 			}
 			target.addHeader(header);
 		});
@@ -188,7 +193,14 @@ public class Http2ClientStream extends Http2Stream {
 			Http2ResponseHandler h = handler;
 			if(h != null) {
 				try { h.onResponse(delivered); }
-				catch (Throwable t) { t.printStackTrace(); }
+				catch (Exception exception) {
+					exception.printStackTrace();
+					LOG.record(WARNING, Http2ClientStream.class, null, "Http2ClientStream", "Response handler failed", LOG.format(exception));
+				}
+				catch (Error error) {
+					error.printStackTrace();
+					LOG.record(WARNING, Http2ClientStream.class, null, "Http2ClientStream", "Response handler failed", LOG.format(error));
+				}
 			}
 		}
 	}
@@ -211,7 +223,14 @@ public class Http2ClientStream extends Http2Stream {
 			synchronized (this) { h = handler; }
 			if(h != null) {
 				try { h.onAborted(cause); }
-				catch (Throwable t) { t.printStackTrace(); }
+				catch (Exception exception) {
+					exception.printStackTrace();
+					LOG.record(WARNING, Http2ClientStream.class, null, "Http2ClientStream", "Abort handler failed", LOG.format(exception));
+				}
+				catch (Error error) {
+					error.printStackTrace();
+					LOG.record(WARNING, Http2ClientStream.class, null, "Http2ClientStream", "Abort handler failed", LOG.format(error));
+				}
 			}
 		}
 	}
