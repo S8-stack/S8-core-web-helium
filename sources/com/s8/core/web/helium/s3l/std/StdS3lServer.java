@@ -1,5 +1,8 @@
 package com.s8.core.web.helium.s3l.std;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -7,15 +10,12 @@ import java.security.NoSuchAlgorithmException;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.s3l.S3lConfiguration;
-
-import static com.s8.api.S8.LOG;
-import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
 
 public class StdS3lServer implements HeEndpoint {
 
@@ -93,8 +93,8 @@ public class StdS3lServer implements HeEndpoint {
 
 
 	@Override
-	public void stop(Event stopping) throws Exception {
-		rxServer.stop(stopping);
+	public void stop(SiEventListener onStopped) throws Exception {
+		rxServer.stop(onStopped);
 	}
 
 

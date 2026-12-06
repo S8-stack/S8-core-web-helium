@@ -1,5 +1,8 @@
 package com.s8.core.web.helium.ssl;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+
 import java.io.IOException;
 import java.security.KeyManagementException;
 import java.security.KeyStoreException;
@@ -10,7 +13,7 @@ import java.security.cert.CertificateException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeConnectionHandler;
 import com.s8.core.web.helium.HeEndpoint;
@@ -18,9 +21,6 @@ import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.ssl.std.StdSslConnection;
-
-import static com.s8.api.S8.LOG;
-import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
 
 public class SslServer implements SslEndpoint {
 
@@ -107,8 +107,8 @@ public class SslServer implements SslEndpoint {
 	
 
 	@Override
-	public void stop(Event stopping) throws Exception {
-		rxServer.stop(stopping);
+	public void stop(SiEventListener onStopped) throws Exception {
+		rxServer.stop(onStopped);
 	}
 
 

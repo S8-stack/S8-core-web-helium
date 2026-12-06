@@ -2,7 +2,7 @@ package com.s8.core.web.helium.tests.rx;
 
 import java.nio.ByteBuffer;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -59,7 +59,7 @@ public class TestRx02 {
 		StdRxClient client = new StdRxClient(ng, clientConfig) {
 
 			@Override
-			public void stop(Event stopping) { /* nothing */ }
+			public void stop(SiEventListener stopping) { /* nothing */ }
 
 		};
 

@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeClient;
 import com.s8.core.web.helium.HeException;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -148,7 +148,7 @@ public class HTTP2_Client implements HTTP2_Endpoint {
 	/**
 	 * Stop the transport (which closes every connection).
 	 */
-	public void stop(Event stopping) throws Exception {
+	public void stop(SiEventListener stopping) throws Exception {
 		transport.stop(stopping);
 	}
 

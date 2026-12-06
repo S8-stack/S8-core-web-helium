@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.arch.silicon.SiliconConfiguration;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeConnectionHandler;
@@ -155,7 +155,7 @@ public class S3L_RepeatedRoundTrip03 {
 			}
 
 			@Override
-			public void stop(Event stopping) throws Exception { rxClient.stop(stopping); }
+			public void stop(SiEventListener onStopped) throws Exception { rxClient.stop(onStopped); }
 
 			@Override
 			public String getName() { return rxClient.getName(); }

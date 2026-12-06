@@ -1,5 +1,11 @@
 package com.s8.core.web.helium.rx.std;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+import static com.s8.api.log.S8LogEntryNature.INFO;
+import static com.s8.api.log.S8LogEntryNature.TRACE;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.channels.SelectionKey;
@@ -11,7 +17,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.arch.silicon.watch.WatchSiTask;
 import com.s8.core.web.helium.HeClient;
@@ -22,12 +28,6 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
-
-import static com.s8.api.S8.LOG;
-import static com.s8.api.log.S8LogEntryNature.TRACE;
-import static com.s8.api.log.S8LogEntryNature.INFO;
-import static com.s8.api.log.S8LogEntryNature.WARNING;
-import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
 
 
 /**
@@ -150,7 +150,7 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	 * event fired once the loop has stopped (written by {@link #stop(Event)},
 	 * read by the loop after it observed {@code isRunning == false})
 	 */
-	private volatile Event stopping;
+	private volatile SiEventListener stopping;
 
 
 	/**
@@ -441,8 +441,8 @@ public class StdRxClient implements HeClient, RxEndpoint {
 			e.printStackTrace();
 			LOG.record(WARNING, StdRxClient.class, null, "StdRxClient", "Failed to close selector", LOG.format(e));
 		}
-		Event event = stopping;
-		if(event != null) { event.onHappen(); }
+		SiEventListener event = stopping;
+		if(event != null) { event.onHappened(); }
 	}
 
 
@@ -488,8 +488,8 @@ public class StdRxClient implements HeClient, RxEndpoint {
 	 * every connection and the selector, then fires {@code stopping}.
 	 */
 	@Override
-	public void stop(Event stopping) throws Exception {
-		this.stopping = stopping;
+	public void stop(SiEventListener onStopped) throws Exception {
+		this.stopping = onStopped;
 		isRunning.set(false);
 		selector.wakeup();
 	}

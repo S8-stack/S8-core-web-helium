@@ -1,5 +1,10 @@
 package com.s8.core.web.helium.rx.std;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+import static com.s8.api.log.S8LogEntryNature.TRACE;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.channels.ClosedChannelException;
@@ -11,7 +16,7 @@ import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeEndpointHandler;
 import com.s8.core.web.helium.HeEvent;
@@ -20,11 +25,6 @@ import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.RxConfiguration;
 import com.s8.core.web.helium.rx.RxConnectionConfiguration;
 import com.s8.core.web.helium.rx.RxEndpoint;
-
-import static com.s8.api.S8.LOG;
-import static com.s8.api.log.S8LogEntryNature.TRACE;
-import static com.s8.api.log.S8LogEntryNature.WARNING;
-import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
 
 
 /**
@@ -306,7 +306,7 @@ public class StdRxServer implements RxEndpoint {
 	
 	private final Object socketClosingEventLock = new Object();
 	
-	private Event socketClosing;
+	private SiEventListener socketClosing;
 	
 	
 	
@@ -326,7 +326,7 @@ public class StdRxServer implements RxEndpoint {
 			LOG.record(WARNING, StdRxServer.class, null, "StdRxServer", "Failed to close server socket channel", LOG.format(e));
 		}
 		synchronized (socketClosingEventLock) { 
-			if(socketClosing != null) { socketClosing.onHappen(); }
+			if(socketClosing != null) { socketClosing.onHappened(); }
 		}
 		
 		
@@ -334,9 +334,9 @@ public class StdRxServer implements RxEndpoint {
 	
 
 	@Override
-	public void stop(Event stopping) throws Exception {
+	public void stop(SiEventListener onStopped) throws Exception {
 		
-		synchronized (socketClosingEventLock) { this.socketClosing = stopping;	}
+		synchronized (socketClosingEventLock) { this.socketClosing = onStopped;	}
 		
 		isRunning.set(false);
 		selector.wakeup();

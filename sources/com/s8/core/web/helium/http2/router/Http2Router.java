@@ -1,11 +1,17 @@
 package com.s8.core.web.helium.http2.router;
 
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.DEBUG;
+import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
+import static com.s8.api.log.S8LogEntryNature.INFO;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
+
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeException;
@@ -23,12 +29,6 @@ import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
 import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
-
-import static com.s8.api.S8.LOG;
-import static com.s8.api.log.S8LogEntryNature.DEBUG;
-import static com.s8.api.log.S8LogEntryNature.INFO;
-import static com.s8.api.log.S8LogEntryNature.WARNING;
-import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
 
 
 /**
@@ -160,7 +160,7 @@ public class Http2Router {
 	 * Stop the front server (the event fires when its transport is down) and
 	 * the back client.
 	 */
-	public void stop(Event stopping) throws Exception {
+	public void stop(SiEventListener stopping) throws Exception {
 		frontServer.stop(stopping);
 		backClient.stop(null);
 	}

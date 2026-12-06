@@ -1,13 +1,12 @@
 package com.s8.core.web.helium.tests.rx;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.arch.silicon.SiliconConfiguration;
-import java.io.IOException;
-
 import com.s8.core.arch.silicon.SiliconEngine;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.rx.std.StdRxClient;
@@ -124,7 +123,7 @@ public class TestRx03 {
 			index = 0;
 		}
 
-		public @Override void stop(Event stopping) { /* nothing */ }
+		public @Override void stop(SiEventListener stopping) { /* nothing */ }
 
 	}
 

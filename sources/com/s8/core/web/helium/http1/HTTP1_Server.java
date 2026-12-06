@@ -1,7 +1,7 @@
 package com.s8.core.web.helium.http1;
 
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeWebConfiguration;
@@ -45,7 +45,7 @@ public class HTTP1_Server {
 
 
 
-	public void stop(Event stopping) throws Exception {
+	public void stop(SiEventListener stopping) throws Exception {
 		rxServer.stop(stopping);
 	}
 

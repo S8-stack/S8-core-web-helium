@@ -1,6 +1,6 @@
 package com.s8.core.web.helium.http2;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
@@ -54,7 +54,7 @@ public abstract class HTTP2_Server implements HTTP2_Endpoint {
 
 
 	
-	public void stop(Event stopping) throws Exception {
+	public void stop(SiEventListener stopping) throws Exception {
 		sslServer.stop(stopping);
 	}
 

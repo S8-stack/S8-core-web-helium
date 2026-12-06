@@ -11,7 +11,7 @@ import java.security.cert.CertificateException;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 
-import com.s8.core.arch.silicon.Event;
+import com.s8.core.arch.silicon.SiEventListener;
 import com.s8.core.web.helium.HeClient;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeEndpointHandler;
@@ -211,8 +211,8 @@ public class SslClient implements SslEndpoint, HeClient {
 
 
 	@Override
-	public void stop(Event stopping) throws Exception {
-		rxClient.stop(stopping);
+	public void stop(SiEventListener onStopped) throws Exception {
+		rxClient.stop(onStopped);
 	}
 
 
