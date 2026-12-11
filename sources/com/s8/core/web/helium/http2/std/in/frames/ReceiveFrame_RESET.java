@@ -127,14 +127,16 @@ public class ReceiveFrame_RESET extends ReceiveFramePayload {
 
 			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
 			if(stream!=null) {
+				
+				/* Close that stream immediately, as expected by the norm */
 				stream.setState(HTTP2_StreamState.CLOSED);
-				return STOP;
+				return MOVE_NEXT;
 			}
 			else {
 				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 			}
 		}
-		return STOP;
+		return MOVE_NEXT;
 	}
 
 }
