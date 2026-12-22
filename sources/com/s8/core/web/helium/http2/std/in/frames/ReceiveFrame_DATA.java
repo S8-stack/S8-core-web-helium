@@ -122,7 +122,7 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 	public int read(ByteBuffer buffer) {
 		if(!isHeaderConsumed) {
 			
-			if(streamIdentifier==0x00f) {
+			if(streamIdentifier==0x00) {
 				/* The value 0x0 is reserved for frames that are associated with the 
 				 * connection as a whole as opposed to an individual stream.
 				 */
