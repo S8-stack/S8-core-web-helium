@@ -1,9 +1,7 @@
 package com.s8.core.web.helium.tests.security;
 
 import java.io.ByteArrayOutputStream;
-import java.io.DataInputStream;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
@@ -13,7 +11,7 @@ import java.nio.charset.StandardCharsets;
  * Byte-level HTTP/2 peer: writes whatever frames a test asks for, valid or not.
  * (Helium's own client only produces well-formed traffic.)
  */
-class RawHttp2Peer implements AutoCloseable {
+class RawHttp2Peer extends RawPeer {
 
 	final static int DATA = 0x0, HEADERS = 0x1, RST_STREAM = 0x3, SETTINGS = 0x4, PING = 0x6, GOAWAY = 0x7,
 			WINDOW_UPDATE = 0x8, CONTINUATION = 0x9;
@@ -27,27 +25,23 @@ class RawHttp2Peer implements AutoCloseable {
 	}
 
 
-	final Socket socket;
-	private final OutputStream out;
-	private final DataInputStream in;
+	RawHttp2Peer(int port) throws IOException {
+		super(port);
+	}
 
-
+	/** @param socket already connected, closed with this peer */
 	RawHttp2Peer(Socket socket) throws IOException {
-		this.socket = socket;
-		this.out = socket.getOutputStream();
-		this.in = new DataInputStream(socket.getInputStream());
+		super(socket);
 	}
 
 	static RawHttp2Peer open(int port) throws IOException {
-		RawHttp2Peer peer = new RawHttp2Peer(new Socket("127.0.0.1", port));
+		RawHttp2Peer peer = new RawHttp2Peer(port);
 		peer.handshake();
 		return peer;
 	}
 
 	void handshake() throws IOException {
-		out.write("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
-		out.write(frame(SETTINGS, 0, 0, new byte[0]));
-		out.flush();
+		write("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n".getBytes(StandardCharsets.US_ASCII), frame(SETTINGS, 0, 0, new byte[0]));
 	}
 
 
@@ -116,14 +110,9 @@ class RawHttp2Peer implements AutoCloseable {
 	}
 
 
-	void write(byte[]... frames) throws IOException {
-		for(byte[] f : frames) { out.write(f); }
-		out.flush();
-	}
-
-	/** @return next frame, or null if the server closed the connection */
-	Frame read(int timeoutMs) throws IOException {
-		socket.setSoTimeout(timeoutMs);
+	/** @return null if the connection is closed */
+	Frame read(int delay) throws IOException {
+		setReadTimeout(delay);
 		try {
 			int b0 = in.read();
 			if(b0 < 0) { return null; }
@@ -137,49 +126,41 @@ class RawHttp2Peer implements AutoCloseable {
 			return f;
 		}
 		catch(SocketTimeoutException e) { throw e; }
-		catch(IOException e) { return null; /* reset */ }
-	}
-
-	/** @return body received on the stream, or null if closed before its end */
-	byte[] readBody(int stream, int timeoutMs) throws IOException {
-		ByteArrayOutputStream body = new ByteArrayOutputStream();
-		while(true) {
-			Frame f = read(timeoutMs);
-			if(f == null) { return null; }
-			if(f.stream == stream && f.type == DATA) {
-				body.writeBytes(f.payload);
-				if((f.flags & END_STREAM) != 0) { return body.toByteArray(); }
-			}
+		catch(IOException e) {
+			lastFailure = e; // connection reset
+			return null;
 		}
 	}
 
-	/** @return true if the server closes the connection within the delay */
-	boolean isClosedWithin(int ms) {
-		long deadline = System.currentTimeMillis() + ms;
+
+	/** @return the body of the response, null if the connection is closed before its end */
+	byte[] readBody(int stream, int delay) throws IOException {
+		ByteArrayOutputStream body = new ByteArrayOutputStream();
 		try {
 			while(true) {
-				int left = (int) (deadline - System.currentTimeMillis());
-				if(left <= 0) { return false; }
-				if(read(left) == null) { return true; }
+				Frame f = read(delay);
+				if(f == null) { return null; }
+				if(f.stream == stream && f.type == DATA) {
+					body.writeBytes(f.payload);
+					if((f.flags & END_STREAM) != 0) { return body.toByteArray(); }
+				}
 			}
 		}
-		catch(SocketTimeoutException e) { return false; }
-		catch(IOException e) { return true; }
+		catch(SocketTimeoutException e) { throw new AssertionError("stream " + stream + " never answered", e); }
 	}
+
 
 	/** @return true if the server resets the stream, or closes the connection, within the delay */
-	boolean isResetWithin(int stream, int ms) throws IOException {
+	boolean isResetWithin(int stream, int delay) throws IOException {
 		try {
 			while(true) {
-				Frame f = read(ms);
+				Frame f = read(delay);
 				if(f == null || (f.type == RST_STREAM && f.stream == stream)) { return true; }
 			}
 		}
-		catch(SocketTimeoutException e) { return false; }
-	}
-
-	@Override
-	public void close() {
-		try { socket.close(); } catch(IOException e) { /* whatever */ }
+		catch(SocketTimeoutException e) {
+			lastFailure = e;
+			return false;
+		}
 	}
 }
