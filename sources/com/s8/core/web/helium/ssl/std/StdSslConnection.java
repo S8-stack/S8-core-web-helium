@@ -29,9 +29,10 @@ public class StdSslConnection extends SslConnection {
 	/**
 	 * Largest TLS record accepted from the peer. The standard allows 16 KB of data per
 	 * record, and most clients use it for their uploads: a lower value closes their
-	 * connection.
+	 * connection. This is the default of Java: a higher value accepts nothing more, and
+	 * makes the buffers of each connection larger.
 	 */
-	public final static int INBOUND_TARGET_PACKET_SIZE = 32768; // 2^15
+	public final static int INBOUND_TARGET_PACKET_SIZE = 16709;
 
 	/**
 	 * Largest TLS record sent for application data. A record can only be decrypted once
