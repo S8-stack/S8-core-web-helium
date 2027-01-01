@@ -83,19 +83,10 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 	private final Wrapper wrapper = new Wrapper(this);
 
 	/**
-	 * Upper bound for what a record adds to its payload: header (5), IV (16), MAC (48)
-	 * and padding (16) for the oldest cipher suites. It is 22 in TLS 1.3.
-	 */
-	private final static int MAX_RECORD_OVERHEAD = 85;
-
-	/** maximum number of application bytes in a record */
-	private final int maxRecordPayload;
-
-	/**
 	 * 
 	 * @param channel
 	 */
-	public StdSslOutbound(StdSslConnection connection, HeOutbound outbound, int networkBufferSize, int applicationBufferSize, int outboundPacketSize, boolean isVerbose) {
+	public StdSslOutbound(StdSslConnection connection, HeOutbound outbound, int networkBufferSize, int applicationBufferSize, boolean isVerbose) {
 		super();
 
 		this.sslConnection = connection;
@@ -106,7 +97,6 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 		this.networkBufferSize = networkBufferSize;
 		this.applicationBufferSize = applicationBufferSize;
 		this.isVerbose = isVerbose;
-		this.maxRecordPayload = Math.max(1, outboundPacketSize - MAX_RECORD_OVERHEAD);
 
 	}
 
@@ -203,16 +193,7 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 			/* Actually wrapping... */
 			applicationBuffer.flip();
 			
-			/*
-			 * The engine has a single maximum for both directions (the one for receiving), so
-			 * the size of the records sent is set by what is given to it.
-			 */
-			int end = applicationBuffer.limit();
-			applicationBuffer.limit(Math.min(end, applicationBuffer.position() + maxRecordPayload));
-			
 			result = engine.wrap(applicationBuffer, rxOutbound.getBuffer());
-			
-			applicationBuffer.limit(end);
 
 			/*
 			 * if(!hasProducedBytes && result.bytesProduced() > 0) { hasProducedBytes =

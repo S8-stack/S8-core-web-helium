@@ -21,11 +21,7 @@ public class SslConfiguration {
 	
 	public boolean isVerbose = false;
 
-	/** largest record accepted, see {@link StdSslConnection#INBOUND_TARGET_PACKET_SIZE} */
-	public int ssl_maxPacketSize = StdSslConnection.INBOUND_TARGET_PACKET_SIZE;
-
-	/** largest record sent, see {@link StdSslConnection#OUTBOUND_TARGET_PACKET_SIZE} */
-	public int ssl_outboundPacketSize = StdSslConnection.OUTBOUND_TARGET_PACKET_SIZE;
+	public int ssl_maxPacketSize = StdSslConnection.TARGET_PACKET_SIZE;
 	
 	private String keystorePathname;
 
@@ -87,11 +83,6 @@ public class SslConfiguration {
 		this.ssl_maxPacketSize = size;
 	}
 	
-	@XML_SetElement(name="outbound-packet-size")
-	public void SSL_setOutboundPacketSize(int size) {
-		this.ssl_outboundPacketSize = size;
-	}
-	
 	@XML_SetElement(name="keystore-pathname")
 	public void setKeystorePathname(String keystorePathname) {
 		this.keystorePathname = keystorePathname;
@@ -142,7 +133,6 @@ public class SslConfiguration {
 		SslConfiguration config = new SslConfiguration();
 		
 		config.ssl_maxPacketSize = ssl_maxPacketSize;
-		config.ssl_outboundPacketSize = ssl_outboundPacketSize;
 		config.keystorePassword = keystorePassword;
 		config.keystorePathname = keystorePathname;
 		

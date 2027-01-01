@@ -27,18 +27,10 @@ public class StdSslConnection extends SslConnection {
 
 
 	/**
-	 * Largest TLS record accepted from the peer. The standard allows 16 KB of data per
-	 * record, and most clients use it for their uploads: a lower value closes their
-	 * connection. This is the default of Java: a higher value accepts nothing more, and
-	 * makes the buffers of each connection larger.
+	 * Maximum size of the TLS records, received or sent. This is the default of Java.
+	 * Most clients upload with records of 16 KB: a lower value closes their connection.
 	 */
-	public final static int INBOUND_TARGET_PACKET_SIZE = 16709;
-
-	/**
-	 * Largest TLS record sent for application data. A record can only be decrypted once
-	 * complete, so small ones let phones on slow networks start sooner.
-	 */
-	public final static int OUTBOUND_TARGET_PACKET_SIZE = 4096; // 2^12
+	public final static int TARGET_PACKET_SIZE = 16709;
 
 
 	private boolean isServerSide;
@@ -66,18 +58,11 @@ public class StdSslConnection extends SslConnection {
 
 
 	/**
-	 * With the default size for the records sent
+	 * @throws IOException 
+	 * 
+	 * 
 	 */
 	public StdSslConnection(HeConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
-		this(rxConnection, engine, isServerSide, OUTBOUND_TARGET_PACKET_SIZE, isVerbose);
-	}
-
-
-	/**
-	 * @param outboundPacketSize maximum size of the records sent
-	 * @throws IOException 
-	 */
-	public StdSslConnection(HeConnection rxConnection, SSLEngine engine, boolean isServerSide, int outboundPacketSize, boolean isVerbose) {
 		super(rxConnection);
 
 
@@ -91,7 +76,7 @@ public class StdSslConnection extends SslConnection {
 		this.isServerSide = isServerSide;
 
 		inbound = new StdSslInbound(this, rxConnection.getInbound(), networkBufferSize, applicationBufferSize, isVerbose);
-		outbound = new StdSslOutbound(this, rxConnection.getOutbound(), networkBufferSize, applicationBufferSize, outboundPacketSize, isVerbose);
+		outbound = new StdSslOutbound(this, rxConnection.getOutbound(), networkBufferSize, applicationBufferSize, isVerbose);
 
 		/* mutual linking */
 		inbound.sslOutbound = outbound;

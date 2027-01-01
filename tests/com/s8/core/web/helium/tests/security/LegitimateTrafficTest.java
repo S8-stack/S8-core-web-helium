@@ -117,11 +117,9 @@ public final class LegitimateTrafficTest extends SecurityTest {
 	}
 
 
-	/** records sent by the server remain small, whatever it accepts */
 	private void okLargeResponseTls() throws Exception {
 		EchoServer server = new EchoServer("tls");
-		try(TlsRecordSocket transport = new TlsRecordSocket(server.port);
-				Socket socket = trustAll().getSocketFactory().createSocket(transport, "127.0.0.1", server.port, true);
+		try(Socket socket = trustAll().getSocketFactory().createSocket("127.0.0.1", server.port);
 				RawHttp2Peer peer = new RawHttp2Peer(socket)) {
 			peer.handshake();
 			for(int id = 1; id < 7; id += 2) {
@@ -130,8 +128,6 @@ public final class LegitimateTrafficTest extends SecurityTest {
 				byte[] body = peer.readBody(id, 3000);
 				check(body != null && body.length > EchoServer.LARGE_RESPONSE_SIZE, "incomplete response");
 			}
-			int max = transport.getLargestRecord();
-			check(max > 2048 && max <= 4096, "largest record sent by the server: " + max + " bytes, limit is 4096");
 		}
 	}
 

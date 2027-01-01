@@ -66,7 +66,7 @@ public class SslServer implements SslEndpoint {
 				boolean isVerbose = sslProperties.isVerbose;
 				
 				SSLEngine engine = SslModule.createEngine(sslContext, sslProperties, true, isVerbose);
-				StdSslConnection connection = new StdSslConnection(rxConnection, engine, true, sslProperties.ssl_outboundPacketSize, isVerbose);
+				StdSslConnection connection = new StdSslConnection(rxConnection, engine, true, isVerbose);
 				
 				connection.bind(handler.createConnectionHandler(connection));
 				
