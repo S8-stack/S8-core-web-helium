@@ -75,6 +75,16 @@ public class HPACK_Data {
 	 * @return
 	 */
 	public byte getByte() {
+		return readByte();
+	}
+
+
+	/**
+	 * The array is often larger than the data: a frame may have padding after the
+	 * header block, which must not be read as headers.
+	 */
+	private byte readByte() {
+		if(index >= limit) { throw new ArrayIndexOutOfBoundsException("[HPACK_Data] end of data reached"); }
 		return bytes[index++];
 	}
 	
@@ -174,7 +184,7 @@ public class HPACK_Data {
 		while(shift<maxNbBits) {
 
 			// read current byte and increment i
-			b = bytes[index++];
+			b = readByte();
 
 
 			result |= (b & 0x7F) << shift;
@@ -292,7 +302,7 @@ public class HPACK_Data {
 		/* <prefix> */
 
 		// read byte
-		byte b = bytes[index++];
+		byte b = readByte();
 
 		boolean isHuffmanEncoded = (b & 0x80)==0x80;
 		int length = getInteger(b, 7, 28);
@@ -300,6 +310,9 @@ public class HPACK_Data {
 		// boundary checking
 		if(length>MAX_STRING_LENGTH) {
 			throw new RuntimeException("String length too large");
+		}
+		if(length > limit - index) {
+			throw new RuntimeException("String exceeds the header block");
 		}
 
 		/* </prefix> */
@@ -366,9 +379,7 @@ public class HPACK_Data {
 		if(strBytes == null) {
 			throw new IOException("[HPACH_Data] null string");
 		}
-		if(strBytes.length==0) {
-			throw new IOException("[HPACH_Data] empty string");
-		}
+		/* an empty string is valid, and applications do reflect empty headers */
 
 		if(isHuffmanEncoded) {
 			try {

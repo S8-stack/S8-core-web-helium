@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.http2.std.in.hpack;
 
+import java.io.IOException;
+
 import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 
 /**
@@ -39,256 +41,135 @@ import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 public class HPACK_DynamicTable {
 
 
-
 	/**
-	 * RFC 7541 (HPACK)/4.1
-	 * <p>
-	 * The size of an entry is the sum of its name's length in octets (as 
-	 * defined in Section 5.2), its value's length in octets, and 32.
-	 * </p>
-	 * <p>
-	 * The size of an entry is calculated using the length of its name and 
-	 * value without any Huffman encoding applied.
-	 * </p>
-	 * <p>
-	 * Note: The additional 32 octets account for an estimated overhead 
-	 * associated with an entry.  For example, an entry structure using 
-	 * two 64-bit pointers to reference the name and the value of the 
-	 * entry and two 64-bit integers for counting the number of 
-	 * references to the name and value would have 32 octets of overhead.
-	 * </p>
-	 * 
+	 * Upper bound for the size of the table: what this endpoint has announced in
+	 * SETTINGS_HEADER_TABLE_SIZE (or the default of the RFC). The peer chooses any
+	 * size up to this bound, never above.
 	 */
-	public static class Entry {
-
-		
-		public final Http2RequestHeader header;
-
-		public final int size;
-		
-		public boolean hasBeenDropped = false;
-		
-		
-		public Entry(Http2RequestHeader header, int size) {
-			super();
-			this.header = header;
-			this.size = size;
-		}
-	}
-	
-	
-	
-	/*
-	public int getIndex(Entry entry) {
-		int index = insert - entry.position;
-		if(index<0) {
-			// take in account the circular buffer effect
-			index+=capacity;
-		}
-		return index+HPACK_StaticTable.OFFSET;
-	}
-	*/
-	
+	private final int sizeLimit;
 
 
 	/**
-	 * Typical min size for an header, calculated so that there is no collisions.
-	 */
-	public final static int BASE_HEADER_SIZE = 4;
-
-
-	/**
-	 * circular buffer
-	 */
-	private Entry[] entries;
-
-
-
-	/**
-	 * maximum size for the dynamicTable
+	 * current maximum size for the dynamicTable
 	 */
 	private int maximumSize;
 
 
 	/**
-	 * length of the underlying table
+	 * Size of the table, according to RFC 7541 (HPACK)/4.1: sum of the sizes of the
+	 * entries, see {@link Http2RequestHeader#getSize()}
 	 */
-	private int capacity;
-
-	/**
-	 * number of headers within the underlying array
-	 */
-	private int length;
+	private int size = 0;
 
 
 	/**
-	 * Size of the table, according to RFC 7541 (HPACK)/4.1
+	 * Entries, newest first. Evicted entries are really removed: nothing but the
+	 * entries counted in <code>size</code> can be reached or retained.
 	 */
-	private int size;
-
-	/**
-	 * Tells us whetether the table is empty or not
-	 */
-	private boolean isEmpty;
-
-	/**
-	 * index at which occurred last insertion
-	 */
-	private int insert;
-
-
-	/**
-	 * index at which will occur next deletion
-	 */
-	private int drop;
+	private final CircularList entries = new CircularList();
 
 
 	/**
 	 * 
-	 * @param mapping
+	 * @param sizeLimit
 	 */
-	public HPACK_DynamicTable(int maximumSize) {
+	public HPACK_DynamicTable(int sizeLimit) {
 		super();
-		
-		this.maximumSize = maximumSize;
-
-		capacity = maximumSize/BASE_HEADER_SIZE;
-		entries = new Entry[capacity];
-
-		size = 0;
-		length = 0;
-		isEmpty = true;
-
-	}
-	
-
-
-	public Http2RequestHeader get(int index) {
-		if(!isEmpty) {
-			int i = (insert-index)%capacity;
-			return entries[i].header;
-		}
-		else {
-			return null;
-		}
-	}
-	
-	
-	
-	public int getIndexForPosition(int position) {
-		return (insert - position) % capacity;
+		this.sizeLimit = sizeLimit;
+		this.maximumSize = sizeLimit;
 	}
 
-
-	public Http2RequestHeader getByIndex(int index) {
-		if(!isEmpty) {
-			int i = (insert - index) % capacity;
-			return entries[i].header;
-		}
-		else {
-			return null;
-		}
-	}
-
-	
-	public Http2RequestHeader getByPosition(int position) {
-		if(!isEmpty) {
-			Entry entry = entries[position];
-			return entry != null ? entry.header : null;
-		}
-		else {
-			return null;
-		}
-	}
 
 	/**
-	 * Structure is the following:
-	 *
-	 * entries[0] = null;
-	 * ...
-	 * entries[drop] = oldest element;
-	 * entries[drop+1] = second oldest element;
-	 * ...
-	 * entries[insert-1] = second newest element;
-	 * entries[insert] = newest element;
-	 * entries[insert+1] = null;
-	 * ...
-	 * entries[capacity-1] = null;
-	 *
 	 * 
-	 * 
-	 * 
+	 * @param index 0 is the newest entry
+	 * @return the header
+	 * @throws IOException if there is no such entry (MUST be treated as a decoding error)
+	 */
+	public Http2RequestHeader get(int index) throws IOException {
+		if(index < 0 || index >= entries.length) {
+			throw new IOException("[HPACK_DynamicTable] no entry for index "+index);
+		}
+		return entries.get(index);
+	}
+
+
+	/**
+	 * RFC 7541/4.4: entries are evicted until the new one fits. An entry larger than
+	 * the maximum size empties the table, and is not an error.
 	 * 
 	 * @param header
-	 * @param objectSize
 	 */
 	public void addHeader(Http2RequestHeader header) {
-
 		int headerSize = header.getSize();
-		
-		size += headerSize;
-		length += 1;
-		
-		
-		if(!isEmpty) {
-			// entry eviction until table size becomes valid
-			Entry droppedEntry;
-			while(size>maximumSize) {
-				droppedEntry = entries[drop];
-				size -= droppedEntry.size;
-				droppedEntry.hasBeenDropped = true;
-				length -= 1;
-				drop = (drop + 1) % capacity;
-			}
-			
-			// eventually add new header
-			insert = (insert + 1) % capacity;
-			Entry entry = new Entry(header, headerSize);
-			entries[insert] = entry;
-			//entry.position = insert;
-			
-		}
-		else { // isEmpty
-			insert = 0;
-			drop = 0;
-			Entry entry = new Entry(header, headerSize);
-			entries[insert] = entry;
-			isEmpty = false;
+		evict(maximumSize - headerSize);
+		if(headerSize <= maximumSize) {
+			entries.addFirst(header);
+			size += headerSize;
 		}
 	}
 
 
-	public void resize(int newMaximumSize) {
-		int resizedCapacity = newMaximumSize/BASE_HEADER_SIZE;
-		Entry[] resizedEntries = new Entry[resizedCapacity];
-		if(!isEmpty) {
-			
-			int resizedLength = length<resizedCapacity?length:resizedCapacity;
-			
-			int resizedInsert = resizedLength-1;
-			int resizedDrop = (resizedInsert-resizedLength-1)%resizedCapacity;
-			
-			int i, ri;
-			Entry entry;
-			for(int k=0; k<resizedLength; k++) {
-				i = (insert-k)%capacity;
-				ri = (resizedInsert-k)%resizedCapacity;
-				entry = entries[i];
-				
-				Entry rEntry = new Entry(entry.header, entry.size);
-				resizedEntries[ri] = rEntry;
-			}
-			
-			// swap
-			
-			length = resizedLength;
-			insert = resizedInsert;
-			drop = resizedDrop;
-			isEmpty = length>0;
+	/**
+	 * RFC 7541/6.3: the new maximum size MUST be lower than or equal to the limit
+	 * determined by the protocol using HPACK. A value that exceeds this limit MUST be
+	 * treated as a decoding error.
+	 * 
+	 * @param newMaximumSize
+	 * @throws IOException
+	 */
+	public void resize(int newMaximumSize) throws IOException {
+		if(newMaximumSize < 0 || newMaximumSize > sizeLimit) {
+			throw new IOException("[HPACK_DynamicTable] table size update to "+newMaximumSize+" exceeds the limit of "+sizeLimit);
 		}
-		entries = resizedEntries;
-		capacity = resizedCapacity;
+		maximumSize = newMaximumSize;
+		evict(maximumSize);
 	}
-	
+
+
+	private void evict(int targetSize) {
+		while(size > targetSize && entries.length > 0) {
+			size -= entries.removeLast().getSize();
+		}
+	}
+
+
+	/**
+	 * Circular buffer with access by index
+	 */
+	private static class CircularList {
+
+		private Http2RequestHeader[] array = new Http2RequestHeader[32];
+
+		/** position of the newest entry */
+		private int head = 0;
+
+		private int length = 0;
+
+
+		Http2RequestHeader get(int index) {
+			return array[(head + index) % array.length];
+		}
+
+		void addFirst(Http2RequestHeader header) {
+			if(length == array.length) {
+				Http2RequestHeader[] extended = new Http2RequestHeader[2 * length];
+				for(int i = 0; i < length; i++) { extended[i] = get(i); }
+				array = extended;
+				head = 0;
+			}
+			head = (head + array.length - 1) % array.length;
+			array[head] = header;
+			length++;
+		}
+
+		Http2RequestHeader removeLast() {
+			int i = (head + length - 1) % array.length;
+			Http2RequestHeader header = array[i];
+			array[i] = null;
+			length--;
+			return header;
+		}
+	}
 
 }

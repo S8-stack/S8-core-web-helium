@@ -134,13 +134,14 @@ public class HPACK_DynamicTable {
 	
 	
 	int getIndexForPosition(int position) {
-		return (insert - position) % capacity;
+		/* floorMod: insert < position once the circular buffer has wrapped */
+		return Math.floorMod(insert - position, capacity);
 	}
 
 
 	public Object getByIndex(int index) {
 		if(!isEmpty) {
-			int i = (insert - index) % capacity;
+			int i = Math.floorMod(insert - index, capacity);
 			return entries[i].header;
 		}
 		else {
@@ -184,6 +185,20 @@ public class HPACK_DynamicTable {
 
 		
 		int entrySize = header.getSize();
+		
+		if(entrySize > maximumSize) {
+			/* RFC 7541/4.4: an entry larger than the table empties it, and is not stored */
+			while(length > 0) {
+				Entry droppedEntry = entries[drop];
+				droppedEntry.hasBeenDropped = true;
+				table.onEntryDropped(droppedEntry);
+				length -= 1;
+				drop = (drop + 1) % capacity;
+			}
+			size = 0;
+			isEmpty = true;
+			return;
+		}
 		
 		size += entrySize;
 		length += 1;

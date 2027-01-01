@@ -91,7 +91,7 @@ public class Http2RequestHeader {
 	 */
 	public boolean isValueEqualTo(String value) {
 		if(value != null) {
-			return value.equals(value);
+			return value.equals(this.value);
 		}
 		else {
 			return false;

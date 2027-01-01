@@ -1,5 +1,7 @@
 package com.s8.core.web.helium.http2.std.in.hpack;
 
+import java.io.IOException;
+
 import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 
 /**
@@ -31,7 +33,8 @@ public class HPACK_Table {
 			
 	}
 	
-	public Http2RequestHeader getHeader(int index) {
+	public Http2RequestHeader getHeader(int index) throws IOException {
+		if(index < 1) { throw new IOException("[HPACK_Table] invalid index: "+index); }
 		if(index<HPACK_StaticTable.OFFSET) {
 			return HPACK_StaticTable.TABLE.getByIndex(index);
 		}
@@ -49,7 +52,7 @@ public class HPACK_Table {
 	
 
 
-	public void resize(int dynamicTableMaxSize) {
+	public void resize(int dynamicTableMaxSize) throws IOException {
 		dynamicTable.resize(dynamicTableMaxSize);
 	}
 	

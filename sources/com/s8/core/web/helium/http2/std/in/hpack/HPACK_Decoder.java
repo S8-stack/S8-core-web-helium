@@ -2,6 +2,8 @@ package com.s8.core.web.helium.http2.std.in.hpack;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
@@ -63,6 +65,30 @@ public class HPACK_Decoder {
 		}
 	}
 
+	/**
+	 * Decode a complete header block.
+	 * 
+	 * @param data        the block
+	 * @param maxListSize maximum for the sum of the sizes of the headers. A few
+	 *                    bytes of HPACK can refer to a large entry of the table, so
+	 *                    limiting the size of the block is not enough.
+	 * @throws IOException if the block is invalid or too large
+	 */
+	public List<Http2RequestHeader> decode(HPACK_Data data, int maxListSize) throws IOException {
+		List<Http2RequestHeader> headers = new ArrayList<>();
+		long size = 0;
+		while(data.isLimitNotReached()) {
+			int n = headers.size();
+			decodeHeader(data, header -> headers.add(header));
+			if(headers.size() > n) {
+				size += headers.get(n).getSize();
+				if(size > maxListSize) { throw new IOException("[HPACK_Decoder] header list too large"); }
+			}
+		}
+		return headers;
+	}
+
+
 	private void decodeHeader(HPACK_Data data, Callback callback) throws IOException {
 
 		byte b = data.getByte();
@@ -119,9 +145,11 @@ public class HPACK_Decoder {
 	 * @author pc
 	 *
 	 */
-	private Http2RequestHeader decodeIndexedHeader(byte b, HPACK_Data data) {
+	private Http2RequestHeader decodeIndexedHeader(byte b, HPACK_Data data) throws IOException {
 		int index = data.getInteger(b, 7, 28);
-		return table.getHeader(index);
+		Http2RequestHeader header = table.getHeader(index);
+		/* some entries of the static table only have a name */
+		return header.value != null ? header : header.createFromTemplate("");
 	}
 
 	
@@ -175,7 +203,7 @@ public class HPACK_Decoder {
 	 * @param b : forking byte
 	 * @param data : headers data
 	 */
-	private Http2RequestHeader decodeLiteralHeaderWithIncrementalIndexing(byte b, HPACK_Data data) {
+	private Http2RequestHeader decodeLiteralHeaderWithIncrementalIndexing(byte b, HPACK_Data data) throws IOException {
 
 		int nameIndex = data.getInteger(b, 6, 28);
 
@@ -263,7 +291,7 @@ public class HPACK_Decoder {
 	 * @param b : forking byte
 	 * @param data : headers data
 	 */
-	private Http2RequestHeader decodeLiteralHeaderWithoutIndexing(byte b, HPACK_Data data) {
+	private Http2RequestHeader decodeLiteralHeaderWithoutIndexing(byte b, HPACK_Data data) throws IOException {
 
 		int nameIndex = data.getInteger(b, 4, 28);
 
@@ -303,7 +331,7 @@ public class HPACK_Decoder {
 	 * @param b : forking byte
 	 * @param data : headers data
 	 */
-	private Http2RequestHeader decodeNeverIndexedLiteralHeader(byte b, HPACK_Data data) {
+	private Http2RequestHeader decodeNeverIndexedLiteralHeader(byte b, HPACK_Data data) throws IOException {
 
 		int nameIndex = data.getInteger(b, 4, 28);
 
@@ -336,9 +364,8 @@ public class HPACK_Decoder {
 	 * @param b
 	 * @param data
 	 */
-	private void onTableSizeUpdate(byte b, HPACK_Data data) {
+	private void onTableSizeUpdate(byte b, HPACK_Data data) throws IOException {
 		int newSize = data.getInteger(b, 5, 28);
-		// TODO do sthg with size
 		if(isVerbose) {
 			System.out.println("[HPACK_Decoder]: table size update request to "+newSize+", performed");	
 			LOG.record(DEBUG, HPACK_Decoder.class, null, "HPACK_Decoder", "table size update request to "+newSize+", performed");
