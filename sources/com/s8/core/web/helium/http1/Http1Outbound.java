@@ -39,6 +39,10 @@ public class Http1Outbound implements HeOutboundHandler {
 
 	}
 
+	int getPendingCount() {
+		return queue.size();
+	}
+
 	/**
 	 * 
 	 * @param response

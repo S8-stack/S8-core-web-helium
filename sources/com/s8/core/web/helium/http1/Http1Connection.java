@@ -64,6 +64,16 @@ public class Http1Connection implements HeConnectionHandler {
 		handledConnection.send();
 	}
 
+	void armTimeout(long delay) {
+		handledConnection.armTimeout(delay);
+	}
+
+
+	int getPendingResponseCount() {
+		return outbound.getPendingCount();
+	}
+
+
 	public void close() {
 		handledConnection.close();
 	}

@@ -1,9 +1,11 @@
 package com.s8.core.web.helium.http1.pre;
 
 import com.s8.core.arch.silicon.SiliconEngine;
+import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeEndpoint;
 import com.s8.core.web.helium.HeWebConfiguration;
 import com.s8.core.web.helium.http1.HTTP1_Server;
+import com.s8.core.web.helium.http1.Http1Connection;
 import com.s8.core.web.helium.http1.Http1ConnectionController;
 import com.s8.core.web.helium.http1.headers.ContentLength;
 import com.s8.core.web.helium.http1.headers.ContentType;
@@ -30,6 +32,14 @@ public class HTTP1_Redirection extends HTTP1_Server {
 		super(endpoint, configuration);
 		this.redirectionAddress = redirectionAddress;
 	}
+
+	@Override
+	public Http1Connection createRxController(HeConnection rxConnection) {
+		Http1Connection http1Connection = super.createRxController(rxConnection);
+		http1Connection.bind(new H1Connection());
+		return http1Connection;
+	}
+
 
 	public class H1Connection extends Http1ConnectionController {
 

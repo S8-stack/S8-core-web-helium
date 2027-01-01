@@ -41,14 +41,27 @@ public abstract class HTTP1_Header {
 	}
 	
 	
-	public final static Prototype[] PROTOTYPES = new Prototype[] {
-			AcceptHeader.PROTOTYPE,
-			CacheControl.PROTOTYPE,
-			Connection.PROTOTYPE,
-			ContentLength.PROTOTYPE,
-			Location.PROTOTYPE,
-			TransferEncoding.PROTOTYPE
-	};
+	/**
+	 * Initialized on first use only. As a static field of HTTP1_Header, the array was
+	 * built during the initialization of whichever header class was loaded first, whose
+	 * own PROTOTYPE was still null at that time.
+	 */
+	private static class Registry {
+
+		final static Prototype[] PROTOTYPES = new Prototype[] {
+				AcceptHeader.PROTOTYPE,
+				CacheControl.PROTOTYPE,
+				Connection.PROTOTYPE,
+				ContentLength.PROTOTYPE,
+				Location.PROTOTYPE,
+				TransferEncoding.PROTOTYPE
+		};
+	}
+
+
+	public static Prototype[] getPrototypes() {
+		return Registry.PROTOTYPES;
+	}
 
 	/**
 	 * return type for identification and handling
@@ -92,7 +105,7 @@ public abstract class HTTP1_Header {
 	private static void initializeMap() {
 		if(MAP == null) {
 			MAP = new HashMap<>();
-			for(HTTP1_Header.Prototype type : PROTOTYPES){
+			for(HTTP1_Header.Prototype type : getPrototypes()){
 				MAP.put(new String(type.name), type);
 			}		
 		}

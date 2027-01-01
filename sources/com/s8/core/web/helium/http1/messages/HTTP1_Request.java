@@ -11,7 +11,6 @@ import com.s8.core.web.helium.http1.headers.ContentLength;
 import com.s8.core.web.helium.http1.headers.ContentType;
 import com.s8.core.web.helium.http1.headers.HTTP1_HeadersParsing;
 import com.s8.core.web.helium.http1.headers.Location;
-import com.s8.core.web.helium.http1.headers.MIME_Type;
 import com.s8.core.web.helium.http1.headers.TransferEncoding;
 import com.s8.core.web.helium.http1.lines.HTTP1_RequestLine;
 
@@ -87,13 +86,10 @@ public class HTTP1_Request {
 				// no more content to read
 				break;
 
-			case POST:
-				if(contentType!=null && contentType.type==MIME_Type.APPLICATION_XHR){
-					if(contentLength!=null){
-						body = new byte[contentLength.length];
-					}
-				}
-
+			/* 
+			 * POST is not supported (it has never been: the body was allocated, with the size
+			 * given by the client, but not read)
+			 */
 			default:
 				return Result.ERROR;
 			}

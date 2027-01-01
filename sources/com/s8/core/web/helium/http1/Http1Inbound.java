@@ -29,9 +29,15 @@ public class Http1Inbound implements HeInboundHandler {
 
 	private HTTP1_IOReactive parsing;
 
+	private final Http1Configuration configuration;
+
+	/** number of bytes read for the current request */
+	private int requestHeadSize = 0;
+
 	public Http1Inbound(HeInbound rxInbound, String name, Http1Connection connection, Http1Configuration configuration) {
 		super();
 		this.connection = connection;
+		this.configuration = configuration;
 		this.rxInbound = rxInbound;
 		this.request = new HTTP1_Request();
 		this.parsing = request.parse(); 
@@ -39,16 +45,40 @@ public class Http1Inbound implements HeInboundHandler {
 
 	
 	public void initialize() {
-		
+		connection.armTimeout(configuration.requestTimeout);
 	}
 
 	@Override
 	public void onReceived(ByteBuffer buffer) {
-		boolean isReceiving = true;
-		while(isReceiving) {
-			
+		try {
+			if(parse(buffer)) {
+				/* pull model: the layer below stops reading until it is asked for more */
+				receive();
+			}
+			else {
+				connection.close();
+			}
+		}
+		catch(RuntimeException exception) {
+			/* typically, a malformed header */
+			connection.close();
+		}
+	}
+
+
+	/**
+	 * 
+	 * @return false if the connection must be closed
+	 */
+	private boolean parse(ByteBuffer buffer) {
+		while(true) {
+
+			int position = buffer.position();
 			Result result = parsing.onBytes(buffer);
-			
+			requestHeadSize += buffer.position() - position;
+
+			if(requestHeadSize > configuration.maxRequestHeadSize) { return false; }
+
 			switch(result) {
 
 			case OK:
@@ -56,23 +86,20 @@ public class Http1Inbound implements HeInboundHandler {
 
 				// initiate new request parsing
 				request = new HTTP1_Request();
-				parsing = request.parse(); 	
+				parsing = request.parse();
+				requestHeadSize = 0;
+				connection.armTimeout(configuration.requestTimeout);
+
+				if(connection.getPendingResponseCount() > configuration.maxPendingResponses) { return false; }
 				break;
 
-			case ERROR:
-				isReceiving = false;
-				connection.close();
-				break;
-				
-			case NEED_MORE_BYTES:
-				isReceiving = false;
-				break;
+			case ERROR: return false;
+
+			case NEED_MORE_BYTES: return true;
 			}
 		}
 	}
 
-	
-	
 
 	public void receive() {
 		rxInbound.receive();

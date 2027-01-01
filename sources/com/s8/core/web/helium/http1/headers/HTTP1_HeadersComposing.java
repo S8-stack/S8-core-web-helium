@@ -39,7 +39,7 @@ public class HTTP1_HeadersComposing implements HTTP1_IOReactive {
 		StringBuilder builder = new StringBuilder();
 		builder.append("\n");
 
-		for(HTTP1_Header.Prototype prototype : HTTP1_Header.PROTOTYPES) {
+		for(HTTP1_Header.Prototype prototype : HTTP1_Header.getPrototypes()) {
 			HTTP1_Header header = prototype.get(response);
 			if(header!=null) {
 				builder.append("\n");
@@ -52,7 +52,7 @@ public class HTTP1_HeadersComposing implements HTTP1_IOReactive {
 
 	public Result onBytes(ByteBuffer writable) {
 
-		for(HTTP1_Header.Prototype prototype : HTTP1_Header.PROTOTYPES) {
+		for(HTTP1_Header.Prototype prototype : HTTP1_Header.getPrototypes()) {
 			HTTP1_Header header = prototype.get(response);
 			if(header!=null){
 				writable.put(header.getPrototype().getBytes());
