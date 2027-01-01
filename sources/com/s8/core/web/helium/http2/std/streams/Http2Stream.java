@@ -4,6 +4,7 @@ import static com.s8.core.web.helium.http2.std.InternalMessage.OK;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.headers.Http2HeaderField;
@@ -11,11 +12,11 @@ import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.InboundFlowControlHandler;
 import com.s8.core.web.helium.http2.std.in.request.Http2Request;
+import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.out.OutboundFlowControlHandler;
 import com.s8.core.web.helium.http2.std.out.ProcessResponse;
 import com.s8.core.web.helium.http2.std.out.response.Http2Response;
-import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
 public class Http2Stream {
 	
@@ -83,18 +84,22 @@ public class Http2Stream {
 	private Http2Request receivedMessage;
 
 
-	private int awaitedDataLength;
+	/**
+	 * value of the content-length header, -1 if none
+	 */
+	private long declaredLength = -1;
+
+	/**
+	 * length of the data received so far
+	 */
+	private long receivedLength = 0;
 
 
 	/**
-	 * Status flag:
-	 * <ul>
-	 * <li><b>true</b>: wait for headers</li>
-	 * <li><b>false</b>: wait for data</li>
-	 * </ul>
-	 * 
+	 * memory used by the data received so far, as counted by the connection
 	 */
-	private boolean isWaitingForHeaders;
+	private long retainedSize = 0;
+
 
 	public Http2Stream(StdHttp2Connection connection, int identifier, int initialWindowSize) {
 		super();
@@ -104,7 +109,9 @@ public class Http2Stream {
 		this.outbound = connection.outbound;
 		
 		boolean isVerbose = connection.HTTP2_isVerbose();
-		this.inboundFlowControl = new InboundFlowControlHandler(identifier, initialWindowSize, isVerbose);
+		/* what the peer may send is ruled by OUR settings */
+		this.inboundFlowControl = new InboundFlowControlHandler(identifier, outbound.settings.getInitialWindowSize(), isVerbose);
+		this.inboundFlowControl.bindOutbound(outbound);
 		this.outboundFlowControl = new OutboundFlowControlHandler(identifier, initialWindowSize, isVerbose);
 		
 
@@ -112,7 +119,6 @@ public class Http2Stream {
 		 * [RFC-7540] All streams start in the "idle" state.
 		 */
 		state = HTTP2_StreamState.IDLE;
-		isWaitingForHeaders = true;
 	}
 
 	public int getIdentifier() {
@@ -129,68 +135,73 @@ public class Http2Stream {
 
 	
 	
-	public int pushHeaders(HPACK_Data data, boolean isEndOfHeaders) throws IOException {
+	/**
+	 * 
+	 * @param headers the complete list of headers of the message
+	 * @return OK or an error
+	 */
+	public int pushHeaders(List<Http2RequestHeader> headers) {
 
-		if(!isWaitingForHeaders) {
-			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
-		}
+		receivedMessage = new Http2Request(this);
 
-		if(receivedMessage==null) {
-			receivedMessage = new Http2Request(this);
-		}
-
-		// decode and push headers
-		connection.inbound.decoder.decode(data, header -> {
-
-			/*
-			if(isVerbose) {
-				System.out.println("[HTTP2_HEADERS_Frame] > "+header);	
-			}
-			*/
-
+		for(Http2RequestHeader header : headers) {
 			if(header.matchName(Http2HeaderField.CONTENT_LENGTH.nameBytes)) {
-				awaitedDataLength = Integer.parseInt(header.value);
+				long length = parseContentLength(header.value);
+				if(length < 0 || (declaredLength >= 0 && length != declaredLength)) {
+					return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
+				}
+				declaredLength = length;
 			}
-
-			receivedMessage.setHeader(header);	
-		});
-
-		if(isEndOfHeaders) {
-			// do not wait for data to release message
-			if(!Heuristics.isWaitingForData(receivedMessage)) {
-				notifyMessage();
-			}
-			else {
-				isWaitingForHeaders = false;
-			}
+			receivedMessage.setHeader(header);
 		}
 		return OK;
 	}
 
-	
+
+	/**
+	 * @return -1 if invalid
+	 */
+	private static long parseContentLength(String value) {
+		int n = value.length();
+		if(n == 0 || n > 18) { return -1; }
+		for(int i = 0; i < n; i++) {
+			char c = value.charAt(i);
+			if(c < '0' || c > '9') { return -1; }
+		}
+		return Long.parseLong(value);
+	}
+
+
 	public int pushData(LinkedBytes fragment) {
-		if(receivedMessage==null || isWaitingForHeaders) {
+		if(receivedMessage == null) {
 			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
 		}
-		receivedMessage.appendDataFragment(fragment);
-		awaitedDataLength-=fragment.length;
 
-		// fire message
-		if(awaitedDataLength==0) {
-			notifyMessage();
+		/* an empty frame is only useful for showing that there is a (void) body */
+		if(fragment.length > 0 || receivedMessage.getDataFragmentHead() == null) {
+			receivedMessage.appendDataFragment(fragment);
+		}
+		receivedLength += fragment.length;
+
+		if(declaredLength >= 0 && receivedLength > declaredLength) {
+			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
 		}
 		return OK;
 	}
 
 
-	private void notifyMessage() {
-		connection.onMessageReceived(receivedMessage);
-		receivedMessage = null;
-		isWaitingForHeaders = true;
+	public long getDeclaredLength() {
+		return declaredLength;
 	}
 
 
+	public long getRetainedSize() {
+		return retainedSize;
+	}
 
+	public void setRetainedSize(long size) {
+		this.retainedSize = size;
+	}
 
 
 	public synchronized boolean isClosed() {
@@ -201,8 +212,32 @@ public class Http2Stream {
 
 	}
 
-	public synchronized void remoteClose() {
-		state = HTTP2_StreamState.REMOTE_HALF_CLOSED;
+	/**
+	 * The peer has sent everything (END_STREAM): this is when the message is
+	 * delivered, once and only once for a stream.
+	 * 
+	 * @return OK or an error
+	 */
+	public int remoteClose() {
+		setState(HTTP2_StreamState.REMOTE_HALF_CLOSED);
+
+		if(declaredLength >= 0 && receivedLength != declaredLength) {
+			return THROW_ERROR | ( HTTP2_Error.PROTOCOL_ERROR << 8);
+		}
+
+		Http2Request message = receivedMessage;
+		receivedMessage = null;
+		connection.onMessageReceived(message);
+		return OK;
+	}
+
+
+	/**
+	 * The stream has been cancelled (by the peer or by this side)
+	 */
+	public void onReset(int errorCode) {
+		setState(HTTP2_StreamState.CLOSED);
+		receivedMessage = null;
 		connection.removeStream(identifier);
 	}
 
@@ -222,14 +257,17 @@ public class Http2Stream {
 	/**
 	 * 
 	 * @param windowSizeIncrement
+	 * @return OK or an error
 	 */
-	public void updateWindowSize(int windowSizeIncrement) {
+	public int updateWindowSize(int windowSizeIncrement) {
 		
 		/* notify flow control for this stream */
-		outboundFlowControl.updateWindowSize(windowSizeIncrement);
+		int result = outboundFlowControl.updateWindowSize(windowSizeIncrement);
 		
 		/* try to resume sending */
 		connection.resumeSending();
+		
+		return result;
 	}
 	
 	

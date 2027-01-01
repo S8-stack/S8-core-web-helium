@@ -1,11 +1,15 @@
 package com.s8.core.web.helium.http2.std.in;
 
 import static com.s8.core.web.helium.http2.std.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.std.InternalMessage.OK;
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP;
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.List;
 
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.HeInbound;
@@ -15,8 +19,10 @@ import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.in.frames.ReceiveFrameHeader;
 import com.s8.core.web.helium.http2.std.in.hpack.HPACK_Decoder;
+import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.out.Http2Outbound;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
+import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
 import static com.s8.api.S8.LOG;
 import static com.s8.api.log.S8LogEntryNature.EXCEPTION;
@@ -60,6 +66,19 @@ public class Http2Inbound implements HeInboundHandler {
 	
 	private ReceiveFunction reactFunc;
 
+
+	private final int maxHeaderListSize;
+
+	/**
+	 * Header block being received: HEADERS, then any number of CONTINUATION. It is
+	 * decoded once complete, because a header can be cut anywhere. Null if none.
+	 */
+	private ByteArrayOutputStream headerBlock;
+
+	private int headerBlockStreamIdentifier;
+
+	private boolean isHeaderBlockEndingStream;
+
 	private boolean isVerbose;
 
 
@@ -73,6 +92,7 @@ public class Http2Inbound implements HeInboundHandler {
 		this.flowControl = new InboundFlowControlHandler(Http2Stream.CONNECTION_LEVEL_ID, settings.getInitialWindowSize(), config.isHTTP2Verbose);
 		
 		this.decoder = new HPACK_Decoder(settings.getHeaderTableSize(), config.isHPACKVerbose);
+		this.maxHeaderListSize = config.maxHeaderListSize;
 		this.isVerbose = config.isHTTP2Verbose;
 	}
 	
@@ -135,7 +155,7 @@ public class Http2Inbound implements HeInboundHandler {
 		/* false once a protocol error closed the connection: no re-arm then */
 		boolean isAlive = true;
 		try {
-			while(isRunning && reactFunc!=null && buffer.hasRemaining()) {
+			while(isRunning && reactFunc!=null && (buffer.hasRemaining() || !reactFunc.isRequiringBytes())) {
 
 				int result = reactFunc.read(buffer);
 
@@ -175,7 +195,10 @@ public class Http2Inbound implements HeInboundHandler {
 			 * MOVE_NEXT, and without this call the connection never reads again (seen
 			 * on a target that received a lone preface + SETTINGS).
 			 */
-			if(isAlive) { sslInbound.receive(); }
+			if(isAlive) {
+				connection.updateTimeout(buffer.hasRemaining() || headerBlock != null || (reactFunc != null && reactFunc.isWithinFrame()));
+				sslInbound.receive();
+			}
 		}
 		catch(Exception exception) {
 			if(isVerbose) {
@@ -195,6 +218,50 @@ public class Http2Inbound implements HeInboundHandler {
 
 
 	
+	/* <header-block> */
+
+	public boolean isHeaderBlockOpen() {
+		return headerBlock != null;
+	}
+
+
+	/**
+	 * @return OK or an error
+	 */
+	public int openHeaderBlock(int streamIdentifier, byte[] bytes, int offset, int length, 
+			boolean isEndOfHeaders, boolean isEndOfStream) throws IOException {
+		headerBlock = new ByteArrayOutputStream(length);
+		headerBlockStreamIdentifier = streamIdentifier;
+		isHeaderBlockEndingStream = isEndOfStream;
+		return appendToHeaderBlock(streamIdentifier, bytes, offset, length, isEndOfHeaders);
+	}
+
+
+	/**
+	 * @return OK or an error
+	 */
+	public int appendToHeaderBlock(int streamIdentifier, byte[] bytes, int offset, int length, 
+			boolean isEndOfHeaders) throws IOException {
+
+		if(headerBlock == null || streamIdentifier != headerBlockStreamIdentifier) {
+			return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+		}
+		if(length > maxHeaderListSize - headerBlock.size()) {
+			return THROW_ERROR | (HTTP2_Error.ENHANCE_YOUR_CALM << 8);
+		}
+		headerBlock.write(bytes, offset, length);
+
+		if(!isEndOfHeaders) { return OK; }
+
+		byte[] block = headerBlock.toByteArray();
+		headerBlock = null;
+		List<Http2RequestHeader> headers = decoder.decode(new HPACK_Data(block), maxHeaderListSize);
+		return connection.onHeadersReceived(streamIdentifier, headers, isHeaderBlockEndingStream);
+	}
+
+	/* </header-block> */
+
+
 	public boolean isVerbose() {
 		return isVerbose;
 	}

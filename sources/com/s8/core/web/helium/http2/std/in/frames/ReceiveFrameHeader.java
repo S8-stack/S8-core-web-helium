@@ -86,7 +86,7 @@ public class ReceiveFrameHeader extends ReceiveFunction {
 
 			/* validate */
 
-			if (header.length > inbound.settings.getMaxFrameSize()) {
+			if (header.length > inbound.getOutbound().settings.getMaxFrameSize()) {
 
 				/*
 				 * An endpoint MUST send an error code of FRAME_SIZE_ERROR if a frame exceeds
@@ -97,6 +97,19 @@ public class ReceiveFrameHeader extends ReceiveFunction {
 				 */
 				// send connection error
 				return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+			}
+
+			/*
+			 * RFC 7540/6.2: a HEADERS frame without the END_HEADERS flag set MUST be followed
+			 * by a CONTINUATION frame, and by nothing else
+			 */
+			if(inbound.isHeaderBlockOpen() != (type == HTTP2_CONTINUATION_Frame.CODE)) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
+			}
+
+			/* RFC 7540/8.2: a client cannot push */
+			if(type == HTTP2_PUSH_PROMISE_Frame.CODE && inbound.connection.isServerSide()) {
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 			}
 		}
 

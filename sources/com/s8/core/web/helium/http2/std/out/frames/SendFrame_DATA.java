@@ -155,23 +155,20 @@ public class SendFrame_DATA extends SendFrame {
 
 
 	@Override
+	protected int checkBeforeSending() {
+		if(outbound.connection.isStreamDropped(streamIdentifier)) { return MOVE_NEXT; }
+		
+		Http2Stream stream = outbound.connection.getStream(streamIdentifier);
+		return stream == null || stream.outboundFlowControl.isSendingAllowed(payloadLength) ? OK : STOP_ON_FLOW_CONTROL;
+	}
+
+
+	@Override
 	public int sendPayload(ByteBuffer buffer) {
 		
 		if(!isPayloadSent) {
 			
 			if(buffer.remaining() < payloadLength) { return STOP_AND_GET_MORE_BUFFER_SPACE; }
-			
-			/* <flow control> */
-			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID && !outbound.flowControl.isSendingAllowed(payloadLength)) { 
-					return STOP_ON_FLOW_CONTROL;
-			}
-			else if(streamIdentifier != Http2Stream.CONNECTION_LEVEL_ID){
-				Http2Stream stream = outbound.connection.getStream(streamIdentifier);
-				if(stream != null && !stream.outboundFlowControl.isSendingAllowed(payloadLength)) { return STOP_ON_FLOW_CONTROL; }
-			}
-			/* </flow control> */
-			
-			
 			
 			if(isPadded) {
 				H2ByteUtilities.putUInt8(paddingLength, buffer);
@@ -192,13 +189,11 @@ public class SendFrame_DATA extends SendFrame {
 			/* reporting to flow control */
 			
 			/* update value */
-			if(streamIdentifier == Http2Stream.CONNECTION_LEVEL_ID) {
-				outbound.flowControl.onSent(payloadLength);
-			}
-			else {
-				Http2Stream stream = outbound.connection.getStream(streamIdentifier);
-				if(stream != null) { stream.outboundFlowControl.onSent(payloadLength); }
-			}
+			Http2Stream stream = outbound.connection.getStream(streamIdentifier);
+			if(stream != null) { stream.outboundFlowControl.onSent(payloadLength); }
+			
+			isPayloadSent = true;
+			if(isEndOfStream) { outbound.connection.onEndOfStreamSent(streamIdentifier); }
 		}
 		
 		return MOVE_NEXT;

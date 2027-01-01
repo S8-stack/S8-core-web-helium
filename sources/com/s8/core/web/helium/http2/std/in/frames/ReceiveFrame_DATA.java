@@ -10,8 +10,6 @@ import com.s8.core.web.helium.http2.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.std.H2ByteUtilities;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
-import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
-import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
 /**
  * <h1>6.1. DATA</h1>
@@ -126,7 +124,7 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 				/* The value 0x0 is reserved for frames that are associated with the 
 				 * connection as a whole as opposed to an individual stream.
 				 */
-				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR >> 8);
+				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 			}
 
 
@@ -154,6 +152,10 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 			byte[] bytes = new byte[payloadLength];
 			buffer.get(bytes);
 			
+			if(isPadded && payloadLength < 1) {
+				return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+			}
+			
 			int dataLength = payloadLength;
 			int offset = 0;
 			if(isPadded) {
@@ -163,8 +165,8 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 				 * Padding that exceeds the size remaining for the 
 				 * header block fragment MUST be treated as a PROTOCOL_ERROR.
 				 */
-				if(paddingLength>payloadLength) {
-					return HTTP2_Error.PROTOCOL_ERROR;
+				if(paddingLength >= payloadLength) {
+					return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 				}
 
 				dataLength -= 1+paddingLength;
@@ -176,19 +178,8 @@ public class ReceiveFrame_DATA extends ReceiveFramePayload {
 			
 			
 			/* consume */
-			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
-
-			// check state
-			if(stream.getState() != HTTP2_StreamState.OPEN) {
-				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
-			}
-
-			int result = stream.pushData(fragment);
+			int result = inbound.connection.onDataReceived(streamIdentifier, fragment, payloadLength, isEndOfStream);
 			if((result & 0xff) == THROW_ERROR) { return result; }
-
-			if(isEndOfStream) {
-				stream.remoteClose();
-			}
 			
 			isPayloadReceived = true;
 			

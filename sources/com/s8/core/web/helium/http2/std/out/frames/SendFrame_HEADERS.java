@@ -251,6 +251,7 @@ public class SendFrame_HEADERS extends SendFrame {
 			
 			
 			isPayloadSent = true;
+			if(isEndOfStream) { outbound.connection.onEndOfStreamSent(streamIdentifier); }
 		}
 		return MOVE_NEXT;
 	}

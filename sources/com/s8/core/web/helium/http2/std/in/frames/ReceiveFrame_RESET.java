@@ -9,8 +9,6 @@ import com.s8.core.web.helium.http2.frames.HTTP2_RESET_Frame;
 import com.s8.core.web.helium.http2.std.H2ByteUtilities;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
-import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
-import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
 import static com.s8.api.S8.LOG;
 import static com.s8.api.log.S8LogEntryNature.DEBUG;
@@ -125,16 +123,9 @@ public class ReceiveFrame_RESET extends ReceiveFramePayload {
 					"error: "+HTTP2_Error.read(errorCode));
 			}
 
-			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
-			if(stream!=null) {
-				
-				/* Close that stream immediately, as expected by the norm */
-				stream.setState(HTTP2_StreamState.CLOSED);
-				return MOVE_NEXT;
-			}
-			else {
-				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
-			}
+			/* Close that stream immediately, as expected by the norm */
+			int result = inbound.connection.onResetReceived(streamIdentifier, errorCode);
+			if((result & 0xff) == THROW_ERROR) { return result; }
 		}
 		return MOVE_NEXT;
 	}

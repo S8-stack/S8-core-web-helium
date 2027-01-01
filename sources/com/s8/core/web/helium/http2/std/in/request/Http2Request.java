@@ -146,10 +146,10 @@ public class Http2Request {
 	 * @param fragment
 	 */
 	public void appendDataFragment(LinkedBytes fragment) {
-		if(dataFragmentTail!=null) {
+		if(fragment!=null && dataFragmentTail!=null) {
 			dataFragmentTail.next = fragment;
 			LinkedBytes newTail = dataFragmentTail;
-			while(newTail!=null) {
+			while(newTail.next!=null) {
 				newTail = newTail.next;
 			}
 			dataFragmentTail = newTail;
@@ -157,7 +157,7 @@ public class Http2Request {
 		else if(fragment!=null){
 			dataFragmentHead = fragment;
 			LinkedBytes newTail = fragment;
-			while(newTail!=null) {
+			while(newTail.next!=null) {
 				newTail = newTail.next;
 			}
 			dataFragmentTail = newTail;

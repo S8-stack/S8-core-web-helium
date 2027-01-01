@@ -143,11 +143,8 @@ public class ReceiveFrame_WINDOW_UPDATE extends ReceiveFramePayload {
 				if(tc != OK) { return tc; } /* send termination code if error */
 			}
 			else {
-				Http2Stream stream = inbound.getEndpoint().getStream(streamIdentifier);
-				if(stream != null) { 
-					stream.updateWindowSize(windowSizeIncrement);
-					
-				}
+				int tc = inbound.getEndpoint().onWindowUpdateReceived(streamIdentifier, windowSizeIncrement);
+				if(tc != OK) { return tc; }
 			}
 			
 			isPayloadReceived = true;

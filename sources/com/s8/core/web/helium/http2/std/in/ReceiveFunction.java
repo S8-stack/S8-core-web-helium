@@ -36,4 +36,16 @@ public abstract class ReceiveFunction {
 	public abstract ReceiveFunction getNextFunction() throws IOException;
 	
 
+	/**
+	 * @return false if this function can run on an empty buffer (payload of zero byte)
+	 */
+	public boolean isRequiringBytes() { return true; }
+
+
+	/**
+	 * @return true if this function is in the middle of a frame
+	 */
+	public boolean isWithinFrame() { return false; }
+	
+
 }

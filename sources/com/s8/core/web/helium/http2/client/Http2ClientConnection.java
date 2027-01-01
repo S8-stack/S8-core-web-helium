@@ -7,12 +7,17 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.HeConnection;
 import com.s8.core.web.helium.HeEvent;
 import com.s8.core.web.helium.http2.Http2Configuration;
+import com.s8.core.web.helium.http2.std.InternalMessage;
 import com.s8.core.web.helium.http2.std.StdHttp2Connection;
 import com.s8.core.web.helium.http2.std.StdHttp2ConnectionController;
+import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
+import com.s8.core.web.helium.http2.std.out.frames.SendFrame_WINDOW_UPDATE;
 import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
+import com.s8.core.web.helium.http2.std.streams.Http2Stream;
 
 import static com.s8.api.S8.LOG;
 import static com.s8.api.log.S8LogEntryNature.DEBUG;
@@ -75,6 +80,8 @@ public class Http2ClientConnection extends StdHttp2Connection {
 
 	private Http2ClientController clientController;
 
+	private final Object sendingLock = new Object();
+
 
 	/**
 	 * @param transport     the transport connection (Rx, or SSL over Rx)
@@ -104,14 +111,52 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	/* <streams> */
 
 	/**
-	 * Get or create the client stream with the given identifier. Called by the
-	 * shared frame receivers; streams created here for unknown identifiers (e.g.
-	 * server push, unsupported) are harmless placeholders.
+	 * @return the client stream with the given identifier, or null if the server
+	 *         refers to a stream which is already closed (or which never existed)
 	 */
 	@Override
 	public Http2ClientStream getStream(int identifier) {
-		return streams.computeIfAbsent(identifier,
-				id -> new Http2ClientStream(this, id, inbound.settings.getInitialWindowSize()));
+		return streams.get(identifier);
+	}
+
+
+	/**
+	 * A request goes on being sent after its stream has been closed by an early
+	 * response.
+	 */
+	@Override
+	public boolean isStreamDropped(int identifier) {
+		return false;
+	}
+
+
+	@Override
+	public void onEndOfStreamSent(int identifier) {
+		/* a client stream is closed by the response */
+	}
+
+
+	@Override
+	public int onHeadersReceived(int identifier, List<Http2RequestHeader> headers, boolean isEndOfStream) {
+		Http2ClientStream stream = getStream(identifier);
+		if(stream == null) { return InternalMessage.OK; }
+		int result = stream.pushHeaders(headers);
+		return result == InternalMessage.OK && isEndOfStream ? stream.remoteClose() : result;
+	}
+
+
+	@Override
+	public int onDataReceived(int identifier, LinkedBytes fragment, int payloadLength, boolean isEndOfStream) {
+		Http2ClientStream stream = getStream(identifier);
+		if(stream == null) {
+			/* ignored, but the window of the connection is shared with the other streams */
+			if(payloadLength > 0) {
+				outbound.pushOp(new SendFrame_WINDOW_UPDATE(outbound, Http2Stream.CONNECTION_LEVEL_ID, payloadLength));
+			}
+			return InternalMessage.OK;
+		}
+		int result = stream.pushData(fragment);
+		return result == InternalMessage.OK && isEndOfStream ? stream.remoteClose() : result;
 	}
 
 
@@ -160,9 +205,15 @@ public class Http2ClientConnection extends StdHttp2Connection {
 	 * @return the stream used
 	 */
 	public Http2ClientStream send(Http2ClientRequest request, Http2ResponseHandler handler) {
-		Http2ClientStream stream = openStream();
-		stream.send(request, handler);
-		return stream;
+		/*
+		 * Requests must be sent in the order of their identifiers: a server closes the
+		 * connection otherwise (RFC 7540/5.1.1)
+		 */
+		synchronized (sendingLock) {
+			Http2ClientStream stream = openStream();
+			stream.send(request, handler);
+			return stream;
+		}
 	}
 
 

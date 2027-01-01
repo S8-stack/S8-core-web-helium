@@ -87,6 +87,16 @@ public abstract class SendFrame extends OutboundOperation {
 	
 	
 	public abstract void initializeHeader();
+
+
+	/**
+	 * Called before the header is written (possibly several times). Once it is
+	 * written, the payload MUST follow.
+	 * 
+	 * @return OK for sending the frame, STOP_ON_FLOW_CONTROL for waiting, MOVE_NEXT
+	 *         for skipping it
+	 */
+	protected int checkBeforeSending() { return OK; }
 	
 
 
@@ -96,6 +106,10 @@ public abstract class SendFrame extends OutboundOperation {
 		if(!isHeaderSent) {
 			
 			initializeHeader();
+			
+			/* nothing is written yet: last opportunity to wait or to give up */
+			int result = checkBeforeSending();
+			if(result != OK) { return result; }
 			
 			if(buffer.remaining() < HTTP2_FrameHeader.FRAME_HEADER_LENGTH) {
 				return STOP_AND_GET_MORE_BUFFER_SPACE;

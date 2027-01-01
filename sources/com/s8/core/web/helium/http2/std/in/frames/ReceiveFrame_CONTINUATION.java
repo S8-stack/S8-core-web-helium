@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.http2.std.in.frames;
 
 import static com.s8.core.web.helium.http2.std.InternalMessage.MOVE_NEXT;
+import static com.s8.core.web.helium.http2.std.InternalMessage.OK;
 import static com.s8.core.web.helium.http2.std.InternalMessage.STOP_AND_GET_MORE_NETWORK_BYTES;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
@@ -8,11 +9,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 
 import com.s8.core.web.helium.http2.frames.HTTP2_FrameHeader;
-import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
-import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
-import com.s8.core.web.helium.http2.std.streams.Http2Stream;
-import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
 
 /**
@@ -49,8 +46,6 @@ public class ReceiveFrame_CONTINUATION extends ReceiveFramePayload {
 
 	//public int streamIdentifier;
 
-	public HPACK_Data headersFragment;
-
 	//public int payloadLength; 
 
 	
@@ -86,24 +81,17 @@ public class ReceiveFrame_CONTINUATION extends ReceiveFramePayload {
 			/* receive payload */
 			if(buffer.remaining() < payloadLength) { return STOP_AND_GET_MORE_NETWORK_BYTES; }
 			byte[] bytes = new byte[payloadLength];
-			headersFragment = new HPACK_Data(bytes, 0, payloadLength);			
+			buffer.get(bytes);
+			isPayloadReceived = true;
 			
+			int result = OK;
+			if(payloadLength == 0) { result = inbound.connection.onControlFrameReceived(); }
 			
 			/* consume payload */
-			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
-
-			// check state
-			if(stream.getState() != HTTP2_StreamState.OPEN) {
-				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR >> 8);
+			if(result == OK) {
+				result = inbound.appendToHeaderBlock(streamIdentifier, bytes, 0, payloadLength, isEndOfHeaders);
 			}
-
-			stream.pushHeaders(headersFragment, isEndOfHeaders);
-
-			if(isEndOfHeaders) {
-				stream.remoteClose();
-			}
-			
-			return MOVE_NEXT;
+			if((result & 0xff) == THROW_ERROR) { return result; }
 		}
 		
 		return MOVE_NEXT;

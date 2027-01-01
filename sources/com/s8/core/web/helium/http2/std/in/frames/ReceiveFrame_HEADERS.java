@@ -9,9 +9,6 @@ import com.s8.core.web.helium.http2.frames.HTTP2_FrameHeader;
 import com.s8.core.web.helium.http2.std.H2ByteUtilities;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
 import com.s8.core.web.helium.http2.std.in.Http2Inbound;
-import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
-import com.s8.core.web.helium.http2.std.streams.Http2Stream;
-import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
 
 /**
@@ -135,9 +132,6 @@ public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 
 
 
-	public HPACK_Data headersFragment;
-	
-	
 	private boolean isHeaderConsumed = false;
 	
 	private boolean isPayloadReceived = false;
@@ -192,6 +186,10 @@ public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 			byte[] bytes = new byte[payloadLength];
 			buffer.get(bytes);
 			
+			if(payloadLength < (isPadded ? 1 : 0) + (isPriorityDefined ? 5 : 0)) {
+				return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8);
+			}
+			
 			int fragmentLength = payloadLength;
 			int offset = 0;
 			if(isPadded) {
@@ -201,7 +199,7 @@ public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 				 * Padding that exceeds the size remaining for the 
 				 * header block fragment MUST be treated as a PROTOCOL_ERROR.
 				 */
-				if(paddingLength > payloadLength) {
+				if(paddingLength >= payloadLength) {
 					return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 				}
 
@@ -222,35 +220,10 @@ public class ReceiveFrame_HEADERS extends ReceiveFramePayload {
 				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8);
 			}
 
-			headersFragment = new HPACK_Data(bytes, offset, fragmentLength);
+			/* the priority is not used (it has been deprecated by RFC 9113) */
 			
-			
-			
-			Http2Stream stream = inbound.connection.getStream(streamIdentifier);
-
-			// check state
-			switch(stream.getState()) {
-			
-			case IDLE: 
-				stream.setState(HTTP2_StreamState.OPEN);
-				break; // no problem
-				
-			case OPEN: 
-				break; // no problem
-			
-			default: 
-				return THROW_ERROR | (HTTP2_Error.PROTOCOL_ERROR << 8); // problem
-			}
-
-			if(isPriorityDefined) {
-				stream.setPriority(isExclusive, streamDependency, weight);
-			}
-			stream.pushHeaders(headersFragment, isEndOfHeaders);
-
-			if(isEndOfStream) {
-				stream.remoteClose();
-			}
-			
+			int result = inbound.openHeaderBlock(streamIdentifier, bytes, offset, fragmentLength, isEndOfHeaders, isEndOfStream);
+			if((result & 0xff) == THROW_ERROR) { return result; }
 			
 			isPayloadReceived = true;
 		}

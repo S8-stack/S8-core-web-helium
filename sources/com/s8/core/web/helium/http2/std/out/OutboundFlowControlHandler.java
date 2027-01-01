@@ -63,7 +63,7 @@ public class OutboundFlowControlHandler {
 				LOG.record(WARNING, OutboundFlowControlHandler.class, null, "HTTP2 Outbound Flow Control",
 						"WINDOWS_SIZE increment = " + windowSize + " exceeds the MAX_WINDOW_SIZE_INCREMENT (2^31-1) limit.");
 			}
-			return THROW_ERROR | (HTTP2_Error.FRAME_SIZE_ERROR << 8); 
+			return THROW_ERROR | (HTTP2_Error.FLOW_CONTROL_ERROR << 8); 
 		}
 		
 
@@ -77,7 +77,7 @@ public class OutboundFlowControlHandler {
 
 	public boolean isSendingAllowed(int pendingBytecount) {
 		
-		return pendingBytecount  < windowSize;
+		return pendingBytecount <= windowSize;
 	}
 
 	

@@ -37,10 +37,18 @@ public class ProcessResponse extends OutboundOperation {
 
 	@Override
 	public int process(ByteBuffer buffer) {
+		
+		/*
+		 * The client has reset this stream in the meantime. To be checked before encoding
+		 * the headers, since encoding changes the state of the compression.
+		 */
+		if(outbound.connection.getStream(streamIdentifier) != response.stream) { return InternalMessage.MOVE_NEXT; }
+		
 		/* <headers> */
 
 
-		boolean isSending = true;
+		LinkedBytes fragment = response.getDataFragmentHead();
+		boolean hasBody = fragment != null;
 		
 		boolean isVerbose = outbound.isVerbose();
 
@@ -58,7 +66,7 @@ public class ProcessResponse extends OutboundOperation {
 		
 			/* bundle as much as possible */
 			boolean isBundling = true;
-			while(isBundling && (isSending = i.hasNext())) {
+			while(isBundling && i.hasNext()) {
 				Http2ResponseHeader header = i.next();
 				if(header!=null) {
 					if(isVerbose) {
@@ -71,7 +79,7 @@ public class ProcessResponse extends OutboundOperation {
 					} catch (IOException e) {
 						e.printStackTrace();
 						LOG.record(EXCEPTION, ProcessResponse.class, null, "HTTP2_Stream", "Failed to encode header", LOG.format(e));
-						return InternalMessage.THROW_ERROR & (HTTP2_Error.COMPRESSION_ERROR << 8);
+						return InternalMessage.THROW_ERROR | (HTTP2_Error.COMPRESSION_ERROR << 8);
 					}
 					isBundling = data.getIndex()<OUTFLOW_DATA_BUFFER_SIZE/2;	
 				}
@@ -79,12 +87,12 @@ public class ProcessResponse extends OutboundOperation {
 			
 			if(!isContinuation) { // first headers frame
 				int padding = 4;
-				boolean isEndOfHeaders = !isSending;
-				sendFrame_HEADERS(data, padding, isEndOfHeaders);
+				boolean isEndOfHeaders = !i.hasNext();
+				sendFrame_HEADERS(data, padding, isEndOfHeaders, !hasBody);
 				isContinuation = true;
 			}
 			else { // next headers frame
-				sendFrame_CONTINUATION(data, !isSending);
+				sendFrame_CONTINUATION(data, !i.hasNext());
 			}
 		}
 
@@ -96,7 +104,6 @@ public class ProcessResponse extends OutboundOperation {
 		
 		
 		Http2ArchSettings settings = outbound.settings;
-		LinkedBytes fragment = response.getDataFragmentHead();
 		
 		/*
 		long totalPayloadSize = fragment.getBytecount();
@@ -109,7 +116,7 @@ public class ProcessResponse extends OutboundOperation {
 		*/
 		
 		// recut to match max frame size (with safety margin)
-		fragment = fragment.recut(settings.getMaxFrameSize() - 256);
+		if(hasBody) { fragment = fragment.recut(settings.getMaxFrameSize() - 256); }
 		
 		while(fragment!=null) {
 			
@@ -128,10 +135,11 @@ public class ProcessResponse extends OutboundOperation {
 
 	
 	
-	public void sendFrame_HEADERS(HPACK_Data data, int padding, boolean isEndOfHeaders) {
+	public void sendFrame_HEADERS(HPACK_Data data, int padding, boolean isEndOfHeaders, boolean isEndOfStream) {
 		SendFrame_HEADERS task = new SendFrame_HEADERS(outbound, streamIdentifier, data);
 		task.setPadding(4);
 		task.isEndOfHeaders = isEndOfHeaders;
+		task.isEndOfStream = isEndOfStream;
 		outbound.pushOp(task);
 	}
 	

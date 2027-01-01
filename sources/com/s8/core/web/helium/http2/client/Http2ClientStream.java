@@ -3,15 +3,15 @@ package com.s8.core.web.helium.http2.client;
 import static com.s8.core.web.helium.http2.std.InternalMessage.OK;
 import static com.s8.core.web.helium.http2.std.InternalMessage.THROW_ERROR;
 
-import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.s8.base.io.bytes.linked.LinkedBytes;
 import com.s8.core.web.helium.http2.std.HTTP2_Error;
+import com.s8.core.web.helium.http2.std.in.request.Http2RequestHeader;
 import com.s8.core.web.helium.http2.std.out.frames.SendFrame_WINDOW_UPDATE;
 import com.s8.core.web.helium.http2.std.streams.HTTP2_StreamState;
 import com.s8.core.web.helium.http2.std.streams.Http2Stream;
-import com.s8.core.web.helium.http2.std.utilities.hpack.HPACK_Data;
 
 import static com.s8.api.S8.LOG;
 import static com.s8.api.log.S8LogEntryNature.DEBUG;
@@ -126,28 +126,34 @@ public class Http2ClientStream extends Http2Stream {
 
 	/**
 	 * <p>
-	 * ENDPOINT OPERATED. Decode a header block fragment into the pending
-	 * response. Unlike the server-side implementation, no message is fired at
-	 * the end of headers: the response is complete on END_STREAM only.
+	 * ENDPOINT OPERATED. Add headers to the pending response. Unlike the server-side
+	 * implementation, it may be called several times (informational responses,
+	 * trailers).
 	 * </p>
 	 *
-	 * @param data           the header block fragment
-	 * @param isEndOfHeaders END_HEADERS flag (unused: the HPACK decoder is
-	 *                       stateful across fragments)
+	 * @param headers the decoded headers
 	 * @return {@code OK}
 	 */
 	@Override
-	public int pushHeaders(HPACK_Data data, boolean isEndOfHeaders) throws IOException {
+	public int pushHeaders(List<Http2RequestHeader> headers) {
 		if(response == null) { response = new Http2ClientResponse(identifier); }
-		Http2ClientResponse target = response;
-		connection.inbound.decoder.decode(data, header -> {
+		for(Http2RequestHeader header : headers) {
 			if(connection.HTTP2_isVerbose()) {
 				System.out.println("[Http2ClientStream] stream-id=" + identifier + " < " + header);
 				LOG.record(DEBUG, Http2ClientStream.class, null, "Http2ClientStream", "stream-id=" + identifier + " < " + header);
 			}
-			target.addHeader(header);
-		});
+			response.addHeader(header);
+		}
 		return OK;
+	}
+
+
+	/**
+	 * ENDPOINT OPERATED. The server will not answer this request.
+	 */
+	@Override
+	public void onReset(int errorCode) {
+		abort("stream reset by the server: " + HTTP2_Error.read(errorCode));
 	}
 
 
@@ -185,7 +191,7 @@ public class Http2ClientStream extends Http2Stream {
 	 * </p>
 	 */
 	@Override
-	public synchronized void remoteClose() {
+	public synchronized int remoteClose() {
 		setState(HTTP2_StreamState.CLOSED);
 		clientConnection.removeStream(identifier);
 		if(isTerminated.compareAndSet(false, true)) {
@@ -203,6 +209,7 @@ public class Http2ClientStream extends Http2Stream {
 				}
 			}
 		}
+		return OK;
 	}
 
 

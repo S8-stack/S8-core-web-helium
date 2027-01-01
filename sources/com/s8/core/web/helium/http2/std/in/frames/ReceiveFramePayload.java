@@ -78,6 +78,14 @@ abstract class ReceiveFramePayload extends ReceiveFunction {
 	
 
 	@Override
+	public boolean isRequiringBytes() { return payloadLength > 0; }
+
+
+	@Override
+	public boolean isWithinFrame() { return true; }
+
+
+	@Override
 	public ReceiveFunction getNextFunction() {
 		return new ReceiveFrameHeader(inbound);
 	}
