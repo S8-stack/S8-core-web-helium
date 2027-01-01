@@ -87,7 +87,7 @@ public class HTTP2_Client implements HTTP2_Endpoint {
 		this.configuration = configuration.http2Layer;
 
 		/* a transport-initiated (auto-connect) connection has no controller: refuse it */
-		transport.bindHandler(transportConnection -> {
+		transport.bindHandler(_ -> {
 			throw new HeException("[HTTP2_Client] connections must be opened through connect(host, port, controller); "
 					+ "configure the transport without auto-connect");
 		});

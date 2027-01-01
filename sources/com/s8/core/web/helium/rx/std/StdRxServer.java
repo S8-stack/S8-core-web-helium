@@ -318,7 +318,7 @@ public class StdRxServer implements RxEndpoint {
 		if(isRemoved) {
 			nConnections--;
 			if(connection.remoteAddress != null) {
-				nConnectionsByAddress.computeIfPresent(connection.remoteAddress, (address, n) -> n > 1 ? n - 1 : null);
+				nConnectionsByAddress.computeIfPresent(connection.remoteAddress, (_, n) -> n > 1 ? n - 1 : null);
 			}
 		}
 		return isRemoved;
