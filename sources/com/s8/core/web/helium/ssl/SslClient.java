@@ -140,7 +140,7 @@ public class SslClient implements SslEndpoint, HeClient {
 		}
 		boolean isVerbose = sslProperties.isVerbose;
 		SSLEngine engine = SslModule.createEngine(ssl_context, sslProperties, false, isVerbose);
-		StdSslConnection sslConnection = new StdSslConnection(rxConnection, engine, false, isVerbose);
+		StdSslConnection sslConnection = new StdSslConnection(rxConnection, engine, false, sslProperties.ssl_outboundPacketSize, isVerbose);
 		sslConnection.bind(upperHandler.createConnectionHandler(sslConnection));
 		return sslConnection;
 	}

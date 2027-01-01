@@ -26,7 +26,18 @@ import com.s8.core.web.helium.ssl.SslPhase;
 public class StdSslConnection extends SslConnection {
 
 
-	public final static int TARGET_PACKET_SIZE = 4096; // 2^12
+	/**
+	 * Largest TLS record accepted from the peer. The standard allows 16 KB of data per
+	 * record, and most clients use it for their uploads: a lower value closes their
+	 * connection.
+	 */
+	public final static int INBOUND_TARGET_PACKET_SIZE = 32768; // 2^15
+
+	/**
+	 * Largest TLS record sent for application data. A record can only be decrypted once
+	 * complete, so small ones let phones on slow networks start sooner.
+	 */
+	public final static int OUTBOUND_TARGET_PACKET_SIZE = 4096; // 2^12
 
 
 	private boolean isServerSide;
@@ -54,11 +65,18 @@ public class StdSslConnection extends SslConnection {
 
 
 	/**
-	 * @throws IOException 
-	 * 
-	 * 
+	 * With the default size for the records sent
 	 */
 	public StdSslConnection(HeConnection rxConnection, SSLEngine engine, boolean isServerSide, boolean isVerbose) {
+		this(rxConnection, engine, isServerSide, OUTBOUND_TARGET_PACKET_SIZE, isVerbose);
+	}
+
+
+	/**
+	 * @param outboundPacketSize maximum size of the records sent
+	 * @throws IOException 
+	 */
+	public StdSslConnection(HeConnection rxConnection, SSLEngine engine, boolean isServerSide, int outboundPacketSize, boolean isVerbose) {
 		super(rxConnection);
 
 
@@ -72,7 +90,7 @@ public class StdSslConnection extends SslConnection {
 		this.isServerSide = isServerSide;
 
 		inbound = new StdSslInbound(this, rxConnection.getInbound(), networkBufferSize, applicationBufferSize, isVerbose);
-		outbound = new StdSslOutbound(this, rxConnection.getOutbound(), networkBufferSize, applicationBufferSize, isVerbose);
+		outbound = new StdSslOutbound(this, rxConnection.getOutbound(), networkBufferSize, applicationBufferSize, outboundPacketSize, isVerbose);
 
 		/* mutual linking */
 		inbound.sslOutbound = outbound;

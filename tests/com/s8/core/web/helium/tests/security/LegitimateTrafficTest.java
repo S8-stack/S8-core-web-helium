@@ -15,14 +15,13 @@ import static com.s8.core.web.helium.tests.security.RawHttp2Peer.post;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLParameters;
-import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
@@ -41,6 +40,7 @@ public final class LegitimateTrafficTest extends SecurityTest {
 		add("ok-large-upload", this::okLargeUpload);
 		add("ok-multi-frame-body", this::okMultiFrameBody);
 		add("ok-multi-frame-body-tls", this::okMultiFrameBodyTls);
+		add("ok-large-response-tls", this::okLargeResponseTls);
 		add("ok-body-without-content-length", this::okBodyWithoutContentLength);
 		add("ok-trailing-empty-data", this::okTrailingEmptyData);
 		add("ok-split-header-block", this::okSplitHeaderBlock);
@@ -106,17 +106,32 @@ public final class LegitimateTrafficTest extends SecurityTest {
 	}
 
 
+	/** with records of 16 KB, the default of most clients */
 	private void okMultiFrameBodyTls() throws Exception {
 		EchoServer server = new EchoServer("tls");
-		try(SSLSocket socket = (SSLSocket) trustAll().getSocketFactory().createSocket("127.0.0.1", server.port)) {
-			/* the server refuses larger records (StdSslConnection.TARGET_PACKET_SIZE) */
-			SSLParameters parameters = socket.getSSLParameters();
-			parameters.setMaximumPacketSize(4096);
-			socket.setSSLParameters(parameters);
-			try(RawHttp2Peer peer = new RawHttp2Peer(socket)) {
-				peer.handshake();
-				upload(server, peer);
+		try(Socket socket = trustAll().getSocketFactory().createSocket("127.0.0.1", server.port);
+				RawHttp2Peer peer = new RawHttp2Peer(socket)) {
+			peer.handshake();
+			upload(server, peer);
+		}
+	}
+
+
+	/** records sent by the server remain small, whatever it accepts */
+	private void okLargeResponseTls() throws Exception {
+		EchoServer server = new EchoServer("tls");
+		try(TlsRecordSocket transport = new TlsRecordSocket(server.port);
+				Socket socket = trustAll().getSocketFactory().createSocket(transport, "127.0.0.1", server.port, true);
+				RawHttp2Peer peer = new RawHttp2Peer(socket)) {
+			peer.handshake();
+			for(int id = 1; id < 7; id += 2) {
+				peer.write(frame(HEADERS, END_HEADERS | END_STREAM, id, get("/large")));
+				peer.write(frame(WINDOW_UPDATE, 0, 0, int32(EchoServer.LARGE_RESPONSE_SIZE + 1000)));
+				byte[] body = peer.readBody(id, 3000);
+				check(body != null && body.length > EchoServer.LARGE_RESPONSE_SIZE, "incomplete response");
 			}
+			int max = transport.getLargestRecord();
+			check(max > 2048 && max <= 4096, "largest record sent by the server: " + max + " bytes, limit is 4096");
 		}
 	}
 

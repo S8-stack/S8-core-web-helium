@@ -29,9 +29,13 @@ import com.s8.core.web.helium.ssl.SslServer;
 
 /**
  * HTTP/2 server which answers each request with the size of its body, and the value
- * of its header x-test. Requests for /never are not answered.
+ * of its header x-test. Requests for /never are not answered, and those for
+ * /large are answered with {@link #LARGE_RESPONSE_SIZE} more bytes.
  */
 class EchoServer {
+
+	/** below the initial window of a client (65535) */
+	final static int LARGE_RESPONSE_SIZE = 50000;
 
 	final int port = SecurityTest.findFreePort();
 	final AtomicInteger requestCount = new AtomicInteger();
@@ -95,6 +99,7 @@ class EchoServer {
 		/* reflects a header of the request, as CORS handlers do */
 		String origin = request.getFirstMatchingHeaderValue("origin");
 		if(origin != null) { response.appendHeader(Http2HeaderField.ACCESS_CONTROL_ALLOW_ORIGIN, origin); }
+		if("/large".equals(request.getFirstMatchingHeaderValue(":path"))) { response.appendDataFragment(new LinkedBytes(new byte[LARGE_RESPONSE_SIZE])); }
 		response.appendDataFragment(new LinkedBytes(("ok:" + bytes.length + ":"
 				+ getTestValues(request)).getBytes(StandardCharsets.UTF_8)));
 		response.send();
