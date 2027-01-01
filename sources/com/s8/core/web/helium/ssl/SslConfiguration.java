@@ -6,7 +6,9 @@ import java.nio.file.Path;
 import com.s8.base.io.xml.annotations.XML_SetElement;
 import com.s8.base.io.xml.annotations.XML_Type;
 import com.s8.base.io.xml.codebase.XML_Codebase;
-import com.s8.core.web.helium.ssl.std.StdSslConnection;
+
+import static com.s8.api.S8.LOG;
+import static com.s8.api.log.S8LogEntryNature.WARNING;
 
 
 /**
@@ -15,13 +17,20 @@ import com.s8.core.web.helium.ssl.std.StdSslConnection;
 @XML_Type(root = true, name="SslProperties", sub= {})
 public class SslConfiguration {
 
+	/** value of {@link #ssl_maxPacketSize} which leaves the SSL engine untouched */
+	public final static int MAX_PACKET_SIZE_NOT_SET = -1;
+
+	/** maximum size of a TLS record in Java, when nothing is set */
+	public final static int JAVA_MAX_PACKET_SIZE = 16709;
+
 	private Path root;
 	
 	public String name = "unnamed";
 	
 	public boolean isVerbose = false;
 
-	public int ssl_maxPacketSize = StdSslConnection.TARGET_PACKET_SIZE;
+	/** maximum size of the TLS records, received or sent */
+	public int ssl_maxPacketSize = MAX_PACKET_SIZE_NOT_SET;
 	
 	private String keystorePathname;
 
@@ -81,6 +90,13 @@ public class SslConfiguration {
 	@XML_SetElement(name="max-packet-size")
 	public void SSL_setMaxPacketSize(int size) {
 		this.ssl_maxPacketSize = size;
+		
+		/* here rather than on creation of the engine, which happens for each connection */
+		if(size != MAX_PACKET_SIZE_NOT_SET && size < JAVA_MAX_PACKET_SIZE) {
+			LOG.record(WARNING, SslConfiguration.class, null, "SSL_Configuration", 
+					"max-packet-size is " + size + ", below the Java standard (" + JAVA_MAX_PACKET_SIZE + ").",
+					"Connections of clients sending larger TLS records will be closed.");
+		}
 	}
 	
 	@XML_SetElement(name="keystore-pathname")

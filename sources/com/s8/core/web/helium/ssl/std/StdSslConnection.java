@@ -26,13 +26,6 @@ import com.s8.core.web.helium.ssl.SslPhase;
 public class StdSslConnection extends SslConnection {
 
 
-	/**
-	 * Maximum size of the TLS records, received or sent. This is the default of Java.
-	 * Most clients upload with records of 16 KB: a lower value closes their connection.
-	 */
-	public final static int TARGET_PACKET_SIZE = 16709;
-
-
 	private boolean isServerSide;
 
 	private SslPhase phase;

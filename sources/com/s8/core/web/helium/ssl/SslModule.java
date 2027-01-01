@@ -146,7 +146,9 @@ public class SslModule {
 		}
 
 		SSLParameters parameters = engine.getSSLParameters();
-		parameters.setMaximumPacketSize(maxPacketSize);
+		if(maxPacketSize > 0) { /* otherwise not set: left to the engine */
+			parameters.setMaximumPacketSize(maxPacketSize);
+		}
 		parameters.setApplicationProtocols(new String[] { "h2", "http/1.1" });
 
 		if (isVerbose) {

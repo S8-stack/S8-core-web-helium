@@ -25,6 +25,9 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
+import com.s8.core.web.helium.ssl.SslConfiguration;
+import com.s8.core.web.helium.ssl.SslModule;
+
 
 /**
  * Not attacks: valid traffic, that the protections must not refuse.
@@ -41,6 +44,7 @@ public final class LegitimateTrafficTest extends SecurityTest {
 		add("ok-multi-frame-body", this::okMultiFrameBody);
 		add("ok-multi-frame-body-tls", this::okMultiFrameBodyTls);
 		add("ok-large-response-tls", this::okLargeResponseTls);
+		add("ok-max-packet-size", this::okMaxPacketSize);
 		add("ok-body-without-content-length", this::okBodyWithoutContentLength);
 		add("ok-trailing-empty-data", this::okTrailingEmptyData);
 		add("ok-split-header-block", this::okSplitHeaderBlock);
@@ -129,6 +133,24 @@ public final class LegitimateTrafficTest extends SecurityTest {
 				check(body != null && body.length > EchoServer.LARGE_RESPONSE_SIZE, "incomplete response");
 			}
 		}
+	}
+
+
+	/** the SSL engine is only limited when the configuration asks for it */
+	private void okMaxPacketSize() throws Exception {
+		SSLContext context = SSLContext.getDefault();
+		int untouched = context.createSSLEngine().getSSLParameters().getMaximumPacketSize();
+		SslConfiguration config = new SslConfiguration();
+		check(getMaxPacketSize(context, config) == untouched, "engine modified while nothing is set");
+		config.SSL_setMaxPacketSize(4096);
+		check(getMaxPacketSize(context, config) == 4096, "max-packet-size ignored");
+		config.SSL_setMaxPacketSize(SslConfiguration.MAX_PACKET_SIZE_NOT_SET);
+		check(getMaxPacketSize(context, config) == untouched, "engine modified while set to -1");
+	}
+
+
+	private static int getMaxPacketSize(SSLContext context, SslConfiguration config) {
+		return SslModule.createEngine(context, config, true, false).getSSLParameters().getMaximumPacketSize();
 	}
 
 
