@@ -10,6 +10,9 @@ public class RxConnectionConfiguration {
 	
 	public int initialNetworkBufferCapacity= 16834;
 	
+	/** see {@link RxConfiguration#writeTimeout} (0: never) */
+	public long writeTimeout = 0;
+	
 	public boolean isVerbose = false;
 	
 	
@@ -18,6 +21,7 @@ public class RxConnectionConfiguration {
 		RxConnectionConfiguration config = new RxConnectionConfiguration();
 		config.socketConfiguration = socketConfiguration;
 		config.initialNetworkBufferCapacity = initialNetworkBufferCapacity;
+		config.writeTimeout = writeTimeout;
 		config.isVerbose = isVerbose;
 		return config;
 	}

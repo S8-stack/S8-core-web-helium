@@ -44,6 +44,28 @@ public class RxConfiguration {
 	public int networkBufferInitialCapacity = DEFAULT_NETWORK_INPUT_STARTING_CAPACITY;
 	
 	
+	/**
+	 * Maximum number of simultaneous connections of a server; connections above the
+	 * limit are closed as soon as accepted (0: no limit)
+	 */
+	public int maxConnections = 4096;
+
+
+	/**
+	 * Maximum number of simultaneous connections of a server for one remote address
+	 * (0: no limit). Off by default, because behind a router or a reverse proxy all
+	 * the connections come from the same address.
+	 */
+	public int maxConnectionsPerAddress = 0;
+
+
+	/**
+	 * Close a connection when the peer has not read a single byte of the pending
+	 * data for this delay, in milliseconds (0: never)
+	 */
+	public long writeTimeout = 60000;
+
+
 	public RxConfiguration() {
 		super();
 	}
@@ -80,7 +102,25 @@ public class RxConfiguration {
 	
 	@XML_SetElement(name="network-buffer-initial-capacity")
 	public void setNetworkBufferInitialCapacity(int capacity) {
-		this.poolCapacity = capacity;
+		this.networkBufferInitialCapacity = capacity;
+	}
+
+
+	@XML_SetElement(name="max-connections")
+	public void setMaxConnections(int n) {
+		this.maxConnections = n;
+	}
+
+
+	@XML_SetElement(name="max-connections-per-address")
+	public void setMaxConnectionsPerAddress(int n) {
+		this.maxConnectionsPerAddress = n;
+	}
+
+
+	@XML_SetElement(name="write-timeout")
+	public void setWriteTimeout(long delay) {
+		this.writeTimeout = delay;
 	}
 	
 	
@@ -97,6 +137,10 @@ public class RxConfiguration {
 		properties.isVerbose = isVerbose;
 		
 		properties.poolCapacity = poolCapacity;
+		properties.networkBufferInitialCapacity = networkBufferInitialCapacity;
+		properties.maxConnections = maxConnections;
+		properties.maxConnectionsPerAddress = maxConnectionsPerAddress;
+		properties.writeTimeout = writeTimeout;
 		
 		return properties;
 	}

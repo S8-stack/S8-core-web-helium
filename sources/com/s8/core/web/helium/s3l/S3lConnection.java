@@ -19,5 +19,16 @@ public abstract class S3lConnection implements HeConnection, HeConnectionHandler
 		this.handledConnection = connection;
 	}
 
-	
+
+	@Override
+	public void armTimeout(long delay) {
+		handledConnection.armTimeout(delay);
+	}
+
+
+	@Override
+	public void disarmTimeout() {
+		handledConnection.disarmTimeout();
+	}
+
 }

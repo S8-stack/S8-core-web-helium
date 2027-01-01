@@ -15,5 +15,17 @@ public abstract class SslConnection implements HeConnection, HeConnectionHandler
 		super();
 		this.rxConnection = connection;
 	}
-	
+
+
+	@Override
+	public void armTimeout(long delay) {
+		rxConnection.armTimeout(delay);
+	}
+
+
+	@Override
+	public void disarmTimeout() {
+		rxConnection.disarmTimeout();
+	}
+
 }

@@ -153,6 +153,9 @@ class StandardRxOutbound implements HeOutbound {
 
 			handler.onSent(nBytesWritten);
 
+			/* a peer that stops reading must not hold this connection forever */
+			connection.onWritten(nBytesWritten, networkBuffer.position() > 0);
+
 			/* network buffer MUST be cleared to declare that we don't need anymore SEND */
 			if (networkBuffer.position() > 0) {
 				//

@@ -1,6 +1,7 @@
 package com.s8.core.web.helium.rx.std;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.channels.CancelledKeyException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
@@ -122,6 +123,26 @@ public class StdRxConnection implements HeConnection {
 	 * Handler for this connection
 	 */
 	HeConnectionHandler handler;
+
+
+	/**
+	 * Time (see {@link System#nanoTime()}) at which this connection is closed,
+	 * meaningful only if the matching flag is set
+	 */
+	private volatile long deadline;
+
+	private volatile boolean isDeadlineArmed = false;
+
+	/** same for pending output that the peer does not read (LOOP ONLY) */
+	private long writeDeadline;
+
+	private boolean isWriteDeadlineArmed = false;
+
+
+	/**
+	 * address of the peer, as counted by the server (see {@link StdRxServer})
+	 */
+	InetAddress remoteAddress;
 	
 
 	/**
@@ -326,6 +347,11 @@ public class StdRxConnection implements HeConnection {
 	 */
 	boolean update() {
 
+		if(state == State.CONNECTED && isTimedOut()) {
+			onRxInitiatedClosure(HeEvent.RX_TIMED_OUT);
+			return true; /* remove this connection from the pool */
+		}
+
 		if(selectionKey != null) { /* is registered */
 			if(socketChannel.isOpen()) {
 
@@ -399,7 +425,19 @@ public class StdRxConnection implements HeConnection {
 		
 		if(selectionKey != null) {
 
-			HeEvent event = runOperations();
+			HeEvent event;
+			try {
+				event = runOperations();
+			}
+			catch (Throwable exception) {
+				/*
+				 * Whatever happens while processing the bytes of ONE peer must not go up to the
+				 * selection loop: it would stop the whole server.
+				 */
+				exception.printStackTrace();
+				LOG.record(EXCEPTION, StdRxConnection.class, null, "RxConnection", "Failed to process connection, now closing it", format(exception));
+				event = HeEvent.RX_HANDLER_FAILED;
+			}
 			if(event != HeEvent.NONE) {
 				onRxInitiatedClosure(event);
 			}
@@ -481,8 +519,66 @@ public class StdRxConnection implements HeConnection {
 	 */
 	void onRxInitiatedClosure(HeEvent event) {
 		rxDispose();
-		handler.onClosed(event);
+		try {
+			handler.onClosed(event);
+		}
+		catch (Throwable exception) {
+			/* same reason as in process(): the loop must survive */
+			exception.printStackTrace();
+			LOG.record(WARNING, StdRxConnection.class, null, "RxConnection", "Closing handler failed", format(exception));
+		}
 	}
+
+
+	static String format(Throwable throwable) {
+		return throwable instanceof Error ? LOG.format((Error) throwable) : LOG.format((Exception) throwable);
+	}
+
+
+	/* <timeouts> */
+
+	@Override
+	public void armTimeout(long delay) {
+		if(delay > 0) {
+			deadline = System.nanoTime() + delay * 1000000L;
+			isDeadlineArmed = true;
+		}
+		else {
+			isDeadlineArmed = false;
+		}
+	}
+
+
+	@Override
+	public void disarmTimeout() {
+		isDeadlineArmed = false;
+	}
+
+
+	/**
+	 * LOOP ONLY
+	 * 
+	 * @param nBytes     number of bytes that the peer has just taken
+	 * @param isPending  true if some bytes are left
+	 */
+	void onWritten(int nBytes, boolean isPending) {
+		if(!isPending) {
+			isWriteDeadlineArmed = false;
+		}
+		else if(config.writeTimeout > 0 && (nBytes > 0 || !isWriteDeadlineArmed)) {
+			writeDeadline = System.nanoTime() + config.writeTimeout * 1000000L;
+			isWriteDeadlineArmed = true;
+		}
+	}
+
+
+	private boolean isTimedOut() {
+		if(!isDeadlineArmed && !isWriteDeadlineArmed) { return false; }
+		long now = System.nanoTime();
+		return (isDeadlineArmed && now - deadline > 0) || (isWriteDeadlineArmed && now - writeDeadline > 0);
+	}
+
+	/* </timeouts> */
 	
 	
 	/**

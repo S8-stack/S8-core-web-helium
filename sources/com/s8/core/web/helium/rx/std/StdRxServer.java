@@ -6,13 +6,15 @@ import static com.s8.api.log.S8LogEntryNature.TRACE;
 import static com.s8.api.log.S8LogEntryNature.WARNING;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.nio.channels.ClosedChannelException;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -36,6 +38,22 @@ public class StdRxServer implements RxEndpoint {
 
 
 	public final static int INITIAL_POOL_SIZE = 1024;
+
+
+	/**
+	 * The loop wakes up at least at this period (in milliseconds) to close the
+	 * connections which have timed out
+	 */
+	public final static long SELECT_TIMEOUT = 1000;
+
+
+	/**
+	 * Delay (in milliseconds) before accepting again after a failure. A failed
+	 * accept (typically: no more file descriptors) leaves the key ready, so the loop
+	 * would spin at full speed until some descriptor is released.
+	 */
+	public final static long ACCEPT_RETRY_DELAY = 1000;
+
 	
 
 	private final SiliconEngine ng;
@@ -69,6 +87,23 @@ public class StdRxServer implements RxEndpoint {
 
 
 	
+	private int maxConnections;
+
+	private int maxConnectionsPerAddress;
+
+	/** number of connections in the pool (LOOP ONLY) */
+	private int nConnections = 0;
+
+	/** number of connections for each remote address, if limited (LOOP ONLY) */
+	private final Map<InetAddress, Integer> nConnectionsByAddress = new HashMap<>();
+
+	private SelectionKey acceptKey;
+
+	private boolean isAcceptSuspended = false;
+
+	private long acceptResumeTime;
+
+
 	private HeEndpointHandler handler;
 
 	public StdRxServer(SiliconEngine ng, HeWebConfiguration configuration) {
@@ -94,11 +129,14 @@ public class StdRxServer implements RxEndpoint {
 		
 		backlog = config.backlog;
 		rxIsVerbose = config.isVerbose;
+		maxConnections = config.maxConnections;
+		maxConnectionsPerAddress = config.maxConnectionsPerAddress;
 		
 		/* derive connection configuration */
 		RxConnectionConfiguration connnectionConfig = new RxConnectionConfiguration();
 		connnectionConfig.socketConfiguration = config.socketConfiguration;
 		connnectionConfig.initialNetworkBufferCapacity = config.networkBufferInitialCapacity;
+		connnectionConfig.writeTimeout = config.writeTimeout;
 		connnectionConfig.isVerbose = rxIsVerbose;
 		connectionConfig = connnectionConfig;
 	}
@@ -159,7 +197,7 @@ public class StdRxServer implements RxEndpoint {
 		serverSocketChannel.configureBlocking(false);
 
 		// register socket channel for integrating for accepting new connection with selector
-		serverSocketChannel.register(selector, SelectionKey.OP_ACCEPT);
+		acceptKey = serverSocketChannel.register(selector, SelectionKey.OP_ACCEPT);
 
 		// start the system
 		isRunning.set(true);
@@ -184,10 +222,15 @@ public class StdRxServer implements RxEndpoint {
 			}
 
 			// update observables
-			connections.traverse(connection -> connection.update());
+			connections.traverse(connection -> update(connection));
+
+			if(isAcceptSuspended && System.nanoTime() - acceptResumeTime > 0) {
+				isAcceptSuspended = false;
+				acceptKey.interestOps(SelectionKey.OP_ACCEPT);
+			}
 
 			// select the right channels
-			selector.select();
+			selector.select(SELECT_TIMEOUT);
 
 			/*
 			extract the selected key set
@@ -199,25 +242,6 @@ public class StdRxServer implements RxEndpoint {
 			while (iterator.hasNext()) {
 
 				SelectionKey key = iterator.next();
-
-				// filter OP_ACCEPT
-				if(key.isValid()) {
-					if (key.isAcceptable()) {
-
-						acceptConnection();
-					}
-					/*
-					 *  perform other types of operations
-					 *  (the connection has already been created)
-					 */
-					else { 
-						((StdRxConnection) key.attachment()).process();
-					}
-				}
-
-
-				/* </connection-IO> */
-
 
 				/*
 				 * Remove this key from selection set. Because the Selector never does that, it
@@ -237,57 +261,148 @@ public class StdRxServer implements RxEndpoint {
 				 * 
 				 * Solution: don't use foreach. Use the iterator and remove the key via
 				 * iterator.remove().
+				 * 
+				 * Done FIRST, so that a failure while processing the key cannot leave it in the
+				 * set.
 				 */
 				iterator.remove();
+
+				// filter OP_ACCEPT
+				if(key.isValid()) {
+					if (key.isAcceptable()) {
+
+						acceptConnection();
+					}
+					/*
+					 *  perform other types of operations
+					 *  (the connection has already been created)
+					 */
+					else { 
+						((StdRxConnection) key.attachment()).process();
+					}
+				}
+
+
+				/* </connection-IO> */
 			}
 		}
 		catch (IOException e) {
 			e.printStackTrace();
 			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Selection loop failure", LOG.format(e));
-		}	
+		}
+		catch (Throwable e) {
+			/*
+			 * Last line of defense: this method is called by the task hosting the loop, and
+			 * nobody restarts the loop if it throws.
+			 */
+			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Unexpected selection loop failure", StdRxConnection.format(e));
+		}
 	}
 
 
-	private void acceptConnection() throws IOException {
+	/**
+	 * @return true if the connection has to be removed from the pool
+	 */
+	private boolean update(StdRxConnection connection) {
+		boolean isRemoved;
 		try {
-			
-			/* accept triggers creation of socket channel */
-			SocketChannel socketChannel = serverSocketChannel.accept();
-			
-			/* setup channel as NON-BLOCKING (always) */
-			socketChannel.configureBlocking(false);
-			
+			isRemoved = connection.update();
+		}
+		catch (Throwable e) {
+			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to update connection, now closing it", StdRxConnection.format(e));
+			connection.onRxInitiatedClosure(HeEvent.RX_HANDLER_FAILED);
+			isRemoved = true;
+		}
+		if(isRemoved) {
+			nConnections--;
+			if(connection.remoteAddress != null) {
+				nConnectionsByAddress.computeIfPresent(connection.remoteAddress, (address, n) -> n > 1 ? n - 1 : null);
+			}
+		}
+		return isRemoved;
+	}
 
-			if(socketChannel!=null) {
+
+	/**
+	 * @return true if one more connection from this address is within the limits
+	 */
+	private boolean isAcceptable(InetAddress remoteAddress) {
+		if(maxConnections > 0 && nConnections >= maxConnections) { return false; }
+		return maxConnectionsPerAddress <= 0 
+				|| nConnectionsByAddress.getOrDefault(remoteAddress, 0) < maxConnectionsPerAddress;
+	}
+
+
+	private void acceptConnection() {
+
+		SocketChannel socketChannel = null;
+		try {
+			/* accept triggers creation of socket channel */
+			socketChannel = serverSocketChannel.accept();
+		}
+		catch (IOException e) {
+			e.printStackTrace();
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to accept connection", LOG.format(e));
+			acceptKey.interestOps(0);
+			acceptResumeTime = System.nanoTime() + ACCEPT_RETRY_DELAY * 1000000L;
+			isAcceptSuspended = true;
+		}
+
+		/* null if the peer is already gone */
+		if(socketChannel == null) { return; }
+
+		boolean isAccepted = false;
+		try {
+			InetAddress remoteAddress = socketChannel.socket().getInetAddress();
+
+			if(isAcceptable(remoteAddress)) {
+
+				/* setup channel as NON-BLOCKING (always) */
+				socketChannel.configureBlocking(false);
 
 				// no selection so far, but build key
 				SelectionKey selectionKey = socketChannel.register(selector, 0);
 
 				/* create connection */
 				StdRxConnection connection = createConnection(socketChannel, selectionKey);
-				
+
 				/* attach this connection to the key */
 				selectionKey.attach(connection);
 
 				/* add connection to the pool */
-				connections.add(connection);			
-				
+				connections.add(connection);
+				isAccepted = true;
+				nConnections++;
+				if(maxConnectionsPerAddress > 0) {
+					connection.remoteAddress = remoteAddress;
+					nConnectionsByAddress.merge(remoteAddress, 1, Integer::sum);
+				}
+
 				/* trigger connection reception */
 				connection.receive();
-
-			}	
+			}
+			else if(rxIsVerbose) {
+				System.out.println("[StdRxServer] connection refused: too many connections");
+				LOG.record(WARNING, StdRxServer.class, null, "StdRxServer", "connection refused: too many connections");
+			}
 		}
-		catch (ClosedChannelException e) {
+		catch (Throwable e) {
+			/* upper layers create their handlers here: see StdRxConnection.process() */
 			e.printStackTrace();
-			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to accept connection", LOG.format(e));
+			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to set up connection", StdRxConnection.format(e));
 		}
-		catch (IOException e) {
-			e.printStackTrace();
-			LOG.record(EXCEPTION, StdRxServer.class, null, "StdRxServer", "Failed to accept connection", LOG.format(e));
+		finally {
+			/* closing the channel also cancels its key */
+			if(!isAccepted) {
+				try { socketChannel.close(); }
+				catch (IOException e) { /* nothing more to do */ }
+			}
 		}
 	}
-	
-	
+
+
 	private StdRxConnection createConnection(SocketChannel socketChannel, SelectionKey selectionKey) throws IOException {
 		StdRxConnection connection = new StdRxConnection(this, name, socketChannel, connectionConfig);
 		connection.setSelectionKey(selectionKey);

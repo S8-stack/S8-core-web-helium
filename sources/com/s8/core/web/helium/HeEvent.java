@@ -20,6 +20,12 @@ public enum HeEvent {
 	RX_REMOTELY_CLOSED,
 
 	RX_ENDPOINT_SHUT_DOWN,
+
+	/** an upper layer failed unexpectedly while processing this connection */
+	RX_HANDLER_FAILED,
+
+	/** the peer did not complete what it started in time */
+	RX_TIMED_OUT,
 	
 	
 	SSL_CLOSE_NOTIFIED,
