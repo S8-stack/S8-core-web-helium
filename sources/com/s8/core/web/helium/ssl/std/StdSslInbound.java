@@ -374,9 +374,8 @@ public class StdSslInbound implements HeInbound, HeInboundHandler {
 				/* allocate new buffer */
 				ByteBuffer extendedBuffer = ByteBuffer.allocate(capacity);
 
-				/* copy remaining content */
-				// extendedBuffer.put(applicationBuffer);
-				// TODO
+				/* copy remaining content (buffer is in READ mode) */
+				extendedBuffer.put(applicationBuffer);
 
 				/* replace */
 				applicationBuffer = extendedBuffer;

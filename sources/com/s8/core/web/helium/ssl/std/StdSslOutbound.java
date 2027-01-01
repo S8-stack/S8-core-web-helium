@@ -384,7 +384,7 @@ public class StdSslOutbound implements HeOutbound, HeOutboundHandler {
 				applicationBuffer.flip();
 
 				/* copy remaining content */
-				// extendedBuffer.put(applicationBuffer);
+				extendedBuffer.put(applicationBuffer);
 
 				/* replace (application buffer is in WRITE mode) */
 				applicationBuffer = extendedBuffer;

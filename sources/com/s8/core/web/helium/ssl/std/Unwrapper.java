@@ -236,8 +236,8 @@ class Unwrapper  {
 					/* continue wrapping, because no additional I/O call involved */
 				case BUFFER_OVERFLOW:
 					in.handleApplicationBufferOverflow();
-					in.rxInbound.receive();
-					return false;
+					/* retry: the record is already there, the peer has no reason to send more */
+					return true;
 					
 				/* this side has been closed, so initiate closing */
 				case CLOSED: in.onSslClosedNotified(); return false;
