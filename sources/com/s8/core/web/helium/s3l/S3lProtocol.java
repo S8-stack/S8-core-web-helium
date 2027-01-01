@@ -94,6 +94,13 @@ public class S3lProtocol {
 	 * 
 	 */
 	public static final int DEFAULT_CHUNK_SIZE = 16384;
+
+
+	/**
+	 * Maximum size accepted for an incoming chunk. The size is read before the chunk
+	 * can be authenticated, so it must not be trusted.
+	 */
+	public static final int MAX_CHUNK_SIZE = DEFAULT_CHUNK_SIZE;
 	
 
 	/**
@@ -101,13 +108,20 @@ public class S3lProtocol {
 	 * Theoretically : MIN_NETWORK_BUFFER_CAPACITY = 2* (BASE_OVERHEAD + KEY_VALUE_BYTES_LENGTH); = 138
 	 * 
 	 */
-	public static final int DEFAULT_NETWORK_BUFFER_CAPACITY = 16777216;
+	public static final int DEFAULT_NETWORK_BUFFER_CAPACITY = 262144;
 	
 
 	/**
-	 * [0x1000000]
+	 * <p>
+	 * [0x40000]
+	 * </p>
+	 * <p>
+	 * There are four buffers for each connection, allocated before the peer has
+	 * proved anything, so they must remain small. This is still 16 times the size of
+	 * a chunk.
+	 * </p>
 	 */
-	public static final int DEFAULT_APPLICATION_BUFFER_CAPACITY = 16777216;
+	public static final int DEFAULT_APPLICATION_BUFFER_CAPACITY = 262144;
 	
 	
 	

@@ -180,9 +180,10 @@ public class StdS3lOutbound implements HeOutbound, HeOutboundHandler {
 			rxOutbound.send();	
 
 		}
-		catch(IOException exception) {
+		catch(IOException | RuntimeException exception) {
 			exception.printStackTrace();
 			LOG.record(EXCEPTION, StdS3lOutbound.class, null, "S3L outbound IO failure", LOG.format(exception));
+			s3lConnection.close();
 			s3lConnection.onClosed(HeEvent.S3D_IO_FAILED);
 		}
 	}

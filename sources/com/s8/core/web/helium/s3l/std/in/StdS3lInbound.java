@@ -164,9 +164,10 @@ public class StdS3lInbound implements HeInbound, HeInboundHandler {
 			rxInbound.receive();
 			
 		}
-		catch(IOException exception) {
+		catch(IOException | RuntimeException exception) {
 			exception.printStackTrace();
 			LOG.record(EXCEPTION, StdS3lInbound.class, null, "S3L inbound IO failure", LOG.format(exception));
+			s3lConnection.close();
 			s3lConnection.handler.onClosed(HeEvent.S3D_IO_FAILED);
 		}
 	}

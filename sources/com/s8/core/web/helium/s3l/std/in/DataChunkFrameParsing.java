@@ -104,6 +104,9 @@ public class DataChunkFrameParsing implements Parsing {
 			}
 			 */
 			payloadSize = S3lUtilities.readUInt31(prolog, 2);
+			if(payloadSize > S3lProtocol.MAX_CHUNK_SIZE) {
+				throw new IOException("Chunk too large: "+payloadSize);
+			}
 
 			/* set the objective */
 			toBeConsumedBytecount = payloadSize + S3lProtocol.GCM_TAG_BYTES_LENGTH;

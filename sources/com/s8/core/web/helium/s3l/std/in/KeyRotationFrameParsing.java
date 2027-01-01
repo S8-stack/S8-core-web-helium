@@ -81,6 +81,9 @@ public class KeyRotationFrameParsing implements Parsing {
 
 			/* key length */
 			keyLength = S3lUtilities.readUInt31(headerBytes, 2);
+			if(keyLength != S3lProtocol.KEY_VALUE_BYTES_LENGTH) {
+				throw new IOException("Invalid key length: "+keyLength);
+			}
 			
 			
 			
